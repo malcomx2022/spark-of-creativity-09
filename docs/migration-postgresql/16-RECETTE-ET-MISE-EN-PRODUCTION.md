@@ -184,7 +184,7 @@ seulement des PR dont la CI est verte, et vérifier la production après chaque 
 
 | Bloc | Contenu | Référence |
 |---|---|---|
-| Parcours par rôle | connexion, OTP, recherche, rendez-vous, messages temps réel, fichiers MinIO, KYC, finance, support | document 07 §9 |
+| Parcours par rôle | connexion, OTP, recherche, rendez-vous, messages temps réel, fichiers MinIO, KYC, finance, support | document 07 §9 ; fiche pas à pas : document 18 |
 | Parcours corrigés | changement de compte, notifications ciblées, chat mobile, contact | document 14 §4 |
 | Paiement sandbox | ouverture du widget (chargé à la demande depuis la PR #118), paiement de test, état `paid`, retenue, libération, reversement, remboursement | document 09 §2 |
 | Webhook (S13) | rejeu d'un événement depuis le journal FedaPay vers la recette, idempotence | document 09, S13 |
