@@ -65,7 +65,9 @@ recette, créée le 24/10, l'a donc probablement déjà : vérifier d'abord.
 docker compose exec -T postgres sh -c 'psql -U postgres -d "$POSTGRES_DB" -Atc "select count(*) from information_schema.tables where table_schema = '\''public'\'' and table_name like '\''academy\_%'\''"'
 ```
 
-- `6` : tables présentes, passer à l'étape 3.
+- `6` : tables présentes. Depuis le lot de décembre 2026 (types de formation ajoutés par Akambi,
+  document 03, § 8), rejouer quand même les deux commandes ci-dessous une fois : le fichier remplace la
+  contrainte de type. Puis passer à l'étape 3.
 - `0` (ou moins de 6) : appliquer le schéma puis les droits. Le fichier est idempotent et ne touche
   aucune table existante.
 
