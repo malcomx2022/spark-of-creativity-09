@@ -61,6 +61,13 @@ it('catalogue et inscription : la formation suivie n’a pas de bouton d’inscr
   await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Inscription confirmée' })));
 });
 
+it('type de formation ajouté par Akambi : libellé générique, types connus inchangés', async () => {
+  mount({ courses: [course('c1', 'Gestes et postures'), { ...course('c3', 'Webinaire'), type: 'WEBINAIRE' }] });
+  expect(await screen.findByText('Webinaire')).toBeInTheDocument();
+  expect(screen.getByText('En ligne')).toBeInTheDocument();
+  expect(screen.getByText('Autre format')).toBeInTheDocument();
+});
+
 it('nom d’un seul mot (LEARNER_NAME_REQUIRED) : prénom et nom demandés puis transmis', async () => {
   mocks.post
     .mockRejectedValueOnce(new ApiError(400, 'Indiquez votre prénom et votre nom', undefined, undefined, { statusCode: 400, error: 'LEARNER_NAME_REQUIRED' }))

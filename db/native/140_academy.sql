@@ -40,11 +40,17 @@ CREATE TABLE IF NOT EXISTS public.academy_courses (
   synced_at timestamptz NOT NULL DEFAULT now(),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT academy_courses_type_check CHECK (type IN ('E_LEARNING', 'VISIO_CONFERENCE', 'PRESENTIEL')),
+  CONSTRAINT academy_courses_type_check CHECK (type ~ '^[A-Z][A-Z0-9_]{0,63}$'),
   CONSTRAINT academy_courses_status_check CHECK (status IN ('PUBLISHED', 'ARCHIVED')),
   CONSTRAINT academy_courses_currency_check CHECK (public_price_currency IS NULL OR public_price_currency IN ('EURO', 'DOLLAR', 'FRANC_CFA'))
 );
 CREATE INDEX IF NOT EXISTS idx_academy_courses_status ON public.academy_courses (status);
+
+-- Décembre 2026 : Akambi peut ajouter un type de formation sans changer de version (ajout compatible) ; le type
+-- est conservé tel quel, sous contrôle de format. Rejoué sur une base existante (créée avec la liste fermée
+-- E_LEARNING / VISIO_CONFERENCE / PRESENTIEL), remplace l'ancienne contrainte ; sans effet sur une base neuve.
+ALTER TABLE public.academy_courses DROP CONSTRAINT IF EXISTS academy_courses_type_check;
+ALTER TABLE public.academy_courses ADD CONSTRAINT academy_courses_type_check CHECK (type ~ '^[A-Z][A-Z0-9_]{0,63}$');
 
 -- Compte apprenant Akambi d'un utilisateur DomiCares. La ligne est créée (pending) avec sa clé
 -- d'idempotence avant l'appel POST /learners, puis complétée par la réponse : une reprise après

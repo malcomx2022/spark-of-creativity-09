@@ -1,7 +1,8 @@
 /**
  * DomiCares Academy, lot A5 — webhooks Akambi signés et rapprochement par updatedSince, sur PostgreSQL réel avec le
  * client factice : signature et rotation, doublons, désordre, achèvement et attestation, annulation, événement
- * précédant la réponse d'inscription, contenus illisibles, rapprochement sans webhook, annulation découverte à l'accès.
+ * précédant la réponse d'inscription, contenus illisibles, rapprochement sans webhook, annulation découverte à l'accès
+ * (GET 200 CANCELLED ou 404), statut d'inscription ajouté par Akambi (ajout compatible).
  */
 import { createHmac } from 'crypto';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -67,7 +68,7 @@ describe('Academy — webhooks et rapprochement (e2e)', () => {
     db = app.get(DatabaseService);
     fake = app.get(FakeAkambiClient);
     fake.courses.clear();
-    for (const key of ['progress', 'cancel', 'early', 'reconcile', 'gone', 'stale', 'listed']) courses[key] = fake.seedCourse({ title: `${key} ${tag}` });
+    for (const key of ['progress', 'cancel', 'early', 'reconcile', 'gone', 'stale', 'listed', 'vanished', 'novel']) courses[key] = fake.seedCourse({ title: `${key} ${tag}` });
     await signup('admin');
     await db.runAs(SERVICE_CONTEXT, (trx) => trx.insertInto('user_roles').values({ user_id: userIds['admin'], role: 'super_admin' }).execute());
     expect((await runJob('academy.catalog.sync')).statusCode).toBe(200);
@@ -235,23 +236,60 @@ describe('Academy — webhooks et rapprochement (e2e)', () => {
     expect((await db.runAs(SERVICE_CONTEXT, (trx) => trx.selectFrom('academy_sync_state').select('last_error').where('key', '=', 'enrollments').executeTakeFirstOrThrow())).last_error).toBe('Akambi 500 INTERNAL_ERROR');
   });
 
-  it('accès à une inscription retirée chez Akambi sans événement reçu : 404 et inscription close localement', async () => {
+  it('accès à une inscription annulée chez Akambi sans événement reçu : 404, GET 200 CANCELLED appliqué, inscription close', async () => {
     const { akambi_enrollment_id: akId, id } = await local('gone');
-    await fake.cancelEnrollment(akId as string);
+    const cancelled = await fake.cancelEnrollment(akId as string);
     const res = await app.inject({ method: 'POST', url: `/api/academy/enrollments/${id}/launch`, headers: auth('nurse') });
     expect(res.statusCode).toBe(404);
     expect(res.json().error).toBe('ENROLLMENT_NOT_FOUND');
-    expect(await local('gone')).toMatchObject({ status: 'CANCELLED', last_error_code: 'ENROLLMENT_NOT_FOUND' });
+    const row = await local('gone');
+    expect(row).toMatchObject({ status: 'CANCELLED', last_error_code: null });
+    expect(row.akambi_updated_at?.toISOString()).toBe(cancelled.updatedAt);
   });
 
-  it('rapprochement : inscription annulée renvoyée par la liste (évolution annoncée par Akambi) close localement', async () => {
-    const { akambi_enrollment_id: akId } = await local('listed');
-    // Le client factice supprime l'inscription comme Akambi aujourd'hui ; la liste simulée renvoie l'annulation.
-    const cancelled = await fake.cancelEnrollment(akId as string);
-    const spy = jest.spyOn(fake, 'listEnrollments').mockResolvedValueOnce({ items: [{ ...cancelled, cancelledAt: cancelled.updatedAt } as AkambiEnrollment], pagination: { page: 1, limit: 100, total: 1, totalPages: 1 } });
-    expect((await runJob('academy.enrollments.reconcile')).statusCode).toBe(200);
+  it('accès à une inscription supprimée chez Akambi (GET 404, guide v1.0) : inscription close localement', async () => {
+    expect((await enroll('vanished')).statusCode).toBe(201);
+    const { akambi_enrollment_id: akId, id } = await local('vanished');
+    fake.enrollments.delete(akId as string);
+    const res = await app.inject({ method: 'POST', url: `/api/academy/enrollments/${id}/launch`, headers: auth('nurse') });
+    expect(res.statusCode).toBe(404);
+    expect(await local('vanished')).toMatchObject({ status: 'CANCELLED', last_error_code: 'ENROLLMENT_NOT_FOUND' });
+  });
+
+  it('statut d’inscription nouveau (ajout compatible) : progression appliquée, statut local conservé et signalé, curseur avancé', async () => {
+    expect((await enroll('novel')).statusCode).toBe(201);
+    const { akambi_enrollment_id: akId } = await local('novel');
+    const progressed = fake.setProgress(akId as string, 30);
+    const webhook = event('progress.updated', { enrollment: { ...progressed, status: 'ON_HOLD' } });
+    expect((await send(webhook)).json()).toEqual({ received: true, status: 'processed' });
+    expect((await eventRow(webhook.id)).error_message).toBe('statut Akambi nouveau (ON_HOLD) : statut local conservé');
+    expect(await local('novel')).toMatchObject({ status: 'ENROLLED', progress: 30, last_error_code: 'UNKNOWN_STATUS' });
+
+    const later = fake.setProgress(akId as string, 60);
+    const spy = jest.spyOn(fake, 'listEnrollments').mockResolvedValueOnce({ items: [{ ...later, status: 'ON_HOLD' } as unknown as AkambiEnrollment], pagination: { page: 1, limit: 100, total: 1, totalPages: 1 } });
+    const result = (await runJob('academy.enrollments.reconcile')).json().result;
     spy.mockRestore();
+    expect(result).toMatchObject({ fetched: 1, applied: 1, invalid: 0, cursor: later.updatedAt });
+    expect(await local('novel')).toMatchObject({ status: 'ENROLLED', progress: 60, last_error_code: 'UNKNOWN_STATUS' });
+
+    // Le statut redevient connu : appliqué normalement, signalement effacé.
+    expect((await send(event('progress.updated', { enrollment: fake.setProgress(akId as string, 70) }))).json().status).toBe('processed');
+    expect(await local('novel')).toMatchObject({ status: 'IN_PROGRESS', progress: 70, last_error_code: null });
+  });
+
+  it('statut mal formé : inscription illisible, toujours en échec', async () => {
+    const { akambi_enrollment_id: akId } = await local('novel');
+    const invalid = event('progress.updated', { enrollment: { ...(await fake.getEnrollment(akId as string)), status: 'en pause' } });
+    expect((await send(invalid)).json()).toEqual({ received: true, status: 'failed' });
+    expect((await eventRow(invalid.id)).error_message).toContain('status');
+  });
+
+  it('rapprochement : inscription annulée listée par updatedSince (réponse d’Akambi) close localement, réinscription possible', async () => {
+    const { akambi_enrollment_id: akId } = await local('listed');
+    await fake.cancelEnrollment(akId as string);
+    expect((await runJob('academy.enrollments.reconcile')).json().result).toMatchObject({ invalid: 0 });
     expect(await local('listed')).toMatchObject({ status: 'CANCELLED', akambi_enrollment_id: akId });
     expect((await enroll('listed')).statusCode).toBe(201);
+    expect((await local('listed')).akambi_enrollment_id).not.toBe(akId);
   });
 });

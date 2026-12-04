@@ -55,6 +55,8 @@ export interface AkambiEnrollment {
   completedAt: string | null;
   certificateId: string | null;
   updatedAt: string;
+  /** null sur une inscription active, égal à updatedAt après annulation (réponse d'Akambi de décembre 2026). */
+  cancelledAt?: string | null;
 }
 
 /** Attestation (§6.4). `downloadUrl` vaut 15 minutes : redemandé à chaque téléchargement, jamais stocké. */
@@ -434,11 +436,12 @@ export class FakeAkambiClient implements AkambiClient {
       if (!learner) throw new AkambiError('Apprenant introuvable', 404, 'LEARNER_NOT_FOUND');
       const course = this.courses.get(input.courseId);
       if (!course || course.status !== 'PUBLISHED') throw new AkambiError('Formation introuvable', 404, 'COURSE_NOT_FOUND');
-      const existing = [...this.enrollments.values()].find((e) => e.externalLearnerId === input.externalLearnerId && e.courseId === input.courseId);
+      // Une réinscription après annulation crée une nouvelle inscription, avec un nouvel identifiant.
+      const existing = [...this.enrollments.values()].find((e) => e.externalLearnerId === input.externalLearnerId && e.courseId === input.courseId && e.status !== 'CANCELLED');
       if (existing) return { resource: this.publicEnrollment(existing), created: false, replayed: false };
       if (this.outsideEnrollments.has(`${learner.email.toLowerCase()}|${course.id}`)) throw new AkambiError('Déjà inscrit hors partenariat', 409, 'ENROLLMENT_EXISTS_OUTSIDE_PARTNER');
       const at = this.now();
-      const enrollment: FakeEnrollment = { id: randomUUID(), externalLearnerId: learner.externalLearnerId, learnerId: learner.learnerId, courseId: course.id, courseTitle: course.title, status: 'ENROLLED', progress: 0, enrolledAt: at, startedAt: null, lastActivityAt: null, completedAt: null, certificateId: null, updatedAt: at, certificate: null };
+      const enrollment: FakeEnrollment = { id: randomUUID(), externalLearnerId: learner.externalLearnerId, learnerId: learner.learnerId, courseId: course.id, courseTitle: course.title, status: 'ENROLLED', progress: 0, enrolledAt: at, startedAt: null, lastActivityAt: null, completedAt: null, certificateId: null, updatedAt: at, cancelledAt: null, certificate: null };
       this.enrollments.set(enrollment.id, enrollment);
       return { resource: this.publicEnrollment(enrollment), created: true, replayed: false };
     });
@@ -455,23 +458,29 @@ export class FakeAkambiClient implements AkambiClient {
   }
 
   async listEnrollments(query: AkambiEnrollmentQuery = {}) {
+    // Sans updatedSince ni filtre de statut, seules les inscriptions actives sont listées (réponse de décembre 2026).
     const all = [...this.enrollments.values()]
+      .filter((e) => query.updatedSince || query.status || e.status !== 'CANCELLED')
       .filter((e) => !query.updatedSince || e.updatedAt > query.updatedSince.toISOString())
       .filter((e) => (!query.externalLearnerId || e.externalLearnerId === query.externalLearnerId) && (!query.courseId || e.courseId === query.courseId) && (!query.status || e.status === query.status))
       .map((e) => this.publicEnrollment(e));
     return paginate(all, query);
   }
 
+  /** L'inscription annulée reste lisible (GET → 200 CANCELLED) ; un second DELETE renvoie le même état. */
   async cancelEnrollment(enrollmentId: string) {
     const enrollment = this.enrollment(enrollmentId);
+    if (enrollment.status === 'CANCELLED') return this.publicEnrollment(enrollment);
     if (enrollment.certificate) throw new AkambiError('Désinscription impossible après l’attestation', 409, 'CERTIFICATE_ISSUED');
-    this.enrollments.delete(enrollmentId);
-    return { ...this.publicEnrollment(enrollment), status: 'CANCELLED' as const, updatedAt: this.now() };
+    const at = this.now();
+    Object.assign(enrollment, { status: 'CANCELLED' as const, updatedAt: at, cancelledAt: at });
+    return this.publicEnrollment(enrollment);
   }
 
   async launchSso(input: { externalLearnerId: string; courseId?: string }) {
     const learner = await this.getLearner(input.externalLearnerId);
-    if (input.courseId && ![...this.enrollments.values()].some((e) => e.externalLearnerId === learner.externalLearnerId && e.courseId === input.courseId)) {
+    // Hypothèse non documentée par Akambi : l'accès à une formation dont l'inscription est annulée répond 404.
+    if (input.courseId && ![...this.enrollments.values()].some((e) => e.externalLearnerId === learner.externalLearnerId && e.courseId === input.courseId && e.status !== 'CANCELLED')) {
       throw new AkambiError('Inscription introuvable', 404, 'ENROLLMENT_NOT_FOUND');
     }
     const launch: AkambiSsoLaunch = learner.accountOrigin === 'EXISTING'
@@ -488,7 +497,7 @@ export class FakeAkambiClient implements AkambiClient {
   }
 
   async getReports() {
-    const list = [...this.enrollments.values()];
+    const list = [...this.enrollments.values()].filter((e) => e.status !== 'CANCELLED');
     const pct = (n: number, d: number) => (d ? Math.round((n * 100) / d) : 0);
     const avg = (items: FakeEnrollment[]) => (items.length ? Math.round(items.reduce((s, e) => s + e.progress, 0) / items.length) : 0);
     const done = (e: FakeEnrollment) => e.status === 'COMPLETED' || e.status === 'CERTIFIED';

@@ -3,7 +3,7 @@ import type { Selectable } from 'kysely';
 import { APP_CONFIG, AppConfig } from '../config/config.module';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { AcademyCoursesTable } from '../database/types';
-import { AcademyCourseView, akambiCourseSchema, AkambiCourseInput } from './academy.dto';
+import { AcademyCourseView, akambiCourseSchema, AkambiCourseInput, isKnownCurrency } from './academy.dto';
 import { AKAMBI_CLIENT, AkambiClient, AkambiError } from './akambi.client';
 
 /** Avec updatedSince, Akambi renvoie aussi les formations archivées (§ 6.1) : la date d'origine donne le catalogue complet. */
@@ -94,6 +94,8 @@ export class AcademyService {
             this.logger.warn(`formation Akambi illisible ignorée (${typeof (item as { id?: unknown }).id === 'string' ? (item as { id: string }).id : 'sans identifiant'}) : ${parsed.error.issues.map((i) => i.path.join('.')).join(', ')}`);
             continue;
           }
+          const novel = unknownCourseValues(parsed.data);
+          if (novel.length > 0) this.logger.warn(`formation Akambi ${parsed.data.id} : valeur(s) nouvelle(s) ${novel.join(', ')} (traitement par défaut appliqué)`);
           valid.push(parsed.data);
           seen.add(parsed.data.id);
           const updatedAt = new Date(parsed.data.updatedAt);
@@ -138,11 +140,13 @@ export class AcademyService {
           title: c.title,
           description: c.description,
           type: c.type,
-          status: c.status,
+          // Statut nouveau : formation non proposée tant qu'Akambi ne la publie pas explicitement.
+          status: c.status === 'PUBLISHED' ? 'PUBLISHED' as const : 'ARCHIVED' as const,
           category_code: c.category?.code ?? null,
           category_title: c.category?.title ?? null,
-          public_price_amount: c.publicPrice?.amount ?? null,
-          public_price_currency: c.publicPrice?.currency ?? null,
+          // Devise nouvelle : prix ignoré (indicatif et non affiché, arbitrage D5) plutôt qu'enregistré sans libellé.
+          public_price_amount: c.publicPrice && isKnownCurrency(c.publicPrice.currency) ? c.publicPrice.amount : null,
+          public_price_currency: c.publicPrice && isKnownCurrency(c.publicPrice.currency) ? c.publicPrice.currency : null,
           module_count: c.moduleCount,
           chapter_count: c.chapterCount,
           cover_image_url: c.coverImageUrl,
@@ -184,6 +188,15 @@ export class AcademyService {
         .onConflict((oc) => oc.column('key').doUpdateSet(values))
         .execute());
   }
+}
+
+/** Valeurs de liste qu'Akambi a ajoutées depuis le guide v1.0 (journalisées : codes seuls, sans donnée personnelle). */
+function unknownCourseValues(c: AkambiCourseInput): string[] {
+  const novel: string[] = [];
+  if (!['E_LEARNING', 'VISIO_CONFERENCE', 'PRESENTIEL'].includes(c.type)) novel.push(`type=${c.type}`);
+  if (c.status !== 'PUBLISHED' && c.status !== 'ARCHIVED') novel.push(`status=${c.status}`);
+  if (c.publicPrice && !isKnownCurrency(c.publicPrice.currency)) novel.push(`currency=${c.publicPrice.currency}`);
+  return novel;
 }
 
 function toView(row: Selectable<AcademyCoursesTable>): AcademyCourseView {

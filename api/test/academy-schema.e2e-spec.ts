@@ -157,6 +157,6 @@ describe('Academy — schéma 140_academy.sql (e2e)', () => {
     const after = await run((trx) => trx.selectFrom('academy_courses').select(['updated_at', 'public_price_amount']).where('id', '=', otherCourseId).executeTakeFirstOrThrow());
     expect(after.updated_at.getTime()).toBeGreaterThan(before.updated_at.getTime());
     expect(await sqlState(run((trx) => trx.insertInto('academy_sync_state').values({ key: 'learners' as 'courses' }).execute()))).toBe('23514');
-    expect(await sqlState(run((trx) => trx.insertInto('academy_courses').values({ id: `bad-${tag}`, title: 'x', type: 'WEBINAIRE' as 'E_LEARNING', status: 'PUBLISHED', akambi_updated_at: new Date() }).execute()))).toBe('23514');
+    expect(await sqlState(run((trx) => trx.insertInto('academy_courses').values({ id: `bad-${tag}`, title: 'x', type: 'webinaire en ligne', status: 'PUBLISHED', akambi_updated_at: new Date() }).execute()))).toBe('23514');
   });
 });

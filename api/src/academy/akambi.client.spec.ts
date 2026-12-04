@@ -180,7 +180,7 @@ describe('FakeAkambiClient', () => {
     await expect(fake.createEnrollment({ externalLearnerId: 'DC-9', courseId: course.id }, 'e4')).rejects.toMatchObject({ status: 404, code: 'LEARNER_NOT_FOUND' });
   });
 
-  it('progression, attestation, désinscription refusée puis 404 après annulation', async () => {
+  it('progression, attestation, désinscription refusée ; annulation lisible, listée sur demande, réinscription sous un nouvel identifiant', async () => {
     const course = fake.seedCourse({ title: 'Hygiène', chapterCount: 2 });
     await fake.upsertLearner(awa, 'k1');
     const { resource } = await fake.createEnrollment({ externalLearnerId: 'DC-1', courseId: course.id }, 'e1');
@@ -193,8 +193,19 @@ describe('FakeAkambiClient', () => {
 
     const other = fake.seedCourse({ title: 'Premiers secours' });
     const second = await fake.createEnrollment({ externalLearnerId: 'DC-1', courseId: other.id }, 'e2');
-    await expect(fake.cancelEnrollment(second.resource.id)).resolves.toMatchObject({ status: 'CANCELLED' });
-    await expect(fake.getEnrollment(second.resource.id)).rejects.toMatchObject({ status: 404, code: 'ENROLLMENT_NOT_FOUND' });
+    const cancelled = await fake.cancelEnrollment(second.resource.id);
+    expect(cancelled).toMatchObject({ status: 'CANCELLED', cancelledAt: cancelled.updatedAt });
+    // Réponse d'Akambi (décembre 2026) : l'inscription annulée reste lisible, un second DELETE renvoie le même état.
+    await expect(fake.getEnrollment(second.resource.id)).resolves.toEqual(cancelled);
+    await expect(fake.cancelEnrollment(second.resource.id)).resolves.toEqual(cancelled);
+    // Liste : annulations absentes sans paramètre, présentes avec updatedSince ou status=CANCELLED.
+    expect((await fake.listEnrollments()).items.map((e) => e.id)).toEqual([resource.id]);
+    expect((await fake.listEnrollments({ updatedSince: new Date(0) })).items.map((e) => e.id)).toContain(second.resource.id);
+    expect((await fake.listEnrollments({ status: 'CANCELLED' })).items.map((e) => e.id)).toEqual([second.resource.id]);
+    // Réinscription : nouvelle inscription, nouvel identifiant.
+    const again = await fake.createEnrollment({ externalLearnerId: 'DC-1', courseId: other.id }, 'e3');
+    expect(again).toMatchObject({ created: true, resource: { status: 'ENROLLED', cancelledAt: null } });
+    expect(again.resource.id).not.toBe(second.resource.id);
   });
 
   it('accès : SSO pour un compte créé, LOGIN_REQUIRED pour un compte préexistant, 404 sans inscription', async () => {

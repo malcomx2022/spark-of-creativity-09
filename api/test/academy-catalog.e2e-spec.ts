@@ -1,6 +1,6 @@
 /**
  * DomiCares Academy, lot A3 — synchronisation du catalogue Akambi (client factice) et routes de lecture
- * praticien, sur PostgreSQL réel : contrôles d'accès, versions, retrait, formations illisibles, erreur Akambi.
+ * praticien, sur PostgreSQL réel : contrôles d'accès, versions, retrait, formations illisibles, valeurs ajoutées par Akambi, erreur Akambi.
  */
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { sql } from 'kysely';
@@ -163,7 +163,7 @@ describe('Academy — catalogue (e2e)', () => {
   });
 
   it('formation illisible : écartée et signalée, les autres mises à jour, aucun masquage', async () => {
-    const invalid = { ...fake.seedCourse({ title: `Illisible ${tag}` }), type: 'WEBINAIRE' } as unknown as AkambiCourse;
+    const invalid = { ...fake.seedCourse({ title: `Illisible ${tag}` }), coverImageUrl: 'pas-une-adresse' } as unknown as AkambiCourse;
     courses.invalid = invalid;
     fake.courses.set(invalid.id, invalid);
     fake.courses.delete(courses.hygiene.id);
@@ -176,6 +176,23 @@ describe('Academy — catalogue (e2e)', () => {
     expect((await state()).last_error).toBe('1 formation(s) illisible(s) ignorée(s)');
     fake.courses.delete(invalid.id);
     fake.courses.set(courses.hygiene.id, courses.hygiene);
+  });
+
+  it('valeurs ajoutées par Akambi (ajout compatible) : type conservé, statut nouveau non proposé, devise nouvelle sans prix', async () => {
+    const webinaire = { ...fake.seedCourse({ title: `Webinaire ${tag}`, publicPrice: { amount: 50, currency: 'EURO' } }), type: 'WEBINAIRE', publicPrice: { amount: 50, currency: 'NAIRA' } } as unknown as AkambiCourse;
+    const brouillon = { ...fake.seedCourse({ title: `Brouillon ${tag}` }), status: 'DRAFT' } as unknown as AkambiCourse;
+    courses.webinaire = webinaire;
+    courses.brouillon = brouillon;
+    fake.courses.set(webinaire.id, webinaire);
+    fake.courses.set(brouillon.id, brouillon);
+    const run = (await sync()).json().result;
+    expect(run).toMatchObject({ fetched: 5, invalid: 0, hidden: 0 });
+    expect((await state()).last_error).toBeNull();
+    expect((await get('nurse', `/api/academy/courses/${webinaire.id}`)).json()).toMatchObject({ type: 'WEBINAIRE', publicPrice: null });
+    expect((await get('nurse', `/api/academy/courses/${brouillon.id}`)).statusCode).toBe(404);
+    fake.courses.delete(webinaire.id);
+    fake.courses.delete(brouillon.id);
+    expect((await sync()).json().result).toMatchObject({ invalid: 0, hidden: 1 });
   });
 
   it('erreur Akambi : job en échec (502), code stable seul enregistré et renvoyé, catalogue local intact', async () => {
