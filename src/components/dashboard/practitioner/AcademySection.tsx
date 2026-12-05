@@ -13,6 +13,7 @@ import { ApiError, errorMessage } from '@/lib/api';
 import {
   academyErrorCode,
   type AcademyCourse,
+  type AcademyCourseType,
   type AcademyEnrollment,
   type AcademyEnrollmentStatus,
   useAcademyCertificate,
@@ -23,7 +24,9 @@ import {
   useAcademyLaunch,
 } from '@/hooks/useAcademy';
 
-const TYPE_LABELS: Record<AcademyCourse['type'], string> = { E_LEARNING: 'En ligne', VISIO_CONFERENCE: 'Visioconférence', PRESENTIEL: 'Présentiel' };
+const TYPE_LABELS: Record<AcademyCourseType, string> = { E_LEARNING: 'En ligne', VISIO_CONFERENCE: 'Visioconférence', PRESENTIEL: 'Présentiel' };
+/** Akambi peut ajouter un type de formation : libellé générique plutôt qu'un badge vide. */
+const typeLabel = (type: AcademyCourse['type']) => TYPE_LABELS[type as AcademyCourseType] ?? 'Autre format';
 const STATUS_LABELS: Record<AcademyEnrollmentStatus, string> = {
   PENDING: 'Inscription en cours',
   ENROLLED: 'Inscrit',
@@ -186,7 +189,7 @@ export function AcademySection() {
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base break-words">{course.title}</CardTitle>
                   <CardDescription className="flex flex-wrap gap-2">
-                    <Badge variant="outline">{TYPE_LABELS[course.type]}</Badge>
+                    <Badge variant="outline">{typeLabel(course.type)}</Badge>
                     {course.moduleCount ? <span>{course.moduleCount} module(s)</span> : null}
                     {course.chapterCount ? <span>{course.chapterCount} chapitre(s)</span> : null}
                   </CardDescription>

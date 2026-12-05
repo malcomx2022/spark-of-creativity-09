@@ -294,7 +294,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://staging.domicares.life/
 Attendu : `"status":"ok"` et `"database":"ok"` ; `"environment":"sandbox"` ; `401` (site protégé).
 
 **[navigateur]** `https://staging.domicares.life` (identifiants du `basic_auth`), comptes de
-recette par rôle, grille du document 16 §4. Paiement sandbox depuis l'interface (la recette est à
+recette par rôle, grille du document 16 §4, jouée pas à pas avec le document 18. Paiement sandbox depuis l'interface (la recette est à
 `bd9cd80` depuis le 12/11 : elle contient
 [malcomx2022/spark-of-creativity-09#140](https://github.com/malcomx2022/spark-of-creativity-09/pull/140),
 numéros à 10 chiffres, et

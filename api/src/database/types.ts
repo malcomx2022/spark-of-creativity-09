@@ -788,7 +788,8 @@ export interface AcademyCoursesTable {
   id: string;
   title: string;
   description: string | null;
-  type: 'E_LEARNING' | 'VISIO_CONFERENCE' | 'PRESENTIEL';
+  /** E_LEARNING, VISIO_CONFERENCE, PRESENTIEL ou valeur ajoutée par Akambi (contrôle de format, 140_academy.sql). */
+  type: string;
   status: 'PUBLISHED' | 'ARCHIVED';
   category_code: string | null;
   category_title: string | null;

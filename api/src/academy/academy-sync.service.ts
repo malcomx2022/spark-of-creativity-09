@@ -6,7 +6,7 @@ import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import type { DB } from '../database/types';
 import { applyEnrollmentState } from './academy-enrollments.service';
-import { akambiEnrollmentSchema, AkambiEnrollmentInput } from './academy.dto';
+import { akambiEnrollmentSchema, AkambiEnrollmentInput, isKnownEnrollmentStatus } from './academy.dto';
 import { AKAMBI_CLIENT, AkambiClient, AkambiError } from './akambi.client';
 import { verifyAkambiWebhookSignature } from './akambi.signature';
 
@@ -157,7 +157,8 @@ export class AcademySyncService {
       if (!certificate.success) return { status: 'failed', message: `attestation illisible (${certificate.error.issues.map((i) => i.path.join('.')).join(', ')})` };
       await upsertCertificate(trx, localId, certificate.data);
     }
-    return applied ? { status: 'processed', message: null } : { status: 'ignored', message: 'état plus ancien que la version détenue' };
+    if (!applied) return { status: 'ignored', message: 'état plus ancien que la version détenue' };
+    return isKnownEnrollmentStatus(remote.status) ? { status: 'processed', message: null } : { status: 'processed', message: unknownStatusMessage(remote.status) };
   }
 
   /**
@@ -210,6 +211,7 @@ export class AcademySyncService {
             continue;
           }
           const remote = parsed.data;
+          if (!isKnownEnrollmentStatus(remote.status)) this.logger.warn(`inscription Akambi ${remote.id} : ${unknownStatusMessage(remote.status)}`);
           const updatedAt = new Date(remote.updatedAt);
           if (updatedAt > maxSeen) maxSeen = updatedAt;
           const outcome = await this.database.runAs(SERVICE_CONTEXT, async (trx) => {
@@ -263,6 +265,11 @@ export class AcademySyncService {
         .onConflict((oc) => oc.column('key').doUpdateSet(values))
         .execute());
   }
+}
+
+/** Statut ajouté par Akambi depuis le guide v1.0 (ajout compatible) : appliqué sans changer le statut local. */
+function unknownStatusMessage(status: string): string {
+  return `statut Akambi nouveau (${status}) : statut local conservé`;
 }
 
 /** Enregistre ou met à jour l'attestation d'une inscription (métadonnées et lien de vérification seulement). */

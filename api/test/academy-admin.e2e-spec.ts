@@ -171,7 +171,8 @@ describe('Academy — attestations et supervision (e2e)', () => {
     const res = await call('ops', 'DELETE', `/api/admin/academy/enrollments/${id}`);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ id, status: 'CANCELLED' });
-    expect(fake.enrollments.has(remoteId)).toBe(false);
+    // Akambi conserve l'inscription annulée, lisible en CANCELLED (réponse de décembre 2026).
+    expect(fake.enrollments.get(remoteId)).toMatchObject({ status: 'CANCELLED' });
     const audit = await db.runAs(SERVICE_CONTEXT, (trx) => trx.selectFrom('admin_audit_logs').selectAll().where('admin_id', '=', userIds['ops']).where('entity_id', '=', id).executeTakeFirstOrThrow());
     expect(audit).toMatchObject({ action: 'academy_cancel_enrollment', entity_type: 'academy_enrollment' });
     expect((await call('nurse', 'POST', `/api/academy/enrollments/${id}/launch`)).statusCode).toBe(404);

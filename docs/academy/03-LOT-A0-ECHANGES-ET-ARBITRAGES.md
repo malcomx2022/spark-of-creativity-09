@@ -155,6 +155,8 @@ modification dédiée (tests compris), sans attendre la recette.
 | Réponses d'Akambi | **Reçues** (26 octobre 2026), valeurs entre crochets à compléter | § 4 |
 | Effets sur le code | **Faits** (26 octobre 2026) : annulation inconnue jamais rattachée à une demande en attente ; tolérance d'horloge inclusive dans `akambi-ping` | tests e2e `academy-sync` (12) et `akambi-ping.spec.ts` (5) |
 | Réponse à Denis (URL active, compléments, questions) | **Envoyée** (12 novembre 2026, depuis `support@domicares.life`) : authentification 200, correction du code et du nom du partenaire, publication de la formation de test, compte `EXISTING` sur `support@domicares.life`, lien à usage unique proposé pour le secret de production, séance technique proposée la semaine du 16 novembre ; D7 renvoyée à la convention | § 7 ; réponse d'Akambi attendue (`whsec_…`, formation de test, valeurs manquantes des points 7 et 8) |
+| Réponse d'Akambi (décembre) | **Reçue** ; formation de test publiée ; valeurs encore entre crochets redemandées (brouillon Gmail du 4 décembre, à envoyer) | § 8 |
+| Effets sur le code (décembre) | **Faits** (4 décembre 2026) : inscription annulée lue en 200 `CANCELLED` ; traitement par défaut des valeurs nouvelles ; client factice aligné | § 8 ; PR du lot |
 | Arbitrages D1 à D9 | En attente | § 5 |
 
 ## 7. Réponse à Denis (à envoyer)
@@ -202,3 +204,25 @@ joignent au message.
 >
 > Bien cordialement,
 
+## 8. Réponse d'Akambi (Denis NOUDEKE, décembre 2026)
+
+Réponse au message du 12 novembre. Les valeurs encore entre crochets dans sa réponse (date d'envoi du
+secret de webhook, IP sortante et préavis, contacts d'incident et d'urgence, délais `/v2`, date de la
+correction des annulations et des URL de retour, créneau de recette) sont redemandées.
+
+| Sujet | Réponse d'Akambi | Effet chez DomiCares |
+|---|---|---|
+| Partenaire | Corrigé en préproduction : « DomiCares », `DOMICARES-PARTNER` ; clé API inchangée | Aucun : le code partenaire n'est lu nulle part |
+| Webhook de préproduction | URL notée ; secret retardé par un réglage de pare-feu Akambi | Phase B (document 04, § 8) en attente du `whsec_…` |
+| Annulations | `updatedAt` = date d'annulation ; champ `cancelledAt` (null si active) ; `GET /enrollments/{id}` → **200 `CANCELLED`** (plus de 404), second `DELETE` idempotent ; annulations listées avec `updatedSince` ou `status=CANCELLED`, absentes sans paramètre ; retrait par l'administration Akambi identique, avec `enrollment.cancelled` ; réinscription = nouvel identifiant | `closeIfGone` applique l'état 200 `CANCELLED` (le 404 reste pris en charge) et se déclenche sur tout refus 404/409 de `sso/launch` ; `cancelledAt` ignoré ; client factice aligné (inscription conservée, liste filtrée, réinscription) |
+| Comptes `CREATED` | Aucune relance d'inactivité | Conforme à D6 (comportement actuel) |
+| Co-marquage | Logo et charte reçus | — |
+| Retour vers DomiCares | URL fixes notées, date de prise en charge à préciser | — |
+| Données de test | Formation « Formation de test DomiCares – Gestes et postures » (`1ebf9bba-7002-48b9-9226-a03f42298f79`, catégorie `DOMICARES-SANTE`, 2 modules, 4 chapitres, gratuite, évaluation 5 questions réussie à 4) ; compte `EXISTING` sur `support@domicares.life`, mot de passe à définir par « Mot de passe oublié » sur la préproduction Akambi | Grille R0 à R12 du document 02 jouable ; les bonnes réponses de l'évaluation sont dans le message de Denis, non recopiées ici |
+| Listes fermées | Une valeur nouvelle (type de formation, devise, statut d'inscription) est un ajout compatible ; traitement par défaut demandé | Lecture de toute valeur bien formée (`^[A-Z][A-Z0-9_]{0,63}$`) : type de formation conservé (libellé « Autre format » côté praticien ; contrainte SQL passée d'une liste fermée à un contrôle de format), statut de formation autre que `PUBLISHED` traité comme `ARCHIVED`, devise inconnue traitée comme un prix absent, statut d'inscription inconnu : progression et dates appliquées, statut local conservé, `last_error_code = UNKNOWN_STATUS`, curseur de rapprochement avancé ; valeurs nouvelles journalisées (codes seuls) |
+| Départ d'un praticien, production, catalogue v1.1 | Accords confirmés ; Akambi attend notre lien de dépôt pour le secret de production | Lien de dépôt à fournir à la préparation de la production |
+
+**Base existante (recette, production)** : la contrainte de type de formation change. Rejouer
+`28_academy.sql` puis `30_grants.sql` (document 04, § 2) ; le fichier est idempotent et remplace
+l'ancienne contrainte. Sans ce passage, une formation d'un type nouveau serait refusée à
+l'enregistrement (erreur du job de catalogue) ; les types connus restent acceptés.

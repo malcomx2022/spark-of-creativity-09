@@ -2,7 +2,7 @@ import { BadGatewayException, BadRequestException, Inject, Injectable, Logger, N
 import { sql, type Selectable, type Transaction } from 'kysely';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { AcademyEnrollmentsTable, AcademyLearnersTable, DB } from '../database/types';
-import { AcademyCertificateDownloadView, AcademyCertificateView, AcademyEnrollmentView, AcademyLaunchView, akambiEnrollmentSchema, EnrollDto } from './academy.dto';
+import { AcademyCertificateDownloadView, AcademyCertificateView, AcademyEnrollmentView, AcademyLaunchView, akambiEnrollmentSchema, AkambiEnrollmentInput, EnrollDto, isKnownEnrollmentStatus } from './academy.dto';
 import { academyHttpError, isDefinitive } from './academy.errors';
 import { AcademyService } from './academy.service';
 import { AKAMBI_CLIENT, AkambiClient, AkambiEnrollment, AkambiError } from './akambi.client';
@@ -101,7 +101,8 @@ export class AcademyEnrollmentsService {
       const launch = await this.akambi.launchSso({ externalLearnerId: row.external_learner_id, courseId: row.course_id });
       return { mode: launch.mode, url: launch.url, expiresAt: launch.expiresAt };
     } catch (err) {
-      if (err instanceof AkambiError && err.code === 'ENROLLMENT_NOT_FOUND' && row.akambi_enrollment_id) await this.closeIfGone(enrollmentId, row.akambi_enrollment_id);
+      // Refus définitif sur l'inscription : on vérifie son état chez Akambi avant de la fermer localement.
+      if (err instanceof AkambiError && (err.status === 404 || err.status === 409) && row.akambi_enrollment_id) await this.closeIfGone(enrollmentId, row.akambi_enrollment_id);
       throw academyHttpError(err);
     }
   }
@@ -151,12 +152,16 @@ export class AcademyEnrollmentsService {
   }
 
   /**
-   * Inscription retirée chez Akambi (DELETE) dont l'événement enrollment.cancelled n'a pas été reçu : confirmée par
-   * GET /enrollments/{id} (404 après suppression, guide § 8), elle est close localement en CANCELLED.
+   * Inscription retirée chez Akambi dont l'événement enrollment.cancelled n'a pas été reçu : confirmée par
+   * GET /enrollments/{id}, elle est close localement. Akambi répond 200 avec l'inscription en CANCELLED (réponse de
+   * décembre 2026), appliquée comme tout état reçu ; un 404 (comportement du guide v1.0, § 8) ferme aussi la ligne.
    */
   private async closeIfGone(enrollmentId: string, akambiEnrollmentId: string): Promise<void> {
     try {
-      await this.akambi.getEnrollment(akambiEnrollmentId);
+      const remote = await this.akambi.getEnrollment(akambiEnrollmentId);
+      if (remote.status !== 'CANCELLED') return;
+      const applied = await this.run((trx) => applyEnrollmentState(trx, enrollmentId, remote));
+      if (applied) this.logger.warn(`inscription ${enrollmentId} annulée chez Akambi : close localement`);
     } catch (err) {
       if (!(err instanceof AkambiError) || err.code !== 'ENROLLMENT_NOT_FOUND') return;
       await this.run((trx) => trx.updateTable('academy_enrollments').set({ status: 'CANCELLED', last_error_code: 'ENROLLMENT_NOT_FOUND' }).where('id', '=', enrollmentId).where('status', '<>', 'CANCELLED').execute());
@@ -229,14 +234,17 @@ export class AcademyEnrollmentsService {
  * version locale est plus récente : les événements peuvent arriver dans le désordre (guide § 9.3). Rend la ligne
  * à jour, ou undefined si l'état reçu était plus ancien.
  */
-export async function applyEnrollmentState(trx: Transaction<DB>, localId: string, remote: AkambiEnrollment): Promise<EnrollmentRow | undefined> {
+export async function applyEnrollmentState(trx: Transaction<DB>, localId: string, remote: AkambiEnrollment | AkambiEnrollmentInput): Promise<EnrollmentRow | undefined> {
   const parsed = akambiEnrollmentSchema.safeParse(remote);
   if (!parsed.success) throw new AkambiError(`Inscription Akambi illisible (${parsed.error.issues.map((i) => i.path.join('.')).join(', ')})`, 502, 'INVALID_RESPONSE');
   const state = parsed.data;
+  // Statut ajouté par Akambi depuis le guide v1.0 : le statut local est conservé et signalé (UNKNOWN_STATUS),
+  // progression et dates sont appliquées, et l'état reste daté (une version plus ancienne ne le remplacera pas).
+  const known = isKnownEnrollmentStatus(state.status);
   return trx.updateTable('academy_enrollments')
     .set({
       akambi_enrollment_id: state.id,
-      status: state.status,
+      ...(isKnownEnrollmentStatus(state.status) ? { status: state.status } : {}),
       progress: state.progress,
       enrolled_at: state.enrolledAt,
       started_at: state.startedAt,
@@ -244,7 +252,7 @@ export async function applyEnrollmentState(trx: Transaction<DB>, localId: string
       completed_at: state.completedAt,
       certificate_id: state.certificateId,
       akambi_updated_at: state.updatedAt,
-      last_error_code: null,
+      last_error_code: known ? null : 'UNKNOWN_STATUS',
     })
     .where('id', '=', localId)
     .where((eb) => eb.or([eb('akambi_updated_at', 'is', null), eb('akambi_updated_at', '<=', new Date(state.updatedAt))]))

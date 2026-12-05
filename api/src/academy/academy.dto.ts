@@ -7,17 +7,34 @@ const isoDate = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Date ISO
 const nullableText = z.string().nullable();
 
 /**
+ * Valeur d'une liste fermée Akambi (type de formation, statut, devise). Akambi peut y ajouter une valeur sans changer
+ * de version (réponse de décembre 2026) : la lecture accepte toute valeur bien formée, et chaque usage applique un
+ * traitement par défaut aux valeurs qu'il ne connaît pas, au lieu d'écarter l'élément entier.
+ */
+const akambiEnumValue = z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/, 'Valeur de liste Akambi attendue (majuscules, chiffres, _)');
+
+export const KNOWN_CURRENCIES = ['EURO', 'DOLLAR', 'FRANC_CFA'] as const;
+export const KNOWN_ENROLLMENT_STATUSES = ['ENROLLED', 'IN_PROGRESS', 'COMPLETED', 'CERTIFIED', 'CANCELLED'] as const;
+export type KnownCurrency = (typeof KNOWN_CURRENCIES)[number];
+export type KnownEnrollmentStatus = (typeof KNOWN_ENROLLMENT_STATUSES)[number];
+
+export const isKnownCurrency = (v: string): v is KnownCurrency => (KNOWN_CURRENCIES as readonly string[]).includes(v);
+export const isKnownEnrollmentStatus = (v: string): v is KnownEnrollmentStatus => (KNOWN_ENROLLMENT_STATUSES as readonly string[]).includes(v);
+
+/**
  * Formation telle que renvoyée par GET /courses (guide Akambi § 6.1). Toute formation qui ne la respecte
  * pas est écartée de la synchronisation (et retient le curseur) plutôt qu'enregistrée partiellement.
+ * Valeurs nouvelles : type conservé tel quel, statut autre que PUBLISHED traité comme ARCHIVED (formation non
+ * proposée), devise inconnue traitée comme un prix absent (le prix n'est qu'indicatif).
  */
 export const akambiCourseSchema = z.object({
   id: courseIdSchema,
   title: z.string().trim().min(1),
   description: nullableText,
-  type: z.enum(['E_LEARNING', 'VISIO_CONFERENCE', 'PRESENTIEL']),
-  status: z.enum(['PUBLISHED', 'ARCHIVED']),
+  type: akambiEnumValue,
+  status: akambiEnumValue,
   category: z.object({ code: z.string(), title: z.string() }).nullable(),
-  publicPrice: z.object({ amount: z.number().nonnegative(), currency: z.enum(['EURO', 'DOLLAR', 'FRANC_CFA']) }).nullable(),
+  publicPrice: z.object({ amount: z.number().nonnegative(), currency: akambiEnumValue }).nullable(),
   moduleCount: z.number().int().nonnegative().nullable(),
   chapterCount: z.number().int().nonnegative().nullable(),
   coverImageUrl: z.string().url().nullable(),
@@ -32,7 +49,8 @@ export interface AcademyCourseView {
   id: string;
   title: string;
   description: string | null;
-  type: 'E_LEARNING' | 'VISIO_CONFERENCE' | 'PRESENTIEL';
+  /** E_LEARNING, VISIO_CONFERENCE, PRESENTIEL, ou une valeur ajoutée depuis par Akambi (libellé générique côté front). */
+  type: string;
   category: { code: string; title: string | null } | null;
   publicPrice: { amount: number; currency: 'EURO' | 'DOLLAR' | 'FRANC_CFA' } | null;
   moduleCount: number | null;
@@ -55,14 +73,18 @@ export const enrollSchema = z.object({
 }).refine((v) => (v.firstName === undefined) === (v.lastName === undefined), { message: 'Prénom et nom vont ensemble', path: ['lastName'] });
 export type EnrollDto = z.infer<typeof enrollSchema>;
 
-/** Inscription renvoyée par Akambi (§ 6.3), contrôlée avant toute écriture locale. */
+/**
+ * Inscription renvoyée par Akambi (§ 6.3), contrôlée avant toute écriture locale. Un statut nouveau ne rend pas
+ * l'inscription illisible : sa progression et ses dates sont appliquées, le statut local est conservé
+ * (applyEnrollmentState). `cancelledAt` (null, ou égal à updatedAt après annulation) n'est pas lu.
+ */
 export const akambiEnrollmentSchema = z.object({
   id: z.string().min(1).max(128),
   externalLearnerId: z.string(),
   learnerId: z.string(),
   courseId: courseIdSchema,
   courseTitle: z.string(),
-  status: z.enum(['ENROLLED', 'IN_PROGRESS', 'COMPLETED', 'CERTIFIED', 'CANCELLED']),
+  status: akambiEnumValue,
   progress: z.number().int().min(0).max(100),
   enrolledAt: isoDate,
   startedAt: isoDate.nullable(),

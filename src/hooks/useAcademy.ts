@@ -10,7 +10,8 @@ export interface AcademyCourse {
   id: string;
   title: string;
   description: string | null;
-  type: AcademyCourseType;
+  /** Type connu, ou valeur ajoutée depuis par Akambi (affichée avec un libellé générique). */
+  type: AcademyCourseType | (string & {});
   category: { code: string; title: string | null } | null;
   publicPrice: { amount: number; currency: 'EURO' | 'DOLLAR' | 'FRANC_CFA' } | null;
   moduleCount: number | null;
