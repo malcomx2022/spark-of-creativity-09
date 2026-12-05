@@ -59,6 +59,19 @@ else
       case "$k" in OTP_PROVIDER|STORAGE_PROVIDER|FEDAPAY_PROVIDER) ko "$k=$val interdit en production (config.schema.ts)" ;; *) warn "$k=$val : aucun envoi réel (e-mails / SMS / push)" ;; esac
     else ok "$k=$val"; fi
   done
+  # Liens de fichiers signés pour le navigateur : un lien signé pour http://minio:9000 est injoignable hors
+  # du réseau Docker (constaté en recette le 5 décembre 2026 : pièces et pièces jointes inaccessibles).
+  if [[ "$(env_get STORAGE_PROVIDER)" == "s3" ]]; then
+    s3_pub="$(env_get S3_PUBLIC_ENDPOINT)"; files_dom="$(env_get FILES_DOMAIN)"
+    if [[ -z "$s3_pub" ]]; then
+      case "$(env_get S3_ENDPOINT)" in
+        http://minio*|http://localhost*|http://127.*) ko "S3_PUBLIC_ENDPOINT absent avec S3_ENDPOINT=$(env_get S3_ENDPOINT) : liens de fichiers injoignables par le navigateur (envoi et lecture)" ;;
+        *) ok "S3_PUBLIC_ENDPOINT absent : liens signés pour S3_ENDPOINT (S3 hébergé public)" ;;
+      esac
+    elif [[ "$s3_pub" != https://* ]]; then ko "S3_PUBLIC_ENDPOINT=$s3_pub : HTTPS requis (config.schema.ts)"
+    elif [[ -n "$files_dom" && "$s3_pub" != "https://$files_dom" && "$s3_pub" != "https://$files_dom/" ]]; then ko "S3_PUBLIC_ENDPOINT=$s3_pub ne correspond pas à FILES_DOMAIN=$files_dom (site Caddy des fichiers)"
+    else ok "liens de fichiers signés pour $s3_pub"; fi
+  fi
   if [[ "$(env_get EMAIL_PROVIDER)" == "resend" ]]; then placeholder "$(env_get RESEND_API_KEY)" && ko "RESEND_API_KEY requis avec EMAIL_PROVIDER=resend"; fi
   contact="$(env_get CONTACT_RECIPIENT_EMAIL)"; from="$(env_get RESEND_FROM_EMAIL)"
   if [[ -z "$contact" ]]; then warn "CONTACT_RECIPIENT_EMAIL absent : le formulaire public de contact répondra 503 (les autres services restent disponibles)"
@@ -170,6 +183,11 @@ if (( RECETTE )); then
       if ! grep -qF "$dom {" <<<"$site"; then ko "aucun site $dom dans caddy/sites/*.caddy du clone de production (modèle : recette.caddy.example)"
       elif grep -q '<HASH>\|<UTILISATEUR>' <<<"$site"; then ko "caddy/sites : <UTILISATEUR>/<HASH> à remplacer (caddy hash-password)"
       else ok "site $dom servi par le Caddy de production"; fi
+      fdom="$(env_get FILES_DOMAIN)"
+      if [[ -n "$fdom" ]]; then
+        grep -qF "$fdom {" <<<"$site" && ok "site des fichiers $fdom servi par le Caddy de production" \
+          || ko "aucun site $fdom dans caddy/sites/*.caddy du clone de production (bloc <DOMAINE_FICHIERS_RECETTE> de recette.caddy.example)"
+      fi
     fi
   fi
 else
@@ -204,7 +222,8 @@ pub=$(curl -4 -s --max-time 5 https://api.ipify.org 2>/dev/null || curl -4 -s --
 if [[ -n "$DOMAIN" ]]; then
   WWW="$(env_get WWW_DOMAIN)"; WWW="${WWW:-www.localhost}"
   [[ "$WWW" == *.localhost ]] && ok "WWW_DOMAIN=$WWW (pas de certificat demandé pour le www : recette)"
-  for h in "$DOMAIN" $( [[ "$WWW" == *.localhost ]] || echo "$WWW" ); do
+  FILES="$(env_get FILES_DOMAIN)"
+  for h in "$DOMAIN" $( [[ "$WWW" == *.localhost ]] || echo "$WWW" ) $( [[ -z "$FILES" || "$FILES" == *.localhost ]] || echo "$FILES" ); do
     res=$(getent ahostsv4 "$h" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')
     if [[ -z "$res" ]]; then warn "DNS $h : aucun enregistrement A"
     elif [[ -n "$pub" && "$res" == *"$pub"* ]]; then ok "DNS $h → $res(ce VPS)"

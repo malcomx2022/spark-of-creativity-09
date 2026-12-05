@@ -29,6 +29,7 @@ services:
     environment:
       DOMAIN: ${DOMAIN}
       WWW_DOMAIN: ${WWW_DOMAIN:-www.localhost}
+      FILES_DOMAIN: ${FILES_DOMAIN:-files.localhost}
       ACME_EMAIL: ${ACME_EMAIL}
     # edge : réseau partagé avec une recette installée sur le même VPS (recette-api, recette-web).
     networks: [default, edge]
@@ -132,8 +133,15 @@ services:
     environment:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+      # Envoi direct navigateur → stockage (PUT signé) : seule l'origine du site est autorisée.
+      MINIO_API_CORS_ALLOW_ORIGIN: https://${DOMAIN}
     volumes: [minio_data:/data]
     expose: ["9000", "9001"]
+    # Alias unique : sur edge, une recette expose aussi un service « minio » ; Caddy vise domicares-minio
+    # pour servir FILES_DOMAIN (liens signés remis au navigateur, S3_PUBLIC_ENDPOINT).
+    networks:
+      default:
+        aliases: [domicares-minio]
 
   backup:
     # PostgreSQL + objets des trois buckets, manifeste et empreintes, copie hors site chiffrée

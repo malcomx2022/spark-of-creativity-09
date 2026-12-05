@@ -61,4 +61,29 @@ integration('S3 signed uploads (real isolated storage)', () => {
     expect(await provider.cleanupPending(bucket, new Date(Date.now() + 1000))).toBeGreaterThan(0);
     expect((await provider.readObject(bucket, 'user/stable.pdf', 1024)).body).toEqual(body);
   });
+  // Navigateur → Caddy (files.<domaine>) → MinIO : le lien est signé pour un autre hôte que l'adresse
+  // interne de l'API. Ici, localhost et 127.0.0.1 désignent le même MinIO sous deux noms d'hôte.
+  const publicEndpoint = process.env.S3_TEST_ENDPOINT?.replace('127.0.0.1', 'localhost');
+  const publicHost = publicEndpoint && publicEndpoint !== process.env.S3_TEST_ENDPOINT ? it : it.skip;
+  publicHost('liens signés pour S3_PUBLIC_ENDPOINT : envoi et lecture acceptés par le stockage sous cet hôte', async () => {
+    const publicConfig = loadConfig({
+      DATABASE_URL: 'postgresql://unused:unused@localhost/unused',
+      JWT_ACCESS_SECRET: 'unused-test-secret-unused-test-secret-123456', NODE_ENV: 'test',
+      STORAGE_PROVIDER: 's3', S3_ENDPOINT: process.env.S3_TEST_ENDPOINT, S3_PUBLIC_ENDPOINT: publicEndpoint,
+      S3_ACCESS_KEY: process.env.S3_TEST_ACCESS_KEY ?? 'review',
+      S3_SECRET_KEY: process.env.S3_TEST_SECRET_KEY ?? 'review-local-password',
+      S3_BUCKET_DOCUMENTS: bucket,
+    });
+    const publicStorage = new StorageService(new S3StorageProvider(publicConfig), publicConfig);
+    const upload = await publicStorage.presignUpload('documents', 'user/public.pdf', 'application/pdf', body.length);
+    expect(new URL(upload.url).origin).toBe(new URL(publicEndpoint as string).origin);
+    expect((await fetch(upload.url, { method: 'PUT', headers: upload.headers, body })).status).toBe(200);
+    const validated = await publicStorage.validatePending('documents', 'user/public.pdf');
+    await publicStorage.putObject('documents', 'user/public.pdf', validated.body, validated.contentType);
+    const url = await publicStorage.presignDownload('documents/user/public.pdf', 60);
+    expect(new URL(url).origin).toBe(new URL(publicEndpoint as string).origin);
+    const res = await fetch(url);
+    expect(res.status).toBe(200);
+    expect(Buffer.from(await res.arrayBuffer())).toEqual(body);
+  });
 });

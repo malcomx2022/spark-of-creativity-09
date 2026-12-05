@@ -86,3 +86,18 @@ describe('DomiCares Academy (Akambi)', () => {
     expect(loadConfig({ ...prod, ...akambi, ACADEMY_ENABLED: 'true' } as NodeJS.ProcessEnv).ACADEMY_ENABLED).toBe(true);
   });
 });
+
+describe('S3_PUBLIC_ENDPOINT (liens signés remis au navigateur)', () => {
+  it('facultative ; vide équivaut à absente', () => {
+    expect(loadConfig(prod as NodeJS.ProcessEnv).S3_PUBLIC_ENDPOINT).toBeUndefined();
+    expect(loadConfig({ ...prod, S3_PUBLIC_ENDPOINT: '' } as NodeJS.ProcessEnv).S3_PUBLIC_ENDPOINT).toBeUndefined();
+  });
+
+  it('HTTPS exigée en production, HTTP accepté hors production', () => {
+    expect(loadConfig({ ...prod, S3_PUBLIC_ENDPOINT: 'https://files.domicares.life' } as NodeJS.ProcessEnv).S3_PUBLIC_ENDPOINT).toBe('https://files.domicares.life');
+    expect(() => loadConfig({ ...prod, S3_PUBLIC_ENDPOINT: 'http://files.domicares.life' } as NodeJS.ProcessEnv)).toThrow('S3_PUBLIC_ENDPOINT doit être une URL HTTPS');
+    expect(() => loadConfig({ ...prod, S3_PUBLIC_ENDPOINT: 'pas une adresse' } as NodeJS.ProcessEnv)).toThrow();
+    expect(loadConfig({ ...base, S3_PUBLIC_ENDPOINT: 'http://localhost:9000' } as NodeJS.ProcessEnv).S3_PUBLIC_ENDPOINT).toBe('http://localhost:9000');
+  });
+});
+

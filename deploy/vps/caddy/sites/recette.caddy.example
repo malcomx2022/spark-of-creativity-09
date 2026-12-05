@@ -1,7 +1,7 @@
 # Recette servie par le Caddy de PRODUCTION du même VPS (document 16, §2.6).
 # À copier, dans le clone de production, en caddy/sites/recette.caddy (non versionné) puis :
 #   docker compose exec caddy caddy hash-password          # saisir le mot de passe de la recette
-#   remplacer <DOMAINE_RECETTE>, <UTILISATEUR> et <HASH> ci-dessous
+#   remplacer <DOMAINE_RECETTE>, <DOMAINE_FICHIERS_RECETTE>, <UTILISATEUR> et <HASH> ci-dessous
 #   docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
 #   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 # recette-api / recette-web : alias de la pile de recette sur le réseau domicares-edge
@@ -38,5 +38,27 @@
   }
   log {
     output file /data/access-recette.log
+  }
+}
+
+# Fichiers de la recette (S3_PUBLIC_ENDPOINT=https://<DOMAINE_FICHIERS_RECETTE> et FILES_DOMAIN dans le
+# .env de recette ; enregistrement DNS A vers ce VPS). Sans mot de passe : les liens sont signés.
+<DOMAINE_FICHIERS_RECETTE> {
+  @admin path /minio/*
+  handle @admin {
+    respond 404
+  }
+  handle {
+    reverse_proxy recette-minio:9000
+  }
+  header {
+    Strict-Transport-Security "max-age=31536000"
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    X-Robots-Tag "noindex, nofollow"
+    -Server
+  }
+  log {
+    output file /data/access-recette-files.log
   }
 }
