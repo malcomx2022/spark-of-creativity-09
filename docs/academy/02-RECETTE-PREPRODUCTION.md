@@ -34,9 +34,10 @@ Sur le VPS de préproduction, en tant que `deploy`, depuis `~/domicares/deploy/v
 cd ~/domicares && git pull && cd deploy/vps
 docker compose exec backup sh /backup.sh          # sauvegarde immédiate (base + objets)
 
-# 2. Tables academy_* sur la base déjà installée (le montage initdb ne joue que sur une base neuve)
-docker compose exec -T postgres psql -U postgres -d domicares -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/28_academy.sql
-docker compose exec -T postgres psql -U postgres -d domicares -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/30_grants.sql
+# 2. Tables academy_* sur la base déjà installée (le montage initdb ne joue que sur une base neuve).
+#    Fichiers lus sur l'hôte : le montage d'un fichier seul garde la version du démarrage du conteneur.
+docker compose exec -T postgres psql -U postgres -d domicares -v ON_ERROR_STOP=1 < ../../db/native/140_academy.sql
+docker compose exec -T postgres psql -U postgres -d domicares -v ON_ERROR_STOP=1 < ../../db/native/020_grants.sql
 ```
 
 Puis, dans `deploy/vps/.env` (valeurs réelles reçues d'Akambi, jamais versionnées) :

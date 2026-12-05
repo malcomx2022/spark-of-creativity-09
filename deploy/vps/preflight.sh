@@ -136,7 +136,7 @@ if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
       [[ "$n" == "?" ]] && warn "base $(env_get POSTGRES_DB) sans table users (sera recréée par bascule.sh)" || ok "base $(env_get POSTGRES_DB) : $n compte(s) actuellement (recréée par bascule.sh)"
       if [[ "$n" != "?" && "$(env_get ACADEMY_ENABLED)" == "true" ]]; then
         t=$(PGPASSWORD="$(env_get POSTGRES_PASSWORD)" psql -X -At -h 127.0.0.1 -U postgres -d "$(env_get POSTGRES_DB)" -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name like 'academy\_%'" 2>/dev/null || echo 0)
-        [[ "$t" == "6" ]] && ok "tables academy_* présentes" || ko "tables academy_* absentes ou incomplètes ($t/6) : appliquer 28_academy.sql puis 30_grants.sql (en-tête de db/native/140_academy.sql)"
+        [[ "$t" == "6" ]] && ok "tables academy_* présentes" || ko "tables academy_* absentes ou incomplètes ($t/6) : appliquer db/native/140_academy.sql puis 020_grants.sql, lus sur l'hôte (en-tête de 140_academy.sql)"
       fi
     else warn "PostgreSQL injoignable sur 127.0.0.1:5432 (normal si postgres n'est pas démarré)"; fi
   fi
