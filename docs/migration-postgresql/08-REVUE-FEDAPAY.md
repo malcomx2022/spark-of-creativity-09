@@ -443,8 +443,11 @@ partiel fait au tableau de bord FedaPay » échoue sans ce correctif (paiement `
 Sur le VPS, rejouer le correctif de schéma (idempotent) avant de redéployer l'API :
 
 ```bash
-docker compose --project-directory deploy/vps exec -T postgres psql -U postgres -d domicares -f /docker-entrypoint-initdb.d/27_fixes.sql
+docker compose --project-directory deploy/vps exec -T postgres psql -U postgres -d domicares -v ON_ERROR_STOP=1 < db/native/130_fixes_heritage.sql
 ```
+
+Le fichier est lu sur l'hôte : le chemin monté `/docker-entrypoint-initdb.d/27_fixes.sql` garde la
+version présente au démarrage du conteneur PostgreSQL et n'est pas rafraîchi par un `git pull`.
 
 Les écritures déjà enregistrées avec l'ancien schéma ne sont pas réécrites : les tables de paiement de
 production sont vides (§1.1), il n'y en a aucune. Si des paiements sandbox ont été comptabilisés avant ce

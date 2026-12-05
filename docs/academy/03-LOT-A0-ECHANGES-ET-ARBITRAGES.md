@@ -223,6 +223,6 @@ correction des annulations et des URL de retour, créneau de recette) sont redem
 | Départ d'un praticien, production, catalogue v1.1 | Accords confirmés ; Akambi attend notre lien de dépôt pour le secret de production | Lien de dépôt à fournir à la préparation de la production |
 
 **Base existante (recette, production)** : la contrainte de type de formation change. Rejouer
-`28_academy.sql` puis `30_grants.sql` (document 04, § 2) ; le fichier est idempotent et remplace
+`db/native/140_academy.sql` puis `020_grants.sql`, **lus sur l'hôte** (document 04, § 2 : le chemin monté dans le conteneur peut servir l'ancienne version) ; le fichier est idempotent et remplace
 l'ancienne contrainte. Sans ce passage, une formation d'un type nouveau serait refusée à
 l'enregistrement (erreur du job de catalogue) ; les types connus restent acceptés.

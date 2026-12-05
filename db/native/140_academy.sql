@@ -5,11 +5,13 @@
 -- Idempotent ; à exécuter après 130_fixes_heritage.sql et avant 020_grants.sql. Il ne modifie
 -- aucune table existante : il ajoute six tables `academy_*` et leurs déclencheurs updated_at.
 -- Base neuve : monté dans docker-entrypoint-initdb.d (28_academy.sql) et rejoué par la CI.
--- Base déjà installée : sauvegarde, puis rejouer ce fichier et les droits avant de déployer l'API :
+-- Base déjà installée : sauvegarde, puis rejouer ce fichier et les droits, lus sur l'hôte (le montage
+-- d'un fichier seul garde la version du démarrage du conteneur : après un git pull, le chemin
+-- /docker-entrypoint-initdb.d/28_academy.sql peut encore servir l'ancienne version) :
 --   docker compose --project-directory deploy/vps exec -T postgres \
---     psql -U postgres -d domicares -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/28_academy.sql
+--     psql -U postgres -d domicares -v ON_ERROR_STOP=1 < db/native/140_academy.sql
 --   docker compose --project-directory deploy/vps exec -T postgres \
---     psql -U postgres -d domicares -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/30_grants.sql
+--     psql -U postgres -d domicares -v ON_ERROR_STOP=1 < db/native/020_grants.sql
 -- Retour arrière : db/native/rollback/140_academy.down.sql (supprime les seules tables academy_*).
 --
 -- Règles portées par le schéma :

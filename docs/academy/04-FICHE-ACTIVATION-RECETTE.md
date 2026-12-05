@@ -71,15 +71,25 @@ docker compose exec -T postgres sh -c 'psql -U postgres -d "$POSTGRES_DB" -Atc "
 - `0` (ou moins de 6) : appliquer le schéma puis les droits. Le fichier est idempotent et ne touche
   aucune table existante.
 
+Les fichiers sont lus **sur l'hôte** et passés par l'entrée standard. Ne pas utiliser le chemin
+monté `/docker-entrypoint-initdb.d/28_academy.sql` : le montage d'un fichier seul garde la version
+présente au démarrage du conteneur, et un `git pull` ou un déploiement ne la rafraîchit pas (constaté
+le 5 décembre 2026 : l'ancienne contrainte de type était rejouée).
+
 ```bash
-docker compose exec -T postgres sh -c 'psql -U postgres -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/28_academy.sql'
+docker compose exec -T postgres sh -c 'psql -U postgres -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q' < ../../db/native/140_academy.sql 2>&1 | grep -v "already exists, skipping"
 ```
 
 ```bash
-docker compose exec -T postgres sh -c 'psql -U postgres -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/30_grants.sql'
+docker compose exec -T postgres sh -c 'psql -U postgres -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q' < ../../db/native/020_grants.sql
 ```
 
-Attendu : `COMMIT` sans `ERROR`, puis la première commande de l'étape renvoie `6`.
+```bash
+docker compose exec -T postgres sh -c 'psql -U postgres -d "$POSTGRES_DB" -Atc "select pg_get_constraintdef(oid) from pg_constraint where conname = '\''academy_courses_type_check'\''"'
+```
+
+Attendu : aucune ligne `ERROR`, la première commande de l'étape renvoie `6`, et la contrainte vaut
+`CHECK ((type ~ '^[A-Z][A-Z0-9_]{0,63}$'::text))`.
 
 ## 3. Variables du `.env` de recette (phase A)
 

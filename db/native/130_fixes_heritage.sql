@@ -19,9 +19,10 @@
 --    L'historique comptait ces frais, payés par la plateforme, en produit `revenue_fees` et
 --    créditait en plus une « obligation » patient sans contrepartie : les écritures d'un
 --    encaissement n'étaient pas équilibrées (08-REVUE-FEDAPAY M11). Sur une base déjà installée,
---    rejouer ce fichier (idempotent) avant de déployer l'API :
+--    rejouer ce fichier (idempotent) avant de déployer l'API, lu sur l'hôte (le chemin monté
+--    /docker-entrypoint-initdb.d/27_fixes.sql garde la version du démarrage du conteneur) :
 --    docker compose --project-directory deploy/vps exec -T postgres \
---      psql -U postgres -d domicares -f /docker-entrypoint-initdb.d/27_fixes.sql
+--      psql -U postgres -d domicares -v ON_ERROR_STOP=1 < db/native/130_fixes_heritage.sql
 -- =============================================================================
 BEGIN;
 
