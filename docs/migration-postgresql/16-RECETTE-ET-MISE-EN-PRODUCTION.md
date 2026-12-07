@@ -270,6 +270,7 @@ restauration) ; leur demander de les renvoyer (équipe).
 | 7 | Webhook sandbox n° 1471 redirigé vers la recette, secret dans le `.env` de recette, `docker compose up -d api` (§2.4) | équipe, tableau de bord FedaPay | — |
 | 8 | Recette fonctionnelle du §4 depuis un poste autorisé, dont le paiement sandbox depuis l'interface avec `+229 01 66 00 00 01` et S13 | équipe et Claude Code | 7 |
 | 9 | Validations manuelles : Safari iPhone, PWA installée, push sur téléphone réel, réception du contact (`contact-check.sh --via-site`) | équipe | — |
+| 9 bis | **Fichiers injoignables par le navigateur** (constaté le 5/12 en recette, même configuration en production) : DNS `files.` et `files-staging.`, variables `FILES_DOMAIN` et `S3_PUBLIC_ENDPOINT`, site Caddy des fichiers de recette, recréation de MinIO, Caddy et API (document 07 §5 bis) | équipe et Claude Code | — |
 | 10 | Déployer en production le SHA validé en recette (`bd9cd80` au 12/11 : CI verte, en recette ; il inclut #140 et #141) ; contrôles du §5.1 (conteneurs `vps-*`, `git log -1` du clone, FedaPay `sandbox`) | équipe | 6, 8 |
 
 **Priorité 3 : fin de chantier.**

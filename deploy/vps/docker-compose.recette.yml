@@ -33,6 +33,10 @@ services:
 
   minio:
     mem_limit: ${RECETTE_MINIO_MEM:-512m}
+    # Fichiers de la recette servis par le Caddy de production (site FILES_DOMAIN de recette.caddy).
+    networks:
+      edge:
+        aliases: [recette-minio]
 
   backup:
     mem_limit: ${RECETTE_BACKUP_MEM:-512m}

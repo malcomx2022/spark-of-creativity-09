@@ -28,25 +28,32 @@ export const STORAGE_PROVIDER = Symbol('STORAGE_PROVIDER');
 
 @Injectable()
 export class S3StorageProvider implements StorageProvider {
+  /** Opérations de l'API (lecture, écriture, suppression, liste) : adresse interne S3_ENDPOINT. */
   private readonly client: S3Client;
+  /**
+   * Signature des liens remis au navigateur : adresse publique S3_PUBLIC_ENDPOINT. La signature porte sur
+   * l'hôte ; un lien signé pour http://minio:9000 n'est utilisable que dans le réseau Docker.
+   */
+  private readonly presignClient: S3Client;
 
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    this.client = new S3Client({
+    const options = {
       region: config.S3_REGION,
-      endpoint: config.S3_ENDPOINT,
       forcePathStyle: config.S3_FORCE_PATH_STYLE,
       credentials: { accessKeyId: config.S3_ACCESS_KEY ?? '', secretAccessKey: config.S3_SECRET_KEY ?? '' },
-    });
+    };
+    this.client = new S3Client({ ...options, endpoint: config.S3_ENDPOINT });
+    this.presignClient = config.S3_PUBLIC_ENDPOINT ? new S3Client({ ...options, endpoint: config.S3_PUBLIC_ENDPOINT }) : this.client;
   }
 
   async presignUpload(bucket: string, key: string, contentType: string, expiresIn: number, fileSize: number): Promise<PresignedUpload> {
     // Le navigateur fixe Content-Length à partir du Blob : la taille fait partie de la signature.
-    const url = await getSignedUrl(this.client, new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: fileSize }), { expiresIn, signableHeaders: new Set(['content-length']) });
+    const url = await getSignedUrl(this.presignClient, new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: fileSize }), { expiresIn, signableHeaders: new Set(['content-length']) });
     return { url, method: 'PUT', headers: { 'Content-Type': contentType }, expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString() };
   }
 
   presignDownload(bucket: string, key: string, expiresIn: number): Promise<string> {
-    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn });
+    return getSignedUrl(this.presignClient, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn });
   }
 
   async putObject(bucket: string, key: string, body: Buffer, contentType: string): Promise<void> {

@@ -43,7 +43,30 @@
   redir https://{$DOMAIN}{uri} permanent
 }
 
-# Console MinIO (optionnel, à protéger) : files.{$DOMAIN} → minio:9000
+# Fichiers : liens signés remis au navigateur (S3_PUBLIC_ENDPOINT=https://<FILES_DOMAIN>), envoi et
+# lecture directs vers MinIO. La signature porte sur l'hôte : Caddy transmet l'en-tête Host d'origine.
+# Le bucket est dans le chemin (S3_FORCE_PATH_STYLE=true) : aucun sous-domaine par bucket.
+# files.localhost par défaut : aucun certificat Let's Encrypt demandé tant que FILES_DOMAIN n'est pas défini.
+{$FILES_DOMAIN:files.localhost} {
+  # API d'administration MinIO et sondes : jamais exposées.
+  @admin path /minio/*
+  handle @admin {
+    respond 404
+  }
+  handle {
+    reverse_proxy domicares-minio:9000
+  }
+  header {
+    Strict-Transport-Security "max-age=31536000"
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    X-Robots-Tag "noindex, nofollow"
+    -Server
+  }
+  log {
+    output file /data/access-files.log
+  }
+}
 
 # Sites supplémentaires servis par ce Caddy, non versionnés (caddy/sites/*.caddy) : recette sur
 # le même VPS, à partir de caddy/sites/recette.caddy.example (document 16, §2.6). Aucun fichier :

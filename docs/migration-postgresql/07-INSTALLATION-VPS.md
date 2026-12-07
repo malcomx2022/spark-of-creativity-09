@@ -194,6 +194,50 @@ getent ahostsv4 staging.<domaine>      # doit renvoyer <IP_VPS>
 Un enregistrement `CAA 0 issue "letsencrypt.org"` est recommandé. La bascule du domaine
 principal se fait au §11.
 
+### 5 bis. Domaine des fichiers (liens signés pour le navigateur)
+
+Le navigateur envoie et lit les fichiers (pièces KYC, pièces jointes, photos) **directement** sur le
+stockage, par des liens signés par l'API. La signature porte sur l'hôte : un lien signé pour
+l'adresse interne `http://minio:9000` est injoignable hors du réseau Docker (défaut constaté en recette
+le 5 décembre 2026). Caddy sert donc MinIO sur un domaine dédié, et l'API signe pour ce domaine.
+
+| | Production | Recette (même VPS) |
+|---|---|---|
+| DNS (A → IP du VPS) | `files.domicares.life` | `files-staging.domicares.life` |
+| `.env` du clone | `FILES_DOMAIN=files.domicares.life`, `S3_PUBLIC_ENDPOINT=https://files.domicares.life` | `FILES_DOMAIN=files-staging.domicares.life`, `S3_PUBLIC_ENDPOINT=https://files-staging.domicares.life` |
+| Site Caddy | bloc `{$FILES_DOMAIN}` du `Caddyfile` → `domicares-minio:9000` | bloc `<DOMAINE_FICHIERS_RECETTE>` à ajouter dans `caddy/sites/recette.caddy` du clone de **production** → `recette-minio:9000` |
+
+`S3_ENDPOINT` reste `http://minio:9000` : les opérations de l'API (validation, publication, sauvegardes)
+ne sortent pas du réseau Docker. MinIO n'accepte les envois du navigateur que depuis `https://<DOMAIN>`
+(`MINIO_API_CORS_ALLOW_ORIGIN`) ; son API d'administration (`/minio/*`) n'est pas exposée.
+
+Mise en place sur une pile existante, après déploiement de la version qui contient ces fichiers :
+
+```bash
+getent ahostsv4 files.domicares.life files-staging.domicares.life   # doit renvoyer <IP_VPS>
+```
+
+1. **Production** (`~/domicares/deploy/vps`) : copie horodatée du `.env`, ajout des deux variables,
+   puis recréation de MinIO (alias réseau, CORS), de Caddy (variable `FILES_DOMAIN`) et de l'API :
+
+   ```bash
+   docker compose up -d minio caddy api worker
+   ```
+
+   La recréation de Caddy coupe le site quelques secondes : choisir un moment calme.
+
+2. **Recette** : ajouter le bloc des fichiers à `caddy/sites/recette.caddy` du clone de production
+   (modèle mis à jour), puis `caddy validate` et `caddy reload` comme pour le site de recette ; dans
+   `~/domicares-recette/deploy/vps` : copie du `.env`, ajout des deux variables, puis
+   `docker compose up -d minio api worker`.
+3. Contrôles : `./preflight.sh` dans chaque clone (✔ « liens de fichiers signés pour … », DNS du
+   domaine des fichiers, et en recette ✔ « site des fichiers … servi ») ; puis, connecté, ouvrir une
+   pièce justificative et envoyer une pièce jointe dans une conversation.
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://files.domicares.life/minio/health/live   # 404 : administration non exposée
+```
+
 ## 6. Démarrer la pile
 
 ```bash

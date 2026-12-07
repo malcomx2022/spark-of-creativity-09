@@ -38,6 +38,10 @@ export const configSchema = z.object({
 
   STORAGE_PROVIDER: z.enum(['s3', 'fake']).default('fake'),
   S3_ENDPOINT: z.string().optional(),
+  // Adresse publique du stockage pour les liens signés remis au navigateur (envoi et lecture des
+  // fichiers), ex. https://files.domicares.life servi par Caddy. S3_ENDPOINT reste l'adresse
+  // interne (http://minio:9000) des opérations de l'API. Absente : les liens sont signés pour S3_ENDPOINT.
+  S3_PUBLIC_ENDPOINT: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
   S3_REGION: z.string().default('us-east-1'),
   S3_ACCESS_KEY: z.string().optional(),
   S3_SECRET_KEY: z.string().optional(),
@@ -115,6 +119,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   if (parsed.data.NODE_ENV === 'production' && !parsed.data.PHONE_ENCRYPTION_KEY) {
     throw new Error('PHONE_ENCRYPTION_KEY requis en production (moyens de paiement enregistrés)');
+  }
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.S3_PUBLIC_ENDPOINT && !parsed.data.S3_PUBLIC_ENDPOINT.startsWith('https://')) {
+    throw new Error('S3_PUBLIC_ENDPOINT doit être une URL HTTPS en production (le site est en HTTPS)');
   }
   if (parsed.data.NODE_ENV === 'production' && parsed.data.STORAGE_PROVIDER === 'fake') {
     throw new Error('STORAGE_PROVIDER=fake est interdit en production');
