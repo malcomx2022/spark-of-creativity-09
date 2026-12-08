@@ -166,3 +166,31 @@ it('les boutons d’icône répétés dans une liste nomment leur ligne', () => 
   }
   expect(offenders).toEqual([]);
 });
+
+/**
+ * §41 : texte blanc (opaque ou `text-white/90`) sur les fonds en dégradé et au survol du bouton `patient`. Chaque
+ * couleur d'arrêt est contrôlée : le contraste d'un dégradé est celui de son arrêt le plus défavorable.
+ */
+it('fonds en dégradé sous texte blanc : chaque arrêt ≥ 4,5:1', () => {
+  const css = readFileSync('src/index.css', 'utf8');
+  const light = css.slice(css.indexOf(':root'), css.indexOf('.dark'));
+  const token = (name: string) => {
+    const match = light.match(new RegExp(`--${name}:\\s*([\\d.]+)\\s+([\\d.]+)%\\s+([\\d.]+)%`));
+    if (!match) throw new Error(`jeton --${name} introuvable`);
+    return hslToRgb(Number(match[1]), Number(match[2]), Number(match[3]));
+  };
+  const stops = (rule: string) => {
+    const body = css.match(new RegExp(`\\.${rule}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+    return [...body.matchAll(/var\(--([\w-]+)\)/g)].map((match) => match[1]);
+  };
+  const white = [1, 1, 1];
+  const white90 = (bg: number[]) => bg.map((channel) => 0.9 + 0.1 * channel);
+  const gradients = [...stops('gradient-primary'), ...stops('gradient-hero')];
+  for (const name of gradients) {
+    expect(contrast(white, token(name)), `blanc sur ${name}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(white90(token(name)), token(name)), `blanc 90 % sur ${name}`).toBeGreaterThanOrEqual(4.5);
+  }
+  // Survol du bouton `patient` (texte blanc opaque).
+  expect(contrast(white, token('primary-light')), 'blanc sur primary-light').toBeGreaterThanOrEqual(4.5);
+  expect(gradients).toEqual(['primary', 'primary-deep', 'primary', 'secondary-deep']);
+});
