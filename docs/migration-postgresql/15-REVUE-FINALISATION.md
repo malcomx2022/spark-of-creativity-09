@@ -1227,3 +1227,10 @@ focus conservé, `aria-invalid`, texte seul ignoré sans l'option). Chromium : a
 bordure rouge, focus sur le champ ; adresse libre → `POST /auth/register` avec
 `pendingOnboarding.address = { label: "Domicile", address: "Cotonou carré 1027 Djidjè" }`.
 Front : `npm test` 177 tests, typecheck, lint et build ok.
+
+**Même écran : afficher le mot de passe, 08/12.** Les deux champs mot de passe de l'inscription patient
+n'avaient pas de bouton afficher/masquer (seule la réinitialisation en avait un, codé dans la page).
+Nouveau composant `components/ui/password-input.tsx` (même rendu ; libellé accessible, `aria-pressed`,
+bouton 44×44 px qui ne soumet pas le formulaire ; `autoComplete="new-password"` à l'inscription).
+Test : `ui/__tests__/password-input.test.tsx`. Chromium bureau et 390 px : bascule indépendante des deux
+champs, pas de débordement horizontal. Front : `npm test` 178 tests, typecheck, lint et build ok.
