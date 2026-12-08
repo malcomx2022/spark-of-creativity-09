@@ -129,7 +129,6 @@ export function AddressSearchInput({
         }
         
         setMapboxToken(token);
-        console.log('✅ Token Mapbox chargé avec succès');
       } catch (err) {
         console.error('❌ Erreur lors du chargement du token Mapbox:', err);
         setTokenError(true);
@@ -167,7 +166,6 @@ export function AddressSearchInput({
     }
 
     setLoading(true);
-    console.log(`🔍 Recherche Mapbox pour: "${query}"`);
 
     try {
       const encodedQuery = encodeURIComponent(query.trim());
@@ -203,7 +201,6 @@ export function AddressSearchInput({
       const data = await response.json();
       const features = data.features || [];
       
-      console.log(`✅ ${features.length} résultat(s) trouvé(s)`);
       setResults(features);
       
     } catch (err) {
