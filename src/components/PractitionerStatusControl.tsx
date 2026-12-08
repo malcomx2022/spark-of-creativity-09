@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { api, errorMessage, isApiError } from '@/lib/api';
+import { recordActivity } from '@/lib/idle-activity';
+import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
 import type { PractitionerTrackingStatus } from '@/types/appointment';
 
 interface PractitionerStatusControlProps {
@@ -34,8 +36,39 @@ interface PractitionerStatusBody {
   longitude?: number;
 }
 
-/** Intervalle minimal entre deux envois de position pendant le trajet. */
+/** Intervalle entre deux envois de position pendant le trajet (minimum et cadence garantie). */
 export const POSITION_UPDATE_INTERVAL_MS = 30_000;
+
+/** Position indisponible : accès refusé par l'utilisateur ou GPS sans signal. */
+type LocationIssue = 'denied' | 'unavailable';
+
+const PERMISSION_DENIED = 1;
+
+function getPosition(options: PositionOptions) {
+  return new Promise<GeolocationPosition>((resolve, reject) => {
+    if (!('geolocation' in navigator)) return reject(new Error('Géolocalisation non disponible'));
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
+  });
+}
+
+/**
+ * Première position du trajet : mesure GPS précise, puis, si elle tarde (intérieur, démarrage du
+ * GPS), position approximative récente pour ne pas retarder le partage. Un refus n'est pas réessayé.
+ */
+async function readPosition() {
+  try {
+    return await getPosition({ enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+  } catch (error) {
+    if (locationIssueOf(error) === 'denied') throw error;
+    return getPosition({ enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 });
+  }
+}
+
+function locationIssueOf(error: unknown): LocationIssue {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === PERMISSION_DENIED
+    ? 'denied'
+    : 'unavailable';
+}
 
 const STATUS_CONFIG: Record<PractitionerTrackingStatus, {
   label: string;
@@ -92,6 +125,12 @@ export function PractitionerStatusControl({
   // Statut affiché : celui de la liste, puis celui confirmé par l'API sans attendre le rechargement.
   const [status, setStatus] = useState<PractitionerTrackingStatus>(currentStatus);
   useEffect(() => setStatus(currentStatus), [currentStatus]);
+  const [locationIssue, setLocationIssue] = useState<LocationIssue | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const lastSentRef = useRef(0);
+  const sharing = status === 'en_route';
+  // Pendant le trajet, l'écran reste allumé : une page masquée ou verrouillée n'envoie plus de position.
+  useScreenWakeLock(sharing);
 
   const config = STATUS_CONFIG[status];
 
@@ -102,21 +141,20 @@ export function PractitionerStatusControl({
       const body: PractitionerStatusBody = { status: newStatus };
 
       // La position n'est demandée que pendant le trajet (en route, arrivé).
+      let sentPosition = false;
       if (newStatus === 'en_route' || newStatus === 'arrived') {
         try {
-          const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-            if (!('geolocation' in navigator)) return reject(new Error('Géolocalisation non disponible'));
-            navigator.geolocation.getCurrentPosition(resolve, reject, {
-              enableHighAccuracy: true,
-              timeout: 10000,
-            });
-          });
+          const position = await readPosition();
           body.latitude = position.coords.latitude;
           body.longitude = position.coords.longitude;
-        } catch {
+          sentPosition = true;
+          setLocationIssue(null);
+        } catch (error) {
+          const issue = locationIssueOf(error);
+          setLocationIssue(issue);
           toast({
-            title: 'GPS non disponible',
-            description: 'Le statut est mis à jour, mais votre position ne sera pas partagée avec le patient.',
+            title: issue === 'denied' ? 'Accès à la position refusé' : 'Position introuvable',
+            description: 'Le statut est mis à jour, mais le patient ne voit pas votre position. Suivez les indications affichées pour la partager.',
             variant: 'destructive',
           });
         }
@@ -131,6 +169,7 @@ export function PractitionerStatusControl({
         description: `Vous êtes maintenant « ${STATUS_CONFIG[newStatus].label} ».`,
       });
 
+      if (sentPosition) lastSentRef.current = Date.now();
       setStatus(newStatus);
       onStatusChange?.(newStatus);
       void queryClient.invalidateQueries({ queryKey: ['appointments'] });
@@ -147,45 +186,81 @@ export function PractitionerStatusControl({
     }
   };
 
-  // Partage continu de la position pendant le trajet, au plus une fois toutes les 30 secondes.
-  const lastSentRef = useRef(0);
+  // Partage continu de la position pendant le trajet : une position toutes les 30 secondes,
+  // y compris à l'arrêt (relance périodique), et immédiatement au retour au premier plan.
   useEffect(() => {
-    if (status !== 'en_route') return;
-    if (!('geolocation' in navigator)) return;
+    if (!sharing) return;
+    if (!('geolocation' in navigator)) {
+      setLocationIssue('unavailable');
+      return;
+    }
 
     let stopped = false;
     let inFlight = false;
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const now = Date.now();
-        if (stopped || inFlight || now - lastSentRef.current < POSITION_UPDATE_INTERVAL_MS) return;
-        inFlight = true;
-        lastSentRef.current = now;
-        api
-          .patch(`/appointments/${appointmentId}/practitioner-status`, {
-            status: 'en_route',
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          } satisfies PractitionerStatusBody)
-          .catch((error) => {
-            // Le rendez-vous a avancé ou a été annulé : arrêter le partage.
-            if (isApiError(error) && (error.status === 409 || error.status === 403 || error.status === 404)) {
-              stopped = true;
-              navigator.geolocation.clearWatch(watchId);
-              void queryClient.invalidateQueries({ queryKey: ['appointments'] });
-            }
-          })
-          .finally(() => { inFlight = false; });
-      },
-      () => undefined,
-      { enableHighAccuracy: true, maximumAge: 15000, timeout: 27000 },
-    );
+    let watchId: number | null = null;
 
-    return () => {
+    const stop = () => {
       stopped = true;
-      navigator.geolocation.clearWatch(watchId);
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+      window.clearInterval(heartbeat);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [appointmentId, status, queryClient]);
+
+    const send = (position: GeolocationPosition, force = false) => {
+      setLocationIssue(null);
+      const now = Date.now();
+      if (stopped || inFlight) return;
+      if (!force && now - lastSentRef.current < POSITION_UPDATE_INTERVAL_MS) return;
+      inFlight = true;
+      lastSentRef.current = now;
+      api
+        .patch(`/appointments/${appointmentId}/practitioner-status`, {
+          status: 'en_route',
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        } satisfies PractitionerStatusBody)
+        // Le partage du trajet est une activité : il ne doit pas déclencher la déconnexion pour inactivité.
+        .then(() => recordActivity(Date.now()))
+        .catch((error) => {
+          // Le rendez-vous a avancé ou a été annulé : arrêter le partage.
+          if (isApiError(error) && (error.status === 409 || error.status === 403 || error.status === 404)) {
+            stop();
+            void queryClient.invalidateQueries({ queryKey: ['appointments'] });
+          }
+        })
+        .finally(() => { inFlight = false; });
+    };
+    const fail = (error: GeolocationPositionError) => {
+      if (!stopped) setLocationIssue(locationIssueOf(error));
+    };
+    const refresh = (force: boolean) => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => send(position, force),
+        fail,
+        { enableHighAccuracy: true, maximumAge: 15_000, timeout: 20_000 },
+      );
+    };
+    function onVisibility() {
+      if (document.visibilityState === 'visible') refresh(true);
+    }
+
+    watchId = navigator.geolocation.watchPosition((position) => send(position), fail, {
+      enableHighAccuracy: true,
+      maximumAge: 15_000,
+      timeout: 27_000,
+    });
+    // À l'arrêt, le GPS peut ne plus signaler de nouvelle position : relance à chaque intervalle.
+    const heartbeat = window.setInterval(() => {
+      if (Date.now() - lastSentRef.current >= POSITION_UPDATE_INTERVAL_MS) refresh(false);
+    }, POSITION_UPDATE_INTERVAL_MS);
+    document.addEventListener('visibilitychange', onVisibility);
+    if (retryKey > 0) refresh(true);
+
+    return stop;
+  }, [appointmentId, sharing, queryClient, retryKey]);
+
+  const showLocationHelp = locationIssue !== null && (status === 'en_route' || status === 'arrived');
 
   return (
     <Card>
@@ -212,11 +287,38 @@ export function PractitionerStatusControl({
           <span>{patientAddress}</span>
         </div>
 
-        {status === 'en_route' && (
+        {status === 'en_route' && !locationIssue && (
           <Alert>
             <Navigation className="h-4 w-4" />
             <AlertDescription>
-              Votre position est partagée avec le patient (mise à jour toutes les 30 secondes) tant que cette page reste ouverte. Elle sera effacée au début de la consultation.
+              Votre position est partagée avec le patient toutes les 30 secondes. Gardez cette page ouverte
+              pendant le trajet : l'écran reste allumé, et un téléphone verrouillé ou une autre application
+              au premier plan interrompt le partage jusqu'à votre retour. La position est effacée au début de la consultation.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {showLocationHelp && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="space-y-2">
+              {locationIssue === 'denied' ? (
+                <>
+                  <p>Le patient ne voit pas votre position : l'accès à la localisation est refusé pour DomiCares.</p>
+                  <p>
+                    iPhone : Réglages › Confidentialité et sécurité › Service de localisation › Safari (ou DomiCares
+                    si l'application est installée) › « Lorsque l'app est active ». Android : icône à gauche de
+                    l'adresse › Autorisations › Position › Autoriser.
+                  </p>
+                </>
+              ) : (
+                <p>Le patient ne voit pas votre position : le GPS ne répond pas. Activez la localisation du téléphone ou rapprochez-vous d'une fenêtre.</p>
+              )}
+              {status === 'en_route' && (
+                <Button type="button" variant="outline" size="sm" className="whitespace-normal" onClick={() => setRetryKey(key => key + 1)}>
+                  Réessayer de partager ma position
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         )}

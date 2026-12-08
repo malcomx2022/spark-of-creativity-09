@@ -59,3 +59,19 @@ it('ignore les événements d’un autre rendez-vous', async () => {
   await act(async () => { mocks.listeners.forEach(listener => listener({ id: 'autre' })); });
   expect(mocks.get.mock.calls.length).toBe(calls);
 });
+
+it('en route sans position partagée : le patient en est informé', async () => {
+  mocks.get.mockResolvedValue({ practitioner_status: 'en_route', practitioner_latitude: null, practitioner_longitude: null, mapboxToken: 'pk.test' });
+  renderTracking();
+  expect(await screen.findByText(/position du praticien n'est pas encore disponible/)).toBeInTheDocument();
+  expect(screen.queryByTestId('map')).toBeNull();
+});
+
+it('signale une position qui n’est plus actualisée', async () => {
+  mocks.get.mockImplementation(async (path: string) => path === '/config/public'
+    ? { mapboxToken: 'pk.test' }
+    : { practitioner_status: 'en_route', practitioner_latitude: 6.36, practitioner_longitude: 2.38, practitioner_last_location_update: new Date(Date.now() - 5 * 60 * 1000).toISOString() });
+  renderTracking();
+  expect(await screen.findByTestId('map')).toBeInTheDocument();
+  expect(screen.getByText(/peut-être en veille/)).toBeInTheDocument();
+});
