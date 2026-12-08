@@ -435,11 +435,11 @@ export default function PractitionerSearch() {
                 filteredPractitioners.map(practitioner => (
                   <Card key={practitioner.id}>
                     <CardHeader>
-                      <CardTitle className="flex justify-between items-start">
+                      <CardTitle as="h2" className="flex justify-between items-start">
                         <span>{practitioner.name}</span>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <span>{practitioner.rating.toFixed(1)} ★</span>
-                          <span className={practitioner.available ? 'text-green-500' : 'text-red-500'}>
+                          <span className={practitioner.available ? 'text-green-700' : 'text-red-700'}>
                             {practitioner.available ? 'Disponible' : 'Indisponible'}
                           </span>
                         </div>
@@ -507,7 +507,7 @@ export default function PractitionerSearch() {
           <div>
             <Card className="sticky top-24">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle as="h2" className="flex items-center gap-2">
                   <MapPin className="h-5 w-5" />
                   Carte des praticiens
                 </CardTitle>

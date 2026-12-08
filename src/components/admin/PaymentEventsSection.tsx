@@ -74,7 +74,7 @@ export function PaymentEventsSection() {
       <div className="grid md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Total événements
             </CardTitle>
           </CardHeader>
@@ -84,7 +84,7 @@ export function PaymentEventsSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Initialisés
             </CardTitle>
           </CardHeader>
@@ -94,7 +94,7 @@ export function PaymentEventsSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Payés
             </CardTitle>
           </CardHeader>
@@ -104,7 +104,7 @@ export function PaymentEventsSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Échoués
             </CardTitle>
           </CardHeader>

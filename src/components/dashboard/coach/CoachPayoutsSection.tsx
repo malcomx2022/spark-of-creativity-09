@@ -480,7 +480,7 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Wallet className="h-4 w-4" />
               Solde disponible
             </CardTitle>
@@ -494,7 +494,7 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
         
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Clock className="h-4 w-4" />
               En rétention
             </CardTitle>
@@ -508,7 +508,7 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Users className="h-4 w-4" />
               Revenus séances
             </CardTitle>
@@ -525,7 +525,7 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <TrendingUp className="h-4 w-4" />
               Total net
             </CardTitle>

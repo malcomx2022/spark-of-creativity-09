@@ -72,7 +72,7 @@ export function FundsReleaseSection() {
       <div className="grid md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Total en rétention
             </CardTitle>
           </CardHeader>
@@ -83,7 +83,7 @@ export function FundsReleaseSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Prêt à libérer
             </CardTitle>
           </CardHeader>
@@ -94,7 +94,7 @@ export function FundsReleaseSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Encore bloqué
             </CardTitle>
           </CardHeader>
@@ -107,7 +107,7 @@ export function FundsReleaseSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Dernier release
             </CardTitle>
           </CardHeader>

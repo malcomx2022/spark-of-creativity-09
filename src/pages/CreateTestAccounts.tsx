@@ -106,7 +106,7 @@ export default function CreateTestAccounts() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Comptes de test - Workflow</CardTitle>
+                <CardTitle as="h1">Comptes de test - Workflow</CardTitle>
                 <CardDescription>
                   Créez et testez les comptes pour vérifier le parcours patient/praticien
                 </CardDescription>
@@ -152,7 +152,7 @@ export default function CreateTestAccounts() {
             {accounts && (
               <div className="space-y-4 mt-6">
                 <div className="bg-primary/10 p-3 rounded-lg">
-                  <h3 className="font-semibold text-sm">💡 Workflow de test recommandé :</h3>
+                  <h2 className="font-semibold text-sm">💡 Workflow de test recommandé :</h2>
                   <ol className="text-xs text-muted-foreground mt-2 space-y-1 list-decimal list-inside">
                     <li>Se connecter en tant que <strong>Patient</strong></li>
                     <li>Rechercher un praticien proche via "Recherche"</li>
@@ -162,7 +162,7 @@ export default function CreateTestAccounts() {
                   </ol>
                 </div>
                 
-                <h3 className="font-semibold">Comptes disponibles :</h3>
+                <h2 className="font-semibold">Comptes disponibles :</h2>
                 
                 <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg space-y-3 border-2 border-blue-200 dark:border-blue-800">
                   <div>

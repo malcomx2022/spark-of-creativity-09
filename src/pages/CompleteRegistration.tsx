@@ -154,7 +154,7 @@ export default function CompleteRegistration() {
       <div className="container mx-auto px-4 py-16 flex items-center justify-center">
         <Card className="w-full max-w-lg">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl">Finaliser votre inscription</CardTitle>
+            <CardTitle as="h1" className="text-2xl">Finaliser votre inscription</CardTitle>
             <CardDescription>
               Votre compte a été créé mais l'inscription n'a pas été complétée
             </CardDescription>
@@ -234,7 +234,7 @@ export default function CompleteRegistration() {
                   <CheckCircle2 className="h-12 w-12 text-green-500" />
                 </div>
                 <div className="text-center">
-                  <h3 className="font-semibold text-lg">Inscription finalisée !</h3>
+                  <h2 className="font-semibold text-lg">Inscription finalisée !</h2>
                   <p className="text-muted-foreground">Redirection vers votre tableau de bord...</p>
                 </div>
               </div>

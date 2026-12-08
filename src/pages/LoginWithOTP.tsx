@@ -128,7 +128,7 @@ export default function LoginWithOTP() {
 
           <Card className="shadow-medical">
             <CardHeader className="text-center">
-              <CardTitle className="text-2xl font-bold">Connexion par SMS</CardTitle>
+              <CardTitle as="h1" className="text-2xl font-bold">Connexion par SMS</CardTitle>
               <CardDescription>
                 {step === 'phone' 
                   ? "Entrez votre numéro de téléphone pour recevoir un code de vérification"

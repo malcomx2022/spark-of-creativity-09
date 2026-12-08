@@ -181,7 +181,7 @@ export function AuditLogs() {
       <div className="grid md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Activity className="h-4 w-4" />
               Aujourd'hui
             </CardTitle>
@@ -193,7 +193,7 @@ export function AuditLogs() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Calendar className="h-4 w-4" />
               Cette semaine
             </CardTitle>
@@ -205,7 +205,7 @@ export function AuditLogs() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <FileText className="h-4 w-4" />
               Total
             </CardTitle>
@@ -217,7 +217,7 @@ export function AuditLogs() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <User className="h-4 w-4" />
               Admins actifs
             </CardTitle>

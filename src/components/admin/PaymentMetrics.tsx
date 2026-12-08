@@ -93,7 +93,7 @@ export function PaymentMetrics() {
       {metricCards.map((metric) => (
         <Card key={metric.title} className={metric.alert ? 'border-red-500 border-2' : ''}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
+            <CardTitle as="p" className="text-sm font-medium">
               {metric.title}
             </CardTitle>
             <metric.icon className={`h-4 w-4 ${metric.color}`} />

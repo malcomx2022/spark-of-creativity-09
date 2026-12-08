@@ -123,7 +123,7 @@ export function TriageForm() {
           <div className="flex justify-center mb-4">
             {getUrgencyIcon(result.urgencyLevel)}
           </div>
-          <CardTitle className="text-2xl">{result.message}</CardTitle>
+          <CardTitle as="h2" className="text-2xl">{result.message}</CardTitle>
           <CardDescription>Score de triage: {result.score}/25</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -175,7 +175,7 @@ export function TriageForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Évaluation d'urgence médicale</CardTitle>
+        <CardTitle as="h2">Évaluation d'urgence médicale</CardTitle>
         <CardDescription>
           Répondez aux questions suivantes pour évaluer le niveau d'urgence
         </CardDescription>

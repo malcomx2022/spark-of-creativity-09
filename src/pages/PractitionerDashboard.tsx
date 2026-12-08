@@ -344,7 +344,7 @@ export default function PractitionerDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">À traiter</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">À traiter</CardTitle>
               <AlertCircle className="h-4 w-4 text-orange-500 flex-shrink-0" />
             </CardHeader>
             <CardContent>
@@ -355,7 +355,7 @@ export default function PractitionerDashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Confirmés</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Confirmés</CardTitle>
               <Calendar className="h-4 w-4 text-green-500 flex-shrink-0" />
             </CardHeader>
             <CardContent>
@@ -366,7 +366,7 @@ export default function PractitionerDashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Terminés</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Terminés</CardTitle>
               <CheckCircle2 className="h-4 w-4 text-blue-500 flex-shrink-0" />
             </CardHeader>
             <CardContent>
@@ -377,7 +377,7 @@ export default function PractitionerDashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Temps total</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Temps total</CardTitle>
               <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
             </CardHeader>
             <CardContent>

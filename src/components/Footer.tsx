@@ -36,7 +36,7 @@ export default function Footer() {
 
           {/* Navigation */}
           <nav aria-label="Liens de navigation du pied de page">
-            <h3 className="font-semibold text-foreground mb-3">Navigation</h3>
+            <h2 className="font-semibold text-foreground mb-3">Navigation</h2>
             <ul className="space-y-2">
               <li>
                 <Link
@@ -67,7 +67,7 @@ export default function Footer() {
 
           {/* Espaces */}
           <nav aria-label="Accès aux espaces utilisateur">
-            <h3 className="font-semibold text-foreground mb-3">Espaces</h3>
+            <h2 className="font-semibold text-foreground mb-3">Espaces</h2>
             <TooltipProvider>
               <ul className="space-y-2">
                 <li>
@@ -122,7 +122,7 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h3 className="font-semibold text-foreground mb-3">Contact</h3>
+            <h2 className="font-semibold text-foreground mb-3">Contact</h2>
             <ul className="space-y-2">
               <li className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Phone className="h-4 w-4" aria-hidden="true" />

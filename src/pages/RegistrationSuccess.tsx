@@ -188,7 +188,7 @@ export default function RegistrationSuccess() {
                 <CheckCircle2 className="w-12 h-12 sm:w-16 sm:h-16 text-primary" />
               </div>
             </div>
-            <CardTitle className="text-2xl sm:text-3xl font-bold">
+            <CardTitle as="h1" className="text-2xl sm:text-3xl font-bold">
               Inscription réussie !
             </CardTitle>
             <CardDescription className="text-base sm:text-lg px-2">
@@ -205,9 +205,9 @@ export default function RegistrationSuccess() {
                 <div className="flex items-start gap-3">
                   <AlertCircle className="w-6 h-6 text-orange-500 mt-0.5 shrink-0" />
                   <div className="space-y-2 flex-1">
-                    <h3 className="font-semibold text-orange-600 dark:text-orange-400">
+                    <h2 className="font-semibold text-orange-600 dark:text-orange-400">
                       Confirmez votre adresse email
-                    </h3>
+                    </h2>
                     <p className="text-sm text-muted-foreground">
                       Un email de confirmation a été envoyé à <strong>{currentUserEmail || "votre adresse"}</strong>.
                       Cliquez sur le lien dans l'email pour activer votre compte.
@@ -245,9 +245,9 @@ export default function RegistrationSuccess() {
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5 shrink-0" />
                   <div className="space-y-2">
-                    <h3 className="font-semibold text-green-600 dark:text-green-400">
+                    <h2 className="font-semibold text-green-600 dark:text-green-400">
                       Email confirmé
-                    </h3>
+                    </h2>
                     <p className="text-sm text-muted-foreground">
                       Votre adresse email a été vérifiée avec succès.
                     </p>
@@ -263,7 +263,7 @@ export default function RegistrationSuccess() {
                     <div className="flex items-start gap-3">
                       <Clock className="w-5 h-5 text-blue-500 mt-0.5 shrink-0 animate-pulse" />
                       <div className="space-y-2">
-                        <h3 className="font-semibold text-blue-600">Finalisation en cours</h3>
+                        <h2 className="font-semibold text-blue-600">Finalisation en cours</h2>
                         <p className="text-sm text-muted-foreground">
                           Votre inscription est en cours de finalisation. Cela peut prendre quelques minutes.
                         </p>
@@ -276,7 +276,7 @@ export default function RegistrationSuccess() {
                   <div className="flex items-start gap-3">
                     <Clock className="w-5 h-5 text-warning mt-0.5 shrink-0" />
                     <div className="space-y-2">
-                      <h3 className="font-semibold text-warning">Compte en attente de validation KYC</h3>
+                      <h2 className="font-semibold text-warning">Compte en attente de validation KYC</h2>
                       <p className="text-sm text-muted-foreground">
                         <strong>Votre compte sera activé après vérification de votre dossier (24 à 48 heures).</strong> Notre équipe examine vos documents professionnels et votre identité.
                       </p>
@@ -285,7 +285,7 @@ export default function RegistrationSuccess() {
                 </div>
 
                 <div className="space-y-3 bg-muted/50 rounded-lg p-4">
-                  <h4 className="font-semibold">Prochaines étapes :</h4>
+                  <h3 className="font-semibold">Prochaines étapes :</h3>
                   <ol className="space-y-2 ml-4">
                     <li className={`text-sm ${emailConfirmed ? 'text-green-600 line-through' : 'text-muted-foreground font-medium'}`}>
                       1. {emailConfirmed ? '✓' : '→'} Confirmer votre adresse email
@@ -308,9 +308,9 @@ export default function RegistrationSuccess() {
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 shrink-0" />
                     <div className="space-y-2">
-                      <h3 className="font-semibold text-primary">
+                      <h2 className="font-semibold text-primary">
                         {emailConfirmed ? "Compte activé" : "Compte créé"}
-                      </h3>
+                      </h2>
                       <p className="text-sm text-muted-foreground">
                         {emailConfirmed
                           ? "Votre compte patient est maintenant actif. Vous pouvez commencer à rechercher des praticiens et prendre rendez-vous."
@@ -323,7 +323,7 @@ export default function RegistrationSuccess() {
 
                 {emailConfirmed && (
                   <div className="space-y-3 bg-muted/50 rounded-lg p-4">
-                    <h4 className="font-semibold">Commencez maintenant :</h4>
+                    <h3 className="font-semibold">Commencez maintenant :</h3>
                     <ul className="space-y-2 ml-4">
                       <li className="text-sm text-muted-foreground">✓ Complétez votre profil médical</li>
                       <li className="text-sm text-muted-foreground">✓ Recherchez un praticien près de chez vous</li>

@@ -505,7 +505,7 @@ export default function PatientDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Rendez-vous à venir</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Rendez-vous à venir</CardTitle>
               <Calendar className="h-4 w-4 text-muted-foreground flex-shrink-0" />
             </CardHeader>
             <CardContent>
@@ -522,7 +522,7 @@ export default function PatientDashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">En attente</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">En attente</CardTitle>
               <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
             </CardHeader>
             <CardContent>
@@ -546,7 +546,7 @@ export default function PatientDashboard() {
 
           <Card className="sm:col-span-2 lg:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Consultations totales</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Consultations totales</CardTitle>
               <Activity className="h-4 w-4 text-muted-foreground flex-shrink-0" />
             </CardHeader>
             <CardContent>
@@ -576,7 +576,7 @@ export default function PatientDashboard() {
         </div>
 
         {/* ✅ CORRECTION P2-8: Grille de navigation sur desktop avec aria-labels */}
-        <nav className="hidden lg:grid lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8" aria-label="Navigation principale">
+        <nav className="hidden lg:grid lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8" aria-label="Sections de mon espace">
           <Card
             role="button"
             tabIndex={0}
@@ -586,7 +586,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("appointments")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Rendez-vous</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Rendez-vous</CardTitle>
               <Calendar className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -603,7 +603,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("group-sessions")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Séances de groupe</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Séances de groupe</CardTitle>
               <Users className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -620,7 +620,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("triage")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Évaluation santé</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Évaluation santé</CardTitle>
               <Shield className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -637,7 +637,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("reports")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Rapports</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Rapports</CardTitle>
               <ClipboardCheck className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -655,7 +655,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("messages")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Messages</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Messages</CardTitle>
               <MessageSquare className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -672,7 +672,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("profile")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Mon profil</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Mon profil</CardTitle>
               <User className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -689,7 +689,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("medical")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Dossier médical</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Dossier médical</CardTitle>
               <Heart className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -706,7 +706,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("payments")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Paiements</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Paiements</CardTitle>
               <CreditCard className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -723,7 +723,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("notifications")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Notifications</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Notifications</CardTitle>
               <Bell className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -740,7 +740,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("reviews")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Avis</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Avis</CardTitle>
               <Star className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>
@@ -757,7 +757,7 @@ export default function PatientDashboard() {
             onKeyDown={(e) => e.key === 'Enter' && setActiveTab("support")}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Support</CardTitle>
+              <CardTitle as="p" className="text-sm font-medium">Support</CardTitle>
               <HelpCircle className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
             </CardHeader>
             <CardContent>

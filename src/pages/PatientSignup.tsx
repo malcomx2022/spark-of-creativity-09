@@ -433,7 +433,7 @@ export default function PatientSignup() {
               <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto gradient-primary rounded-full flex items-center justify-center mb-3 sm:mb-4">
                 <User className="h-7 w-7 sm:h-8 sm:w-8 text-white" />
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold">Inscription Patient</CardTitle>
+              <CardTitle as="h1" className="text-xl sm:text-2xl font-bold">Inscription Patient</CardTitle>
               <CardDescription className="text-sm sm:text-base">
                 Créez votre compte pour accéder aux soins de santé à domicile
               </CardDescription>
@@ -443,10 +443,10 @@ export default function PatientSignup() {
               <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
                 {/* Informations personnelles */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center">
+                  <h2 className="text-lg font-semibold flex items-center">
                     <User className="h-5 w-5 mr-2 text-primary" />
                     Informations personnelles
-                  </h3>
+                  </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -567,10 +567,10 @@ export default function PatientSignup() {
 
                 {/* Sécurité */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center">
+                  <h2 className="text-lg font-semibold flex items-center">
                     <Shield className="h-5 w-5 mr-2 text-primary" />
                     Sécurité
-                  </h3>
+                  </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -609,7 +609,7 @@ export default function PatientSignup() {
 
                 {/* Antécédents médicaux */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Antécédents médicaux</h3>
+                  <h2 className="text-lg font-semibold">Antécédents médicaux</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {medicalConditions.map((condition) => (
                       <div key={condition} className="flex items-center space-x-2">
@@ -645,7 +645,7 @@ export default function PatientSignup() {
 
                 {/* Contact d'urgence */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Contact d'urgence</h3>
+                  <h2 className="text-lg font-semibold">Contact d'urgence</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="emergencyContactName">Nom du contact *</Label>

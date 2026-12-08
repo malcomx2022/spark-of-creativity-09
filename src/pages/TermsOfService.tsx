@@ -11,7 +11,7 @@ export default function TermsOfService() {
         
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>1. Objet</CardTitle>
+            <CardTitle as="h2">1. Objet</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -26,7 +26,7 @@ export default function TermsOfService() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>2. Inscription et Compte Utilisateur</CardTitle>
+            <CardTitle as="h2">2. Inscription et Compte Utilisateur</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -44,7 +44,7 @@ export default function TermsOfService() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>3. Services Proposés</CardTitle>
+            <CardTitle as="h2">3. Services Proposés</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -65,7 +65,7 @@ export default function TermsOfService() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>4. Obligations des Utilisateurs</CardTitle>
+            <CardTitle as="h2">4. Obligations des Utilisateurs</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -83,7 +83,7 @@ export default function TermsOfService() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle id="charte-praticiens">5. Obligations des Praticiens</CardTitle>
+            <CardTitle as="h2" id="charte-praticiens">5. Obligations des Praticiens</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -101,7 +101,7 @@ export default function TermsOfService() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>6. Tarifs et Paiement</CardTitle>
+            <CardTitle as="h2">6. Tarifs et Paiement</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -117,7 +117,7 @@ export default function TermsOfService() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>7. Responsabilité</CardTitle>
+            <CardTitle as="h2">7. Responsabilité</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -136,7 +136,7 @@ export default function TermsOfService() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>8. Propriété Intellectuelle</CardTitle>
+            <CardTitle as="h2">8. Propriété Intellectuelle</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -151,7 +151,7 @@ export default function TermsOfService() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>9. Modification des CGU</CardTitle>
+            <CardTitle as="h2">9. Modification des CGU</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -166,7 +166,7 @@ export default function TermsOfService() {
 
         <Card>
           <CardHeader>
-            <CardTitle>10. Droit Applicable et Juridiction</CardTitle>
+            <CardTitle as="h2">10. Droit Applicable et Juridiction</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>

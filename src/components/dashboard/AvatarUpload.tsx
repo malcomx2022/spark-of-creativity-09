@@ -126,7 +126,7 @@ export function AvatarUpload({
       
       {userName && (
         <div className="text-center">
-          <h3 className="font-semibold text-lg">{userName}</h3>
+          <p className="font-semibold text-lg">{userName}</p>
           <p className="text-sm text-muted-foreground">Photo de profil</p>
         </div>
       )}

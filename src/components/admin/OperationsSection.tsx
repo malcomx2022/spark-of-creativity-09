@@ -193,7 +193,7 @@ export function OperationsSection() {
       <div className="grid md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               RDV aujourd'hui
             </CardTitle>
           </CardHeader>
@@ -203,7 +203,7 @@ export function OperationsSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Avis en attente
             </CardTitle>
           </CardHeader>
@@ -213,7 +213,7 @@ export function OperationsSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Litiges ouverts
             </CardTitle>
           </CardHeader>
@@ -223,7 +223,7 @@ export function OperationsSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Litiges en cours
             </CardTitle>
           </CardHeader>

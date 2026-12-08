@@ -293,7 +293,7 @@ export default function CoachDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <Card className="shadow-medical">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
                   Séances à venir
                 </CardTitle>
               </CardHeader>
@@ -312,7 +312,7 @@ export default function CoachDashboard() {
 
             <Card className="shadow-medical">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
                   Participants totaux
                 </CardTitle>
               </CardHeader>
@@ -326,7 +326,7 @@ export default function CoachDashboard() {
 
             <Card className="shadow-medical">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
                   Revenus (net, 100 derniers)
                 </CardTitle>
               </CardHeader>

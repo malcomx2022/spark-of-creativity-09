@@ -191,6 +191,8 @@ const Index = () => {
       <div className="min-h-screen bg-gradient-to-br from-primary-glow/10 to-secondary/5">
         <Header />
 
+      {/* Zone principale unique de la page (repère <main>), entre l'en-tête et le pied de page. */}
+      <main>
       {/* Hero Section */}
       <section className="pt-20 sm:pt-24 pb-12 sm:pb-16">
         <div className="container mx-auto px-3 sm:px-4">
@@ -552,6 +554,7 @@ const Index = () => {
           </div>
         </div>
       </section>
+      </main>
 
         <Footer />
       </div>

@@ -10,6 +10,8 @@ interface UserTypeCardProps {
   buttonText: string;
   variant: "patient" | "practitioner";
   onSelect: () => void;
+  /** Niveau du titre selon la page : h3 sous un h2 de section (accueil), h2 directement sous le h1. */
+  titleAs?: "h2" | "h3";
 }
 
 export default function UserTypeCard({
@@ -20,6 +22,7 @@ export default function UserTypeCard({
   buttonText,
   variant,
   onSelect,
+  titleAs = "h3",
 }: UserTypeCardProps) {
   return (
     <Card className="min-w-0 h-full shadow-medical hover:shadow-glow transition-all duration-300 transform hover:scale-[1.02] border-border/50">
@@ -29,7 +32,7 @@ export default function UserTypeCard({
         }`}>
           <Icon className="h-8 w-8 text-white" />
         </div>
-        <CardTitle className="text-xl font-bold text-foreground">{title}</CardTitle>
+        <CardTitle as={titleAs} className="text-xl font-bold text-foreground">{title}</CardTitle>
         <CardDescription className="text-muted-foreground">{description}</CardDescription>
       </CardHeader>
       
