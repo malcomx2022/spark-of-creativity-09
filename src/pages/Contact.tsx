@@ -166,7 +166,7 @@ export default function Contact() {
                 <div>
                   <Label htmlFor="name">Nom complet</Label>
                   <Input
-                    id="name"
+                    id="name" autoComplete="name"
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
@@ -178,7 +178,7 @@ export default function Contact() {
                 <div>
                   <Label htmlFor="email">Email</Label>
                   <Input
-                    id="email"
+                    id="email" autoComplete="email"
                     name="email"
                     type="email"
                     maxLength={254}
@@ -190,7 +190,7 @@ export default function Contact() {
                 <div>
                   <Label htmlFor="phone">Téléphone</Label>
                   <Input
-                    id="phone"
+                    id="phone" autoComplete="tel"
                     name="phone"
                     type="tel"
                     maxLength={40}

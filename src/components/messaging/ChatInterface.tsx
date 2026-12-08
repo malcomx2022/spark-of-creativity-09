@@ -352,7 +352,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
               {attachment.type.startsWith('image/') ? (
                 <img 
                   src={URL.createObjectURL(attachment)} 
-                  alt="Preview" 
+                  alt={`Aperçu : ${attachment.name}`} 
                   className="h-16 w-16 object-cover rounded"
                 />
               ) : (

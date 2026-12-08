@@ -975,7 +975,7 @@ export default function PractitionerSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="firstName">Prénom *</Label>
                       <Input
-                        id="firstName" {...fieldErrorProps('firstName', fieldErrors.firstName)}
+                        id="firstName" autoComplete="given-name" {...fieldErrorProps('firstName', fieldErrors.firstName)}
                         placeholder="Votre prénom"
                         value={formData.firstName}
                         onChange={(e) => handleInputChange('firstName', e.target.value)}
@@ -990,7 +990,7 @@ export default function PractitionerSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="lastName">Nom de famille *</Label>
                       <Input
-                        id="lastName" {...fieldErrorProps('lastName', fieldErrors.lastName)}
+                        id="lastName" autoComplete="family-name" {...fieldErrorProps('lastName', fieldErrors.lastName)}
                         placeholder="Votre nom"
                         value={formData.lastName}
                         onChange={(e) => handleInputChange('lastName', e.target.value)}
@@ -1007,7 +1007,7 @@ export default function PractitionerSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="dateOfBirth">Date de naissance *</Label>
                       <Input
-                        id="dateOfBirth" {...fieldErrorProps('dateOfBirth', fieldErrors.dateOfBirth)}
+                        id="dateOfBirth" autoComplete="bday" {...fieldErrorProps('dateOfBirth', fieldErrors.dateOfBirth)}
                         type="date"
                         value={formData.dateOfBirth}
                         onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
@@ -1069,7 +1069,7 @@ export default function PractitionerSignup() {
                       <Label htmlFor="phone">Téléphone *</Label>
                       <div className="relative">
                         <PhoneInput
-                          id="phone"
+                          id="phone" autoComplete="tel"
                           value={formData.phone}
                           onChange={(value) => handleInputChange('phone', value)}
                           countryCode="+229"
@@ -1100,7 +1100,7 @@ export default function PractitionerSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="email">Email professionnel *</Label>
                       <Input
-                        id="email" {...fieldErrorProps('email', fieldErrors.email)}
+                        id="email" autoComplete="email" {...fieldErrorProps('email', fieldErrors.email)}
                         type="email"
                         placeholder="votre@email.com"
                         value={formData.email}
