@@ -10,6 +10,8 @@ import { toast } from "@/hooks/use-toast";
 import logo from "@/assets/logo.png";
 import { useQueryClient } from "@tanstack/react-query";
 import { clearReturnPath } from '@/lib/return-path';
+import { focusMainContent } from '@/lib/skip-link';
+import { useElementHeightVar } from '@/hooks/useElementHeightVar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +26,9 @@ export default function Header() {
   const queryClient = useQueryClient();
   const mobileMenuId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  // Hauteur réelle de l'en-tête fixe : réservée au défilement pour qu'il ne masque pas le focus (§38).
+  useElementHeightVar(headerRef, '--app-header-height');
 
   // Document 15 §30 : le menu mobile est un panneau déroulant (bouton à état), pas une fenêtre
   // modale. Échap le referme et rend le focus au bouton, où que soit le focus clavier.
@@ -84,7 +89,15 @@ export default function Header() {
   };
 
   return (
-    <header className="app-header fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-border shadow-sm">
+    <header ref={headerRef} className="app-header fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-border shadow-sm">
+      {/* Premier arrêt de tabulation, visible seulement au focus (WCAG 2.4.1). */}
+      <a
+        href="#contenu-principal"
+        onClick={focusMainContent}
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+      >
+        Aller au contenu principal
+      </a>
       <div className="container mx-auto px-3 sm:px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}

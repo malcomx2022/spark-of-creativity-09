@@ -1815,6 +1815,49 @@ du bouton change déjà. La logique de paiement n'est pas modifiée.
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   Aucun essai avec un vrai lecteur d'écran (NVDA, VoiceOver, TalkBack).
 
+## 38. Lien d'évitement et focus masqué par l'en-tête fixe — 8 décembre 2026
+
+**Défaut.**
+- **Pas de lien d'évitement** (WCAG 2.4.1). Le premier arrêt de tabulation était le logo. Sur chaque page, il
+  fallait traverser toute la navigation (logo, liens, recherche, urgence, connexion) avant d'atteindre le
+  contenu.
+- **Focus caché sous l'en-tête** (WCAG 2.4.11, WCAG 2.2 AA). L'en-tête est fixe (69 px) et aucune réserve
+  n'était prévue au défilement. En tabulant, surtout en arrière, le navigateur amenait l'élément focalisé en
+  haut de la fenêtre, sous l'en-tête.
+  - Mesure dans Chromium (Tab puis Maj+Tab, 6 pages publiques, 390 et 1280 px) : **39 arrêts réellement
+    recouverts**, l'en-tête étant l'élément présent au point focalisé.
+  - Exemples : champs de l'inscription praticien, « Catégorie » et la recherche de praticiens, téléphone et
+    e-mail du contact, « Ma position ».
+  - Le défilement vers le premier champ en erreur des inscriptions (§34) visait lui aussi le haut de la fenêtre.
+
+**Correction.**
+- `Header` : lien « Aller au contenu principal », premier arrêt de tabulation, visible seulement au focus.
+  - `lib/skip-link.ts` cherche le `<main>` unique de la page (§28), le rend focalisable par script
+    (`tabindex="-1"`, hors de l'ordre de tabulation) et y place le focus.
+  - La tabulation suivante part du contenu.
+- `hooks/useElementHeightVar.ts` publie la hauteur réelle de l'en-tête dans `--app-header-height`, mise à jour
+  au redimensionnement (retour à la ligne, menu déplié, zone sûre iOS). Le bandeau PWA suivait déjà ce modèle
+  (`--pwa-banner-height`).
+- `index.css` : `scroll-padding-top` et `scroll-padding-bottom` réservent ces hauteurs, plus 8 px de marge, à
+  tout défilement provoqué par le focus, une ancre ou `scrollIntoView`. Valeur de repli : 4,5 rem.
+- La cible focalisée par script n'affiche pas de contour autour de toute la page.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/SkipLink.test.tsx` : 3 tests.
+  - Tab, puis Entrée sur le lien : focus sur `main` (`tabindex="-1"`), puis Tab vers la première action du
+    contenu.
+  - Variable de hauteur publiée, puis retirée au démontage.
+  - Règles `scroll-padding` présentes.
+  - Sur le code antérieur, 2 tests échouent ; le troisième porte sur le nouveau hook.
+- Preview Chromium, même mesure qu'avant correction : **0 arrêt recouvert** (39 avant). Premier arrêt « Aller
+  au contenu principal » sur toutes les pages munies de l'en-tête. Entrée met le focus sur `MAIN`, et Tab
+  atteint « Commencer maintenant ». `--app-header-height` vaut 69 px.
+- Capture à 320 px : le lien focalisé est lisible et passe au-dessus du logo, seulement pendant le focus.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 269 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  `scroll-padding` est pris en charge par Safari depuis la version 14.1. Le comportement de la tabulation dans
+  Safari sur iPhone, avec clavier physique, n'a pas été vérifié sur appareil.
+
 ## 39. Déconnexion pour inactivité commune aux onglets — 8 décembre 2026
 
 **Constat.** `useIdleTimeout` (monté par `ProtectedRoute`) déconnectait après 15 minutes sans activité **dans
