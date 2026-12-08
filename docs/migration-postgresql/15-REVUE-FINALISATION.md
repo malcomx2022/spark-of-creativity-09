@@ -1706,3 +1706,66 @@ bouton change déjà (« Création... »).
   avec NVDA, VoiceOver ou TalkBack.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 247 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
+## 36. Actions accessibles au clavier — 8 décembre 2026
+
+**Défaut.** Plusieurs actions ne se déclenchaient qu'à la souris (WCAG 2.1.1, 4.1.2) : un `onClick` posé sur un
+`<div>`, une ligne de tableau ou une image, sans rôle, sans `tabIndex` ni touche associée.
+- **Rapport de consultation** (praticien) : la fenêtre « Sélectionner une consultation » listait les consultations
+  terminées dans des `<div>` cliquables. Au clavier, aucune n'était atteignable : impossible de créer un rapport.
+- **Utilisateurs** (administration, onglet Tableau de bord) : la fiche d'un patient ou d'un praticien ne s'ouvrait
+  qu'en cliquant sur sa ligne.
+- **Messagerie** : une image jointe s'ouvrait par `window.open` au clic, sans lien ni focus possible.
+- **Testeur de paiements sandbox** (administration) : les paiements en attente se choisissaient au clic seulement.
+  La saisie manuelle de l'identifiant restait possible.
+- **Espace patient** : les 11 cartes de navigation (≥ 1024 px) portaient `role="button"` mais ne réagissaient qu'à
+  Entrée, pas à Espace.
+- **Dépôt de fichier** (inscription praticien, documents) : le champ fichier, masqué (`sr-only`), recevait le focus
+  sans aucun indicateur visible (WCAG 2.4.7).
+- **Coordonnées de paiement** (praticien) : les boutons de copie du numéro et du compte n'avaient pas de nom. Le
+  contrôle du §26 les laissait passer, car l'icône était conditionnelle (`{copié ? <Check /> : <Copy />}`).
+
+**Correction.**
+- `lib/pressable.ts` reprend le modèle des notifications cliquables (`NotificationsSection`) :
+  - `pressableProps(action, { disabled, pressed })` donne `role="button"`, `tabIndex=0` et l'activation par Entrée
+    et Espace. Une touche saisie dans un élément intérieur n'active pas la zone ;
+  - `disabled` ajoute `aria-disabled` et neutralise l'action ;
+  - `pressed` indique l'élément sélectionné ;
+  - `PRESSABLE_FOCUS` reprend l'anneau de focus des boutons.
+- Appliqué à la sélection de consultation, au testeur sandbox, aux cartes de l'espace patient et à la liste des
+  consultations de `CareNotesSection`. Ce dernier composant n'est actuellement monté dans aucune page.
+  - La consultation qui a déjà un rapport reste focalisable et est annoncée comme indisponible.
+  - `AppointmentItem` est sorti du rendu du dialogue : recréé à chaque rendu, il aurait perdu le focus clavier.
+- Tableaux d'administration : le nom devient un bouton dont le clic remonte à la ligne. Le rôle du tableau est
+  conservé, et le focus revient au nom à la fermeture de la fiche (§30).
+- Messagerie : l'image jointe est un lien `target="_blank" rel="noopener noreferrer"`, nommé par le texte
+  alternatif. Il remplace le `window.open`, qui laissait à la page ouverte l'accès à `window.opener`.
+- Dépôt de fichier : la zone affiche l'anneau de focus quand son champ est focalisé au clavier
+  (`has-[:focus-visible]`). Safari prend en charge `:has` depuis la version 15.4.
+- Boutons de copie : nommés « Copier le numéro (MTN Mobile Money) », puis « Copié ». Icônes en `aria-hidden`.
+- Non modifiés :
+  - les lignes qui contiennent déjà un bouton nommé dont le clic remonte (notes de soin, rapports de
+    consultation) ;
+  - les cartes de l'accueil, qui contiennent leur bouton ;
+  - les cartes de moyen de paiement du praticien : elles contiennent les boutons de copie, et la liste
+    « Moyen de paiement » propose le même choix au clavier.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/KeyboardActions.test.tsx` : 7 tests.
+  - `pressableProps` : focus, Entrée, Espace, saisie intérieure sans effet, état désactivé.
+  - Fenêtre de sélection : la consultation est choisie par Entrée ; celle qui a déjà un rapport est
+    `aria-disabled` et sans effet.
+  - Analyse syntaxique (TypeScript) de tous les sources : aucun clic sur un élément non interactif sans rôle ou sans
+    commande intérieure.
+  - Cartes patient et zone de dépôt.
+- `AccessibleNames.test.tsx` : le contrôle des boutons réduits à une icône reconnaît les icônes conditionnelles.
+- Sur le code antérieur, 5 tests échouent et relèvent les 8 emplacements corrigés.
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux :
+  - praticien : Tab atteint la consultation (anneau visible), et Entrée ouvre « Créer un Rapport de
+    Consultation » ;
+  - administrateur : Entrée sur le nom ouvre « Détails du patient », et Échap rend le focus au nom ;
+  - patient : Espace sur « Accéder aux séances de groupe » ouvre `?tab=group-sessions`, sans défilement de la page.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 253 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  L'image jointe de la messagerie n'a pas été vérifiée en navigateur, faute de message avec image dans les données
+  locales.

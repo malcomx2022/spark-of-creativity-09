@@ -19,6 +19,7 @@ import {
   FileText,
   Download
 } from 'lucide-react';
+import { PRESSABLE_FOCUS } from '@/lib/pressable';
 import {
   useConversationMessages,
   useSendMessage,
@@ -273,12 +274,18 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
                       {msg.attachment_url && (
                         <div className="mb-2">
                           {msg.attachment_type?.startsWith('image/') ? (
-                            <img 
-                              src={msg.attachment_url} 
-                              alt={msg.attachment_name || 'Image'}
-                              className="max-w-full rounded-lg max-h-64 object-cover cursor-pointer"
-                              onClick={() => window.open(msg.attachment_url!, '_blank')}
-                            />
+                            <a
+                              href={msg.attachment_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`block w-fit rounded-lg ${PRESSABLE_FOCUS}`}
+                            >
+                              <img
+                                src={msg.attachment_url}
+                                alt={msg.attachment_name || 'Image'}
+                                className="max-w-full rounded-lg max-h-64 object-cover"
+                              />
+                            </a>
                           ) : (
                             <a
                               href={msg.attachment_url}

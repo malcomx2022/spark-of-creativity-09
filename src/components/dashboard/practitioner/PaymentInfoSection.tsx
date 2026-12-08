@@ -623,15 +623,16 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
                             variant="ghost"
                             size="sm"
                             className="h-6 w-6 p-0"
+                            aria-label={copiedField === `phone-${method}` ? 'Copié' : `Copier le numéro (${metadata.label})`}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleCopy(info.phone_number!, `phone-${method}`);
                             }}
                           >
                             {copiedField === `phone-${method}` ? (
-                              <Check className="h-3 w-3 text-green-500" />
+                              <Check className="h-3 w-3 text-green-500" aria-hidden="true" />
                             ) : (
-                              <Copy className="h-3 w-3" />
+                              <Copy className="h-3 w-3" aria-hidden="true" />
                             )}
                           </Button>
                         </div>
@@ -644,15 +645,16 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
                             variant="ghost"
                             size="sm"
                             className="h-6 w-6 p-0"
+                            aria-label={copiedField === `account-${method}` ? 'Copié' : `Copier le numéro de compte (${metadata.label})`}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleCopy(info.bank_account_number!, `account-${method}`);
                             }}
                           >
                             {copiedField === `account-${method}` ? (
-                              <Check className="h-3 w-3 text-green-500" />
+                              <Check className="h-3 w-3 text-green-500" aria-hidden="true" />
                             ) : (
-                              <Copy className="h-3 w-3" />
+                              <Copy className="h-3 w-3" aria-hidden="true" />
                             )}
                           </Button>
                         </div>

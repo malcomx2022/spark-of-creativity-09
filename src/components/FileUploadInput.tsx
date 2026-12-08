@@ -108,6 +108,8 @@ export function FileUploadInput({
         onDrop={handleDrop}
         className={cn(
           "relative flex flex-col items-center justify-center w-full min-h-[100px] px-4 py-6 border-2 border-dashed rounded-lg cursor-pointer transition-colors",
+          // Le champ fichier est masqué (sr-only) : la zone montre son focus clavier (document 15 §36).
+          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
           isDragging
             ? "border-primary bg-primary/5"
             : file
