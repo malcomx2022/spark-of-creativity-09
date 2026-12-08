@@ -179,7 +179,7 @@ export default function Services() {
             <Button 
               size="lg" 
               variant="outline"
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20"
+              className="bg-black/10 hover:bg-black/20 text-white border-white/40"
               onClick={() => navigate('/signup/practitioner')}
             >
               Je suis praticien
