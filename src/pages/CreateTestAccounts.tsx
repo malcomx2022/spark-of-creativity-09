@@ -104,8 +104,8 @@ export default function CreateTestAccounts() {
       <div className="container mx-auto max-w-2xl">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
                 <CardTitle>Comptes de test - Workflow</CardTitle>
                 <CardDescription>
                   Créez et testez les comptes pour vérifier le parcours patient/praticien

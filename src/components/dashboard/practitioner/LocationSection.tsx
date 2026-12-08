@@ -253,9 +253,9 @@ export function LocationSection({ practitionerId, practitionerData }: LocationSe
   return (
     <div className="space-y-6">
       {/* En-tête global */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-bold flex flex-wrap items-center gap-2">
             <MapPinned className="h-6 w-6" />
             Zone d'intervention
             {isLocationConfigured ? (

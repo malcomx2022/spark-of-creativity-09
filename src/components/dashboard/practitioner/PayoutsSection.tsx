@@ -512,8 +512,8 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
       <div className="space-y-6">
         {/* Global Header */}
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h2 className="text-2xl font-bold flex items-center gap-2">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-bold flex flex-wrap items-center gap-2">
               <Wallet className="h-6 w-6" />
               Revenus et Reversements
               <Badge variant="secondary" className="ml-2">

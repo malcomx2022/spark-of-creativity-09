@@ -1387,3 +1387,39 @@ coach et administrateur en 1280 px. Script hors dépôt ; axe-core n'est pas ajo
 - ordre des titres (23 écrans) et absence de `h1` (19) ;
 - points de repère (`main` unique, régions).
 - Le dégradé du bouton « Je suis patient » (accueil) n'est pas mesuré par axe ; non vérifié.
+
+## 29. Affichage mobile à 320 px et zones tactiles — 8 décembre 2026
+
+**Défaut.** Mesure Playwright (preview, API et PostgreSQL locaux, mobile tactile 320×640) de 19 pages publiques
+et de chaque onglet des quatre espaces.
+- *Débordement horizontal* sur 15 onglets, jusqu'à 71 px :
+  - en-têtes « titre + bouton » en ligne insécable : « Actualiser » (notifications, profil professionnel,
+    disponibilités, coordonnées bancaires, OTP, API), « Ajouter un créneau », « Gérer » (API), badge « Validé » ;
+  - titre « Revenus et Reversements » avec son compteur ;
+  - sous-onglets Opérations et Conformité (admin) ;
+  - filtres du support admin.
+- *Zones tactiles trop petites* : cases à cocher et boutons radio de 16×16 px (inscriptions, triage, dossier médical,
+  API), sous le minimum WCAG 2.5.8 de 24 px. Ils sont exclus de la règle des 44 px depuis le §23, qui les étirait.
+
+**Correction.**
+- 22 en-têtes de section ou de carte passent en `flex-wrap` avec un écart, et leur bloc de titre en `min-w-0`.
+  Le bouton passe sous le titre lorsque la place manque ; la mise en page large est inchangée.
+- Rangées « Gérer » (API) et filtres du support : retour à la ligne autorisé.
+- Les 11 titres de section `h2` avec icône et badge peuvent passer à la ligne.
+- Sous-onglets Opérations et Conformité : défilement horizontal, comme les revenus du coach (§23).
+- Indicateurs des disponibilités : icônes non compressibles ; « Heures / semaine » peut passer à la ligne
+  (l'icône disparaissait à 320 px).
+- `Checkbox` et `RadioGroupItem` : pseudo-élément transparent qui porte la zone tactile à 26×26 px. Le dessin
+  reste à 16 px, et les zones de deux options espacées de 8 px ne se chevauchent pas.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/MobileLayout.test.tsx` : 2 tests, tous deux en échec sur le code antérieur.
+  - Le balayage des sources n'accepte plus d'en-tête « titre + action » insécable ; il en listait 22 avant
+    correction.
+  - Le second vérifie la zone tactile des cases et des radios.
+- Mesure Playwright après correction, à 320 et 390 px : aucun débordement horizontal sur l'ensemble des écrans.
+- Zone tactile vérifiée dans Chromium à 320 px (`elementFromPoint` à 4 px de chaque côté du dessin, inscription
+  patient et triage), et un toucher à 4 px du bord coche bien la case. Capture des disponibilités à 320 px.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 201 tests ok, `npm run lint` ok,
+  `npm run build` ok, `npx playwright test --project chromium` ok. WebKit n'a pas été lancé localement ; il est
+  couvert par la CI.

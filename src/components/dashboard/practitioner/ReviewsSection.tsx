@@ -176,7 +176,7 @@ export default function ReviewsSection({ practitionerId }: ReviewsSectionProps) 
         {/* Global Header */}
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h2 className="text-2xl font-bold flex items-center gap-2">
+            <h2 className="text-2xl font-bold flex flex-wrap items-center gap-2">
               <Star className="h-6 w-6 fill-yellow-400 text-yellow-400" />
               Avis reçus
               <Badge variant="secondary" className="ml-2">

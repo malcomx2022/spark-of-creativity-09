@@ -80,8 +80,8 @@ export function PatientCareNotesSection() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-2xl font-bold mb-2">Mes Notes de Soin</h2>
           <p className="text-muted-foreground">
             Cliquez sur une note pour voir les détails et la télécharger

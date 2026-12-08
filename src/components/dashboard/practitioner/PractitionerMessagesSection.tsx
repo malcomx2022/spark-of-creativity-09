@@ -132,7 +132,7 @@ export function PractitionerMessagesSection() {
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             {linkedError && <p role="alert">Cette conversation est indisponible ou son accès a été retiré.</p>}
-            <h2 className="text-2xl font-bold flex items-center gap-2">
+            <h2 className="text-2xl font-bold flex flex-wrap items-center gap-2">
               <MessageSquare className="h-6 w-6" />
               Messages
               {stats.unreadCount > 0 && (

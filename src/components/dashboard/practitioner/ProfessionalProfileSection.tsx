@@ -284,9 +284,9 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
       </Card>
 
       {/* En-tête global */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-bold flex flex-wrap items-center gap-2">
             <User className="h-6 w-6" />
             Profil professionnel
             {profileCompletion.percentage === 100 && (
@@ -333,8 +333,8 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
       {/* Statut KYC */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2">
                 Statut d'agrément
                 <Badge variant="outline">{documentsCount}/3 documents</Badge>
@@ -388,8 +388,8 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
       {/* Profil professionnel */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <CardTitle>Profil professionnel</CardTitle>
               <CardDescription>Vos informations et compétences</CardDescription>
             </div>
