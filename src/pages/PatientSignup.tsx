@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { PasswordInput } from "@/components/ui/password-input";
+import { buildMedicalHistory, OTHER_MEDICAL_CONDITION, OTHER_MEDICAL_HISTORY_MAX } from "@/lib/medical-history";
 import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER } from "@/lib/benin-phone";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -73,11 +74,17 @@ const patientSignupSchema = z.object({
   emergencyContactPhone: z.string()
     .regex(BENIN_PHONE_PATTERN, BENIN_PHONE_ERROR),
   medicalHistory: z.array(z.string()),
+  otherMedicalHistory: z.string()
+    .trim()
+    .max(OTHER_MEDICAL_HISTORY_MAX, `La précision ne peut pas dépasser ${OTHER_MEDICAL_HISTORY_MAX} caractères`),
   acceptTerms: z.boolean()
     .refine((val) => val === true, "Vous devez accepter les conditions d'utilisation")
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Les mots de passe ne correspondent pas",
   path: ["confirmPassword"]
+}).refine((data) => !data.medicalHistory.includes(OTHER_MEDICAL_CONDITION) || data.otherMedicalHistory.trim().length >= 2, {
+  message: "Précisez l'antécédent « Autre »",
+  path: ["otherMedicalHistory"]
 });
 
 // Helper pour retry avec timeout
@@ -127,6 +134,7 @@ export default function PatientSignup() {
     password: "",
     confirmPassword: "",
     medicalHistory: [],
+    otherMedicalHistory: "",
     emergencyContactName: "",
     emergencyContactPhone: "",
     acceptTerms: false,
@@ -139,7 +147,7 @@ export default function PatientSignup() {
     "Allergies médicamenteuses", 
     "Problèmes cardiaques",
     "Arthrite",
-    "Autre"
+    OTHER_MEDICAL_CONDITION
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -212,7 +220,7 @@ export default function PatientSignup() {
               relationship: "Contact d'urgence",
             }
           : null,
-      medicalHistory: formData.medicalHistory,
+      medicalHistory: buildMedicalHistory(formData.medicalHistory, formData.otherMedicalHistory),
       acceptTermsAt: acceptedAt,
     };
 
@@ -616,6 +624,23 @@ export default function PatientSignup() {
                       </div>
                     ))}
                   </div>
+                  {formData.medicalHistory.includes(OTHER_MEDICAL_CONDITION) && (
+                    <div className="space-y-2">
+                      <Label htmlFor="otherMedicalHistory">Précisez l'antécédent *</Label>
+                      <Input
+                        id="otherMedicalHistory"
+                        placeholder="Ex. drépanocytose, épilepsie…"
+                        value={formData.otherMedicalHistory}
+                        maxLength={OTHER_MEDICAL_HISTORY_MAX}
+                        onChange={(e) => setFormData(prev => ({ ...prev, otherMedicalHistory: e.target.value }))}
+                        aria-invalid={validationErrors.otherMedicalHistory ? true : undefined}
+                        className={validationErrors.otherMedicalHistory ? "border-destructive" : ""}
+                      />
+                      {validationErrors.otherMedicalHistory && (
+                        <p className="text-sm text-destructive">{validationErrors.otherMedicalHistory}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Contact d'urgence */}

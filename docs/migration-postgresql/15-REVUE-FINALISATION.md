@@ -1228,9 +1228,17 @@ bordure rouge, focus sur le champ ; adresse libre → `POST /auth/register` avec
 `pendingOnboarding.address = { label: "Domicile", address: "Cotonou carré 1027 Djidjè" }`.
 Front : `npm test` 177 tests, typecheck, lint et build ok.
 
+**Même écran : antécédent « Autre », 08/12.** Cocher « Autre » enregistrait le mot « Autre » dans
+`chronicDiseases`, sans indication exploitable pour le praticien. Correction : la case fait apparaître
+« Précisez l'antécédent * » (200 caractères au plus), exigé tant qu'elle est cochée ; `lib/medical-history.ts`
+remplace « Autre » par « Autre : <précision> » dans la liste envoyée (format et route API inchangés).
+Tests : `lib/__tests__/medical-history.test.ts`. Chromium (preview, API simulée) : sans précision, message
+et focus sur le champ, aucun envoi ; avec « Drépanocytose », `pendingOnboarding.medicalHistory =
+["Asthme", "Autre : Drépanocytose"]`. Front : `npm test` 180 tests, typecheck, lint et build ok.
+
 **Même écran : afficher le mot de passe, 08/12.** Les deux champs mot de passe de l'inscription patient
 n'avaient pas de bouton afficher/masquer (seule la réinitialisation en avait un, codé dans la page).
 Nouveau composant `components/ui/password-input.tsx` (même rendu ; libellé accessible, `aria-pressed`,
 bouton 44×44 px qui ne soumet pas le formulaire ; `autoComplete="new-password"` à l'inscription).
 Test : `ui/__tests__/password-input.test.tsx`. Chromium bureau et 390 px : bascule indépendante des deux
-champs, pas de débordement horizontal. Front : `npm test` 178 tests, typecheck, lint et build ok.
+champs, pas de débordement horizontal. Front : `npm test` 178 tests (181 après fusion de la précision « Autre »), typecheck, lint et build ok.
