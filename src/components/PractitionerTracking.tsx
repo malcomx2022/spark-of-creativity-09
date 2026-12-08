@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle2, Loader2, MapPin, MessageSquare, Navigation } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, MapPin, MessageSquare, Navigation } from 'lucide-react';
 import { api, onTableChange, subscribeAppointment } from '@/lib/api';
 import type { PractitionerTrackingStatus } from '@/types/appointment';
 
@@ -60,6 +60,9 @@ const STATUS_MESSAGES: Record<PractitionerTrackingStatus, string> = {
   in_progress: 'La consultation est en cours.',
 };
 
+/** Au-delà, la position affichée n'est plus actualisée (envoi prévu toutes les 30 s). */
+export const STALE_LOCATION_MS = 2 * 60 * 1000;
+
 const isTrackingStatus = (value: unknown): value is PractitionerTrackingStatus => typeof value === 'string' && value in TRACKING_LABELS;
 
 function coordinate(value: number | string | null | undefined): number | null {
@@ -105,7 +108,18 @@ export function PractitionerTracking({ appointmentId, practitionerName, patientA
     };
   }, [appointmentId, refreshTracking]);
 
-  const sharing = (status === 'en_route' || status === 'arrived') && location !== null;
+  const traveling = status === 'en_route' || status === 'arrived';
+  const sharing = traveling && location !== null;
+
+  // Rafraîchit « mise à jour il y a… » et la détection d'une position figée entre deux envois.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!sharing) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, [sharing]);
+  const updatedAt = location?.updatedAt ? new Date(location.updatedAt) : null;
+  const stale = status === 'en_route' && updatedAt !== null && now - updatedAt.getTime() > STALE_LOCATION_MS;
 
   return (
     <Card aria-live="polite">
@@ -136,6 +150,12 @@ export function PractitionerTracking({ appointmentId, practitionerName, patientA
           <span className="min-w-0 break-words text-muted-foreground">{patientAddress}</span>
         </div>
 
+        {status === 'en_route' && !sharing && (
+          <p className="text-sm text-muted-foreground">
+            La position du praticien n'est pas encore disponible. Son statut reste mis à jour en temps réel.
+          </p>
+        )}
+
         {sharing && (
           <div className="space-y-2">
             {mapboxToken ? (
@@ -145,11 +165,19 @@ export function PractitionerTracking({ appointmentId, practitionerName, patientA
             ) : (
               <p className="text-sm text-muted-foreground">Carte indisponible pour le moment.</p>
             )}
-            {location.updatedAt && (
-              <p className="text-xs text-muted-foreground">
-                Position mise à jour {formatDistanceToNow(new Date(location.updatedAt), { addSuffix: true, locale: fr })}
+            {updatedAt && (stale ? (
+              <p className="flex items-start gap-1.5 text-xs text-amber-700">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  Dernière position connue {formatDistanceToNow(updatedAt, { addSuffix: true, locale: fr })} : le téléphone
+                  du praticien est peut-être en veille. Vous serez prévenu de son arrivée.
+                </span>
               </p>
-            )}
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Position mise à jour {formatDistanceToNow(updatedAt, { addSuffix: true, locale: fr })}
+              </p>
+            ))}
           </div>
         )}
 
