@@ -186,11 +186,11 @@ export function PayoutsManagementSection() {
         <Card className="p-6">
           <div className="flex items-center gap-4">
             <div className="p-3 bg-yellow-500/10 rounded-lg">
-              <TrendingUp className="h-6 w-6 text-yellow-600" />
+              <TrendingUp className="h-6 w-6 text-yellow-700" />
             </div>
             <div>
               <p className="text-sm text-muted-foreground">En Rétention</p>
-              <p className="text-2xl font-bold text-yellow-600">{totalOnHold.toLocaleString()} XOF</p>
+              <p className="text-2xl font-bold text-yellow-700">{totalOnHold.toLocaleString()} XOF</p>
             </div>
           </div>
         </Card>
@@ -290,7 +290,7 @@ export function PayoutsManagementSection() {
                     <TableCell className="text-right font-semibold text-green-600">
                       {balance.balance_available.toLocaleString()} XOF
                     </TableCell>
-                    <TableCell className="text-right text-yellow-600">
+                    <TableCell className="text-right text-yellow-700">
                       {balance.balance_on_hold.toLocaleString()} XOF
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground">
@@ -436,7 +436,7 @@ export function PayoutsManagementSection() {
                         <XCircle className="h-4 w-4" />
                         <span>{processingResult.failedCount} échoués</span>
                       </div>
-                      <div className="flex items-center gap-1 text-yellow-600">
+                      <div className="flex items-center gap-1 text-yellow-700">
                         <AlertTriangle className="h-4 w-4" />
                         <span>{processingResult.skippedCount} ignorés</span>
                       </div>

@@ -345,7 +345,7 @@ export default function ReviewsSection({ practitionerId }: ReviewsSectionProps) 
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select value={ratingFilter} onValueChange={setRatingFilter}>
-              <SelectTrigger className="w-40">
+              <SelectTrigger aria-label="Filtrer par note" className="w-40">
                 <SelectValue placeholder="Filtrer par note" />
               </SelectTrigger>
               <SelectContent>

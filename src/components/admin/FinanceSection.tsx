@@ -238,7 +238,7 @@ export function FinanceSection() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{(stats?.held_amount || 0).toLocaleString()} XOF</div>
+            <div className="text-2xl font-bold text-yellow-700">{(stats?.held_amount || 0).toLocaleString()} XOF</div>
             <p className="text-xs text-muted-foreground">En attente de libération</p>
           </CardContent>
         </Card>
@@ -287,7 +287,7 @@ export function FinanceSection() {
               <span>→</span>
               <Badge variant="default">3. Release auto</Badge>
               <span>→</span>
-              <Badge className="bg-green-600">4. Créer lot</Badge>
+              <Badge className="bg-green-700">4. Créer lot</Badge>
               <span>→</span>
               <Badge className="bg-blue-600">5. Exécuter paiement</Badge>
             </div>

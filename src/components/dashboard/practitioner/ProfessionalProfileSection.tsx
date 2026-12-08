@@ -321,7 +321,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
               {profileCompletion.completed}/{profileCompletion.total} champs
             </span>
           </div>
-          <Progress value={profileCompletion.percentage} className="h-2" />
+          <Progress value={profileCompletion.percentage} className="h-2" aria-label="Complétion du profil" />
           <p className="text-xs text-muted-foreground mt-2">
             {profileCompletion.percentage < 100
               ? `Complétez votre profil pour améliorer votre visibilité (${profileCompletion.percentage}%)`

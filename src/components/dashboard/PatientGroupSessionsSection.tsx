@@ -359,7 +359,7 @@ export function PatientGroupSessionsSection() {
             <CheckCircle className="h-4 w-4 text-green-500" />
             <div>
               <p className="text-xs text-muted-foreground">Payées</p>
-              <p className="text-lg font-bold text-green-600">{stats.paid}</p>
+              <p className="text-lg font-bold text-green-700 dark:text-green-500">{stats.paid}</p>
             </div>
           </div>
         </Card>

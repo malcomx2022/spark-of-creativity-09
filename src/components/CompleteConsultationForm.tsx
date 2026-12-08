@@ -128,7 +128,7 @@ export function CompleteConsultationForm({
               value={formData.consultationType}
               onValueChange={(value) => setFormData({ ...formData, consultationType: value })}
             >
-              <SelectTrigger>
+              <SelectTrigger id="type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -188,7 +188,7 @@ export function CompleteConsultationForm({
               value={formData.severityLevel}
               onValueChange={(value) => setFormData({ ...formData, severityLevel: value })}
             >
-              <SelectTrigger>
+              <SelectTrigger id="severity">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

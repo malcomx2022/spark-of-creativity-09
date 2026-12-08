@@ -175,7 +175,7 @@ export default function CoachSearch() {
             <div className="flex items-center gap-4">
               <Search className="h-5 w-5 text-muted-foreground" />
               <Select value={selectedZone} onValueChange={setSelectedZone}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label="Zone" className="w-full">
                   <SelectValue placeholder="Toutes les zones" />
                 </SelectTrigger>
                 <SelectContent>
@@ -375,7 +375,7 @@ export default function CoachSearch() {
                       </div>
 
                       {coach.available ? (
-                        <Badge className="bg-green-600">Disponible</Badge>
+                        <Badge className="bg-green-700">Disponible</Badge>
                       ) : (
                         <Badge variant="secondary">Non disponible</Badge>
                       )}

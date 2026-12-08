@@ -236,7 +236,7 @@ export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, isCoach
                       size="sm"
                       onClick={handleConfirm}
                       disabled={isProcessing}
-                      className="bg-green-600 hover:bg-green-700"
+                      className="bg-green-700 hover:bg-green-800"
                     >
                       {isProcessing ? (
                         <>
@@ -279,7 +279,7 @@ export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, isCoach
                 </Badge>
               )}
               {session.status === "confirmee" && (
-                <Badge className="bg-green-600">
+                <Badge className="bg-green-700">
                   Séance confirmée
                 </Badge>
               )}

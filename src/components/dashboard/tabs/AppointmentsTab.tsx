@@ -308,7 +308,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
             <CheckCircle2 className="h-4 w-4 text-green-500" />
             <div>
               <p className="text-xs text-muted-foreground">Confirmés</p>
-              <p className="text-lg font-bold text-green-600">{stats.confirmed}</p>
+              <p className="text-lg font-bold text-green-700 dark:text-green-500">{stats.confirmed}</p>
             </div>
           </div>
         </Card>
@@ -485,7 +485,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
         <div className="flex flex-wrap items-center gap-2">
           {/* Filtre par statut */}
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[150px] h-9">
+            <SelectTrigger aria-label="Filtrer les rendez-vous par statut" className="w-[150px] h-9">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue placeholder="Filtrer" />
             </SelectTrigger>

@@ -300,7 +300,7 @@ export function SupportSection() {
             </CardTitle>
             <div className="flex items-center gap-2">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[140px]">
+                <SelectTrigger aria-label="Filtrer les tickets par statut" className="w-[140px]">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue />
                 </SelectTrigger>
@@ -344,7 +344,7 @@ export function SupportSection() {
                   value={formData.priority}
                   onValueChange={(value: 'low' | 'medium' | 'high') => setFormData({ ...formData, priority: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="priority">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-background">

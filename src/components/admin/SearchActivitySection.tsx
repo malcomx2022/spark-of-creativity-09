@@ -211,7 +211,7 @@ export default function SearchActivitySection() {
               <p className="text-xs text-muted-foreground">Clics RDV</p>
             </div>
             <div className="bg-yellow-50 dark:bg-yellow-950 rounded-lg p-3 text-center">
-              <p className="text-2xl font-bold text-yellow-600">{stats.contactClicks}</p>
+              <p className="text-2xl font-bold text-yellow-700">{stats.contactClicks}</p>
               <p className="text-xs text-muted-foreground">Clics contact</p>
             </div>
             <div className="bg-green-50 dark:bg-green-950 rounded-lg p-3 text-center">

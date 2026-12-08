@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Toast, ToastClose, ToastProvider, ToastViewport } from '@/components/ui/toast';
+import { Progress } from '@/components/ui/progress';
 import ConfirmEmail from '@/pages/ConfirmEmail';
 
 // Revue des formulaires et boutons (document 15 §26) : un bouton réduit à une icône n'a
@@ -34,16 +35,17 @@ function* buttonTags(source: string, name: string) {
     const attributes = source.slice(index, end);
     const close = source.indexOf(`</${name}>`, end);
     const body = attributes.endsWith('/') || close < 0 ? '' : source.slice(end + 1, close);
-    yield { line: source.slice(0, index).split('\n').length, attributes, body };
+    yield { index, line: source.slice(0, index).split('\n').length, attributes, body };
     index = end;
   }
 }
 
+const sourceFiles = () => (readdirSync('src', { recursive: true }) as string[])
+  .filter((file) => file.endsWith('.tsx') && !file.includes('__tests__') && !file.startsWith(join('components', 'ui')));
+
 it('chaque bouton réduit à une icône porte un nom accessible (aria-label ou title)', () => {
   const offenders: string[] = [];
-  const files = (readdirSync('src', { recursive: true }) as string[])
-    .filter((file) => file.endsWith('.tsx') && !file.includes('__tests__') && !file.startsWith(join('components', 'ui')));
-  for (const file of files) {
+  for (const file of sourceFiles()) {
     const source = readFileSync(join('src', file), 'utf8');
     for (const name of ['Button', 'button']) {
       for (const { line, attributes, body } of buttonTags(source, name)) {
@@ -76,4 +78,55 @@ it('ConfirmEmail : une seule action vers la connexion', () => {
   // L'ancien lien « Connectez-vous ici » doublait le bouton « Retour à la connexion ».
   const toLogin = /connexion|connectez/i;
   expect([...screen.queryAllByRole('button', { name: toLogin }), ...screen.queryAllByRole('link', { name: toLogin })]).toHaveLength(1);
+});
+
+// Document 15 §27 : une liste Radix (rôle combobox) ne tire pas son nom du texte affiché.
+it('chaque liste déroulante est reliée à un libellé (id, aria-label) ou à un champ de formulaire', () => {
+  const offenders: string[] = [];
+  for (const file of sourceFiles()) {
+    const source = readFileSync(join('src', file), 'utf8');
+    for (const { index, line, attributes } of buttonTags(source, 'SelectTrigger')) {
+      if (/\b(id|aria-label|aria-labelledby)=/.test(attributes)) continue;
+      // <FormControl> transmet l'id du <FormLabel> au déclencheur.
+      if (/<FormControl>\s*$/.test(source.slice(0, index))) continue;
+      offenders.push(`src/${file}:${line}`);
+    }
+  }
+  expect(offenders).toEqual([]);
+});
+
+it('la barre de progression expose sa valeur (plus d’état « indéterminé »)', () => {
+  render(<Progress value={40} aria-label="Complétion du profil" />);
+  const bar = screen.getByRole('progressbar', { name: 'Complétion du profil' });
+  expect(bar).toHaveAttribute('aria-valuenow', '40');
+  expect(bar).toHaveAttribute('data-state', 'loading');
+});
+
+const hslToRgb = (h: number, s: number, l: number) => {
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  const f = (n: number) => { const k = (n + h / 30) % 12; return l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+};
+const luminance = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+it('couleurs du thème clair : texte ≥ 4,5:1 (WCAG AA)', () => {
+  const css = readFileSync('src/index.css', 'utf8');
+  const light = css.slice(css.indexOf(':root'), css.indexOf('.dark'));
+  const token = (name: string) => {
+    const match = light.match(new RegExp(`--${name}:\\s*([\\d.]+)\\s+([\\d.]+)%\\s+([\\d.]+)%`));
+    if (!match) throw new Error(`jeton --${name} introuvable`);
+    return hslToRgb(Number(match[1]), Number(match[2]), Number(match[3]));
+  };
+  const pairs: Array<[string, string]> = [
+    ['primary-foreground', 'primary'], ['primary', 'background'], ['muted-foreground', 'muted'],
+    ['muted-foreground', 'background'], ['destructive-foreground', 'destructive'], ['urgent-foreground', 'urgent'],
+  ];
+  for (const [fg, bg] of pairs) expect(contrast(token(fg), token(bg)), `${fg} sur ${bg}`).toBeGreaterThanOrEqual(4.5);
 });

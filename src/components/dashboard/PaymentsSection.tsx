@@ -322,7 +322,7 @@ export function PaymentsSection() {
             <Wallet className="h-4 w-4 text-green-500" />
             <div>
               <p className="text-xs text-muted-foreground">Total payé</p>
-              <p className="text-lg font-bold text-green-600">{formatAmount(stats.totalPaid)}</p>
+              <p className="text-lg font-bold text-green-700 dark:text-green-500">{formatAmount(stats.totalPaid)}</p>
             </div>
           </div>
         </Card>
@@ -388,7 +388,7 @@ export function PaymentsSection() {
 
               {/* Filtre par statut */}
               <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setCurrentPage(0); }}>
-                <SelectTrigger className="w-[130px] h-9">
+                <SelectTrigger aria-label="Filtrer les paiements par statut" className="w-[130px] h-9">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue placeholder="Statut" />
                 </SelectTrigger>

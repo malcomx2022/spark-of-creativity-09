@@ -401,7 +401,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
     const status = practitionerData?.kyc_status;
     
     if (status === 'approved') {
-      return <Badge className="bg-green-600"><CheckCircle2 className="h-3 w-3 mr-1" />Validé</Badge>;
+      return <Badge className="bg-green-700"><CheckCircle2 className="h-3 w-3 mr-1" />Validé</Badge>;
     }
     if (status === 'rejected') {
       return <Badge variant="destructive"><AlertCircle className="h-3 w-3 mr-1" />Refusé</Badge>;
@@ -544,14 +544,14 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                 <span className="text-muted-foreground">Progression</span>
                 <span className="font-medium">{stats.percentage}%</span>
               </div>
-              <Progress value={stats.percentage} className="h-2" />
+              <Progress value={stats.percentage} className="h-2" aria-label="Progression des documents" />
             </div>
 
             {/* Filter */}
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-muted-foreground" />
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-40">
+                <SelectTrigger aria-label="Filtrer les documents" className="w-40">
                   <SelectValue placeholder="Filtrer" />
                 </SelectTrigger>
                 <SelectContent>

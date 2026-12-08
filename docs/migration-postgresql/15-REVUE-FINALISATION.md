@@ -1340,3 +1340,50 @@ tsconfig.app.json` ok, `npm test` 195 tests ok (après fusion de §25), `npm run
 après correction (1280 px, tous les onglets des quatre rôles) : aucun contrôle sans nom, aucun libellé orphelin.
 Les boutons radio du triage signalés au premier passage sont les champs natifs masqués de Radix (faux positif).
 Lecteur d'écran réel (VoiceOver, TalkBack) non testé.
+
+## 27. Audit axe-core : contrastes, listes déroulantes et barres de progression — 8 décembre 2026
+
+**Méthode.** axe-core 4 (règles WCAG 2 A/AA et bonnes pratiques) injecté par Playwright dans le preview
+(API et PostgreSQL locaux) : 12 pages publiques en 390 px, puis chaque onglet des espaces patient, praticien,
+coach et administrateur en 1280 px. Script hors dépôt ; axe-core n'est pas ajouté aux dépendances.
+
+**Défauts relevés avant correction.**
+- *Critiques* : 15 onglets avec une liste déroulante sans nom (Radix `SelectTrigger`, rôle `combobox` : le texte
+  affiché ne le nomme pas) ; le champ d'adresse des deux inscriptions plaçait sur un `<div>` les attributs
+  `type="button"`, `aria-haspopup` et `aria-expanded` du déclencheur de Popover.
+- *Sérieux* : contraste insuffisant sur 44 écrans. En cause : le bleu principal (4,11:1 sous le texte blanc), le gris
+  secondaire sur fond gris clair (onglets, 4,34:1), le rouge des alertes et d'« Urgence 112 » (3,6 à 3,8:1), et
+  quelques nuances vertes et jaunes. S'y ajoutaient les barres de progression sans nom, que `ui/progress.tsx`
+  annonçait aussi « indéterminées », faute de transmettre `value` à Radix.
+
+**Correction.**
+- *Thème clair* (`index.css`), même teinte, luminosité réduite :
+  - `--primary` 39 → 34 % (5,2:1) ;
+  - `--muted-foreground` 46,9 → 43 % (5,0:1 sur `--muted`) ;
+  - `--destructive` et `--urgent` portés à `0 72,2 % 50,6 %` (4,8:1).
+- *Listes et barres* :
+  - 24 listes reliées à leur libellé (`id`/`htmlFor`) ou nommées par `aria-label` ;
+  - `Progress` transmet `value`, et ses 4 usages sont nommés.
+- *Champ d'adresse* : `PopoverAnchor` au lieu de `PopoverTrigger`. Il s'ouvre toujours au focus et au clic, et
+  cliquer dans le champ ne referme plus la liste.
+- *Ponctuel* :
+  - pastilles de statut (rendez-vous, chat, OTP) et chiffres verts et jaunes en nuance 700 ;
+  - heure des messages envoyés à 90 % d'opacité, initiales des conversations sur fond bleu plein ;
+  - jours du mois voisin sans demi-opacité (calendrier) ;
+  - description des notifications d'erreur à pleine opacité ;
+  - page 404 en français, aux couleurs du thème, dans un `<main>`.
+- Aucun changement de route, d'API ni de règle métier. L'application n'active pas de thème sombre.
+
+**Contrôles** (08/12/2026, Node 22).
+- `AccessibleNames.test.tsx` : +3 tests (listes nommées par balayage des sources, valeur de la barre de
+  progression, contrastes des jetons du thème clair). `AddressSearchInput.test.tsx` : +1 test (aucun attribut
+  de bouton sur le conteneur, ouverture au clic). Les 4 échouent sur le code antérieur.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 199 tests ok, `npm run lint` ok,
+  `npm run build` ok.
+- axe-core relancé après correction : 0 défaut critique et 0 défaut sérieux sur l'ensemble des écrans audités.
+- Captures en 390 px (accueil) et 1280 px (rendez-vous patient) : teintes conservées, aucun débordement.
+
+**Restent ouverts** (modérés, lot suivant) :
+- ordre des titres (23 écrans) et absence de `h1` (19) ;
+- points de repère (`main` unique, régions).
+- Le dégradé du bouton « Je suis patient » (accueil) n'est pas mesuré par axe ; non vérifié.

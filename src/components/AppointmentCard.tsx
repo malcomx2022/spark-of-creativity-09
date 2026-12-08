@@ -69,23 +69,23 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'confirmed':
-        return 'bg-green-500/10 text-green-600 border-green-500/20';
+        return 'bg-green-500/10 text-green-700 border-green-500/20';
       case 'pending_payment':
-        return 'bg-amber-500/10 text-amber-600 border-amber-500/20';
+        return 'bg-amber-500/10 text-amber-700 border-amber-500/20';
       case 'awaiting_practitioner':
-        return 'bg-orange-500/10 text-orange-500 border-orange-500/20';
+        return 'bg-orange-500/10 text-orange-700 border-orange-500/20';
       case 'pending':
-        return 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
+        return 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20';
       case 'in-progress':
-        return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
+        return 'bg-blue-500/10 text-blue-700 border-blue-500/20';
       case 'completed':
-        return 'bg-gray-500/10 text-gray-500 border-gray-500/20';
+        return 'bg-gray-500/10 text-gray-700 border-gray-500/20';
       case 'cancelled':
-        return 'bg-red-500/10 text-red-500 border-red-500/20';
+        return 'bg-red-500/10 text-red-700 border-red-500/20';
       case 'rejected':
-        return 'bg-red-500/10 text-red-500 border-red-500/20';
+        return 'bg-red-500/10 text-red-700 border-red-500/20';
       default:
-        return 'bg-gray-500/10 text-gray-500 border-gray-500/20';
+        return 'bg-gray-500/10 text-gray-700 border-gray-500/20';
     }
   };
 

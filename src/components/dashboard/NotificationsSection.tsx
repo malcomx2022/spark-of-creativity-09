@@ -368,7 +368,7 @@ export function NotificationsSection() {
             </CardTitle>
             <div className="flex flex-wrap items-center gap-2">
               <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as 'all' | 'unread' | 'read')}>
-                <SelectTrigger className="w-[140px]">
+                <SelectTrigger aria-label="Filtrer les notifications par statut" className="w-[140px]">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue />
                 </SelectTrigger>

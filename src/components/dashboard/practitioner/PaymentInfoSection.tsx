@@ -685,9 +685,9 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label>Méthode de reversement</Label>
+            <Label htmlFor="payout_method">Méthode de reversement</Label>
             <Select value={selectedMethod} onValueChange={(value) => setSelectedMethod(value as PaymentMethod)}>
-              <SelectTrigger>
+              <SelectTrigger id="payout_method">
                 <SelectValue placeholder="Sélectionnez une méthode" />
               </SelectTrigger>
               <SelectContent>

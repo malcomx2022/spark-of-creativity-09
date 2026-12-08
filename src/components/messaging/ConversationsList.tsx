@@ -165,7 +165,7 @@ export function ConversationsList({
                 >
                   <div className="flex items-start gap-3 w-full">
                     <Avatar className="h-12 w-12 flex-shrink-0">
-                      <AvatarFallback className="bg-primary/10 text-primary">
+                      <AvatarFallback className="bg-primary text-primary-foreground">
                         {getInitials(otherUserName)}
                       </AvatarFallback>
                     </Avatar>

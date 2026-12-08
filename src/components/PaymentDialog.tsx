@@ -1449,7 +1449,7 @@ export function PaymentDialog({
 
                 {useSavedMethod && (
                   <Select value={selectedSavedMethod} onValueChange={setSelectedSavedMethod}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Méthode de paiement enregistrée">
                       <SelectValue placeholder="Sélectionnez une méthode" />
                     </SelectTrigger>
                     <SelectContent>

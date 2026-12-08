@@ -204,7 +204,7 @@ export function PractitionerMessagesSection() {
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'all' | 'unread')}>
-              <SelectTrigger className="w-36">
+              <SelectTrigger aria-label="Filtrer les conversations" className="w-36">
                 <SelectValue placeholder="Filtrer" />
               </SelectTrigger>
               <SelectContent>
