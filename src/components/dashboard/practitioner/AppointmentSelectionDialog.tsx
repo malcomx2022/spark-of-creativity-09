@@ -9,6 +9,7 @@ import { fr } from 'date-fns/locale';
 import { Calendar, AlertCircle } from 'lucide-react';
 import { usePractitionerAppointments } from '@/hooks/useAppointments';
 import { useConsultationReportByAppointment } from '@/hooks/useConsultationReports';
+import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
 
 interface AppointmentSelectionDialogProps {
   open: boolean;
@@ -16,6 +17,48 @@ interface AppointmentSelectionDialogProps {
   practitionerId: string;
   onSelectAppointment: (appointmentId: string, patientName: string, appointmentDate: string) => void;
 }
+
+// Rendez-vous sélectionnable, défini hors du dialogue : recréé à chaque rendu, il perdait le focus clavier.
+const AppointmentItem = ({
+  appointment,
+  onSelectAppointment,
+}: {
+  appointment: Appointment;
+  onSelectAppointment: AppointmentSelectionDialogProps['onSelectAppointment'];
+}) => {
+  const { data: existingReport } = useConsultationReportByAppointment(appointment.id);
+  const hasReport = !!existingReport;
+
+  return (
+    <div
+      {...pressableProps(
+        () => onSelectAppointment(appointment.id, appointment.patientName, appointment.date),
+        { disabled: hasReport },
+      )}
+      className={`border rounded-lg p-4 ${PRESSABLE_FOCUS} ${
+        hasReport ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-primary'
+      }`}
+    >
+      <div className="flex items-start justify-between">
+        <div className="flex-1">
+          <p className="font-medium">{appointment.patientName}</p>
+          <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+            <Calendar className="h-3 w-3" />
+            {format(new Date(appointment.date), 'dd MMMM yyyy', { locale: fr })} à {appointment.time}
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">{appointment.reason}</p>
+        </div>
+        {hasReport ? (
+          <Badge variant="outline" className="border-green-500 text-green-700">
+            Rapport créé
+          </Badge>
+        ) : (
+          <Badge variant="outline">Sans rapport</Badge>
+        )}
+      </div>
+    </div>
+  );
+};
 
 export const AppointmentSelectionDialog = ({
   open,
@@ -29,43 +72,6 @@ export const AppointmentSelectionDialog = ({
   const completedAppointments = (appointmentsResult?.data || []).filter(
     apt => apt.status === 'completed'
   );
-
-  // Composant pour chaque rendez-vous avec vérification de rapport existant
-  const AppointmentItem = ({ appointment }: { appointment: Appointment }) => {
-    const { data: existingReport } = useConsultationReportByAppointment(appointment.id);
-    const hasReport = !!existingReport;
-
-    return (
-      <div
-        className={`border rounded-lg p-4 ${
-          hasReport ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-primary'
-        }`}
-        onClick={() => {
-          if (!hasReport) {
-            onSelectAppointment(appointment.id, appointment.patientName, appointment.date);
-          }
-        }}
-      >
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <p className="font-medium">{appointment.patientName}</p>
-            <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-              <Calendar className="h-3 w-3" />
-              {format(new Date(appointment.date), 'dd MMMM yyyy', { locale: fr })} à {appointment.time}
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">{appointment.reason}</p>
-          </div>
-          {hasReport ? (
-            <Badge variant="outline" className="border-green-500 text-green-700">
-              Rapport créé
-            </Badge>
-          ) : (
-            <Badge variant="outline">Sans rapport</Badge>
-          )}
-        </div>
-      </div>
-    );
-  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -92,7 +98,7 @@ export const AppointmentSelectionDialog = ({
         ) : (
           <div className="space-y-3">
             {completedAppointments.map((appointment) => (
-              <AppointmentItem key={appointment.id} appointment={appointment} />
+              <AppointmentItem key={appointment.id} appointment={appointment} onSelectAppointment={onSelectAppointment} />
             ))}
           </div>
         )}

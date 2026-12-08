@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { PatientDetailsDialog } from './PatientDetailsDialog';
 import { PractitionerDetailsDialog } from './PractitionerDetailsDialog';
+import { PRESSABLE_FOCUS } from '@/lib/pressable';
 
 /** Lignes de GET /admin/users/patients et /admin/users/practitioners. */
 interface AdminPatientRow {
@@ -196,7 +197,10 @@ export function UsersManagementSection() {
                           onClick={() => setSelectedPatientId(profile.id)}
                         >
                           <TableCell className="font-medium">
-                            {profile.full_name || 'N/A'}
+                            {/* Le clic remonte à la ligne : ce bouton la rend utilisable au clavier (§36). */}
+                            <button type="button" className={`text-left hover:underline rounded-sm ${PRESSABLE_FOCUS}`}>
+                              {profile.full_name || 'N/A'}
+                            </button>
                           </TableCell>
                           <TableCell>{profile.phone || 'N/A'}</TableCell>
                           <TableCell>
@@ -279,7 +283,11 @@ export function UsersManagementSection() {
                           className="cursor-pointer hover:bg-muted/50"
                           onClick={() => setSelectedPractitionerId(practitioner.id)}
                         >
-                          <TableCell className="font-medium">{practitioner.name}</TableCell>
+                          <TableCell className="font-medium">
+                            <button type="button" className={`text-left hover:underline rounded-sm ${PRESSABLE_FOCUS}`}>
+                              {practitioner.name}
+                            </button>
+                          </TableCell>
                           <TableCell>{practitioner.specialty}</TableCell>
                           <TableCell>{practitioner.phone || 'N/A'}</TableCell>
                           <TableCell>

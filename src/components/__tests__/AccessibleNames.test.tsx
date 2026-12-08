@@ -54,7 +54,10 @@ it('chaque bouton réduit à une icône porte un nom accessible (aria-label ou t
           .replace(/<[A-Z]\w*[^>]*?\/>/g, '')
           .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
           .replace(/<\/?>/g, '')
-          .replace(/\s/g, '');
+          .replace(/\s/g, '')
+          // §36 : une icône conditionnelle (`{copié ? <Check /> : <Copy />}`) n'est pas un texte.
+          .replace(/`[^`]*`/g, "''")
+          .replace(/\{[^{}]*(\?\(?\)?:\(?\)?|&&\(?\)?)\}/g, '');
         if (!text) offenders.push(`src/${file}:${line}`);
       }
     }
