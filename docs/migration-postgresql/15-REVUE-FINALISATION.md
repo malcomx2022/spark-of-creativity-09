@@ -2138,3 +2138,44 @@ mémorisée tant que la fenêtre est ouverte, et oubliée à sa fermeture. Ne ch
     des données de plus de 5 minutes. Il est couvert par le test unitaire.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 296 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
+## 47. Profil du praticien : saisie conservée, « Annuler » effectif, données rechargées — 8 décembre 2026
+
+**Constat.** Suite de la revue des formulaires remplis depuis le serveur (§46). Les formulaires du patient
+(profil, adresse, contact d'urgence) sont déjà protégés : remplissage unique, ou fenêtre montée sur une copie figée.
+Dans l'onglet profil du praticien, `ProfessionalProfileSection`, `LocationSection` et `DocumentsSection` partagent la
+requête `["practitioner", …]`.
+- *Saisie effacée.* `ProfessionalProfileSection` (bio, diplômes, langues, communes, n° d'ordre) et `LocationSection`
+  réécrivaient leur formulaire à chaque nouvel objet praticien. Un dépôt de document KYC ou de photo pendant l'édition
+  invalide cette requête ; les données changées effaçaient la saisie non sauvegardée, et un « Sauvegarder »
+  renvoyait ensuite les anciennes valeurs.
+- *« Annuler » sans effet* (profil professionnel). L'édition se fermait, mais le texte abandonné restait affiché, puis
+  était envoyé au prochain « Modifier » suivi de « Sauvegarder ».
+- *Affichage périmé après l'enregistrement.* Ni le profil ni la localisation ne rechargeaient la requête du praticien.
+  Le taux de complétion restait ancien ; à la première configuration, la carte affichait encore « non configurée »
+  après le message « Localisation mise à jour ».
+
+**Correction.**
+- Hors édition, le formulaire suit les données enregistrées. Pendant l'édition, un rechargement ne remplace pas la
+  saisie, et « Annuler » rétablit les valeurs enregistrées.
+- Après un enregistrement réussi, la requête du praticien est rechargée avant la sortie du mode édition.
+- Ne changent pas : les appels `PATCH /practitioners/me` et leur contenu, les contrôles de saisie et le blocage de
+  l'édition après validation KYC.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/PractitionerProfileForms.test.tsx` (nouveau), 4 tests :
+  - profil : un rechargement avec des données changées pendant l'édition conserve la saisie ;
+  - profil : « Annuler » rétablit la bio enregistrée ;
+  - profil et localisation : l'enregistrement recharge `["practitioner", user_id]`.
+  - Sur le code antérieur, les 4 tests échouent.
+- Preview Chromium à 1280 px, compte praticien de recette, API et PostgreSQL 16 locaux. Le compte a été passé
+  temporairement en KYC `pending` (l'édition est bloquée une fois le dossier validé), puis remis en `approved` ; sa bio
+  est restée vide.
+  - Scénario : bio saisie, `updated_at` du praticien modifié en base (effet d'un dépôt de document), « Actualiser ».
+  - Avant : saisie effacée. Après : saisie conservée, et « Annuler » revient à la bio enregistrée.
+  - Avec des données inchangées, le rechargement n'effaçait rien même avant la correction : TanStack Query renvoie
+    alors le même objet. Seul un changement réel des données, comme un dépôt de document, déclenchait le défaut.
+  - La localisation n'a pas été modifiée dans le navigateur (recherche d'adresse et GPS externes) ; son
+    enregistrement est couvert par le test unitaire.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 303 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.

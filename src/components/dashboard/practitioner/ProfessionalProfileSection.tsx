@@ -20,6 +20,16 @@ import { AvatarUpload } from "@/components/dashboard/AvatarUpload";
 
 const BIO_MAX_LENGTH = 500;
 
+const professionalForm = (data: PractitionerProfile) => ({
+  bio: data.bio || "",
+  diplomas: data.diplomas?.join(", ") || "",
+  languages: data.languages?.join(", ") || "",
+  years_experience: data.years_experience || 0,
+  intervention_radius: data.intervention_radius || 10,
+  communes_served: data.communes_served?.join(", ") || "",
+  license_number: data.license_number || "",
+});
+
 interface ProfessionalProfileSectionProps {
   practitionerId: string;
   practitionerData: PractitionerProfile;
@@ -49,19 +59,11 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
     license_number: "",
   });
 
+  // Hors édition, le formulaire suit les données enregistrées. Pendant l'édition, un rechargement (dépôt d'un
+  // document ou d'une photo sur le même onglet) ne remplace pas la saisie ; « Annuler » la rétablit (document 15 §47).
   useEffect(() => {
-    if (practitionerData) {
-      setFormData({
-        bio: practitionerData.bio || "",
-        diplomas: practitionerData.diplomas?.join(", ") || "",
-        languages: practitionerData.languages?.join(", ") || "",
-        years_experience: practitionerData.years_experience || 0,
-        intervention_radius: practitionerData.intervention_radius || 10,
-        communes_served: practitionerData.communes_served?.join(", ") || "",
-        license_number: practitionerData.license_number || "",
-      });
-    }
-  }, [practitionerData]);
+    if (practitionerData && !isEditing) setFormData(professionalForm(practitionerData));
+  }, [practitionerData, isEditing]);
 
   useEffect(() => {
     setDocumentState({
@@ -159,6 +161,8 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
         communesServed: formData.communes_served.split(",").map((c) => c.trim()).filter(Boolean),
         licenseNumber: formData.license_number || null,
       });
+      // Données affichées (complétion, autres sections) rechargées avant de quitter l'édition.
+      await queryClient.invalidateQueries({ queryKey: ["practitioner", practitionerData.user_id] });
       toast({
         title: "Profil mis à jour",
         description: "Vos informations professionnelles ont été sauvegardées.",
