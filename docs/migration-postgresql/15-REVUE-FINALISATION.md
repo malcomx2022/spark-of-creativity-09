@@ -1275,3 +1275,23 @@ le code antérieur. Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm tes
 ok, `npm run build` ok. Chromium après correction : aucun élément imbriqué sur les trois écrans de connexion,
 un seul « Créer une séance de groupe », aucun défilement horizontal sur les onglets signalés (notifications
 patient, revenus et notifications coach, Finance, API, Audit, Webhooks, Recherches).
+
+## 25. Inscription praticien : libellés et phrase d'acceptation — 8 décembre 2026
+
+**Défauts reproduits** (Chromium 390 px, preview). Inscription praticien : les libellés « Sexe », « Profession »
+et « Adresse complète » ne nommaient pas leur champ (listes Radix et champ d'adresse sans `id`) : clic sur le
+libellé sans effet, champ annoncé sans nom. Même défaut pour « Sexe » à l'inscription patient, dont la
+validation cherchait `#gender` pour y placer le focus. Phrase « J'accepte la Charte… et les CGU » (et son
+équivalent patient) découpée en blocs centrés : la règle mobile `button { min-height: 44px }` s'appliquait
+aux liens de la phrase.
+
+**Correction.** `id` et `aria-invalid` sur les listes Sexe, Profession et Spécialité sportive ; `id="address"`
+sur `AddressSearchInput` (le praticien garde la sélection obligatoire d'une adresse géolocalisée). Liens de la
+phrase en `inline min-h-0 text-left` (liens en ligne : exception WCAG 2.5.8). Aucune règle de validation ni
+d'API modifiée.
+
+**Contrôles** (08/12/2026, Node 22). `pages/__tests__/SignupLabels.test.tsx` : 2 tests, en échec sur le code
+antérieur. Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 189 tests ok, `npm run lint` ok,
+`npm run build` ok. Chromium 390 px : aucun libellé orphelin sur les deux inscriptions ; listes et adresse
+nommées (« Sexe * », « Profession * », « Adresse complète * ») ; phrase d'acceptation alignée à gauche
+(91 px praticien, 68 px patient) ; le lien de la Charte ouvre son dialogue sans cocher la case.
