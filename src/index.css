@@ -210,6 +210,18 @@ All colors MUST be HSL.
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
+/*
+ * Document 15 §38 : l'en-tête et le bandeau PWA sont fixes. Le défilement provoqué par la tabulation,
+ * une ancre ou `scrollIntoView` réserve leur hauteur, mesurée par `useElementHeightVar` : l'élément
+ * focalisé n'est plus caché dessous (WCAG 2.4.11). Valeur de repli : hauteur de l'en-tête à 1280 px.
+ */
+html {
+  scroll-padding-top: calc(var(--app-header-height, 4.5rem) + 0.5rem);
+  scroll-padding-bottom: calc(var(--pwa-banner-height, 0px) + 0.5rem);
+}
+/* Cible du lien d'évitement : focalisée par script, sans contour autour de toute la page. */
+main[tabindex="-1"]:focus { outline: none; }
+
 .app-header {
   padding-top: env(safe-area-inset-top, 0px);
   padding-left: env(safe-area-inset-left, 0px);
