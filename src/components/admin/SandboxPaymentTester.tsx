@@ -157,8 +157,9 @@ export function SandboxPaymentTester() {
           </div>
 
           <div className="space-y-2">
-            <Label>Ou entrez un ID de paiement</Label>
+            <Label htmlFor="sandbox-payment-id">Ou entrez un ID de paiement</Label>
             <Input
+              id="sandbox-payment-id"
               placeholder="ID du paiement"
               value={paymentId}
               onChange={(e) => setPaymentId(e.target.value)}
@@ -166,9 +167,9 @@ export function SandboxPaymentTester() {
           </div>
 
           <div className="space-y-2">
-            <Label>Action à simuler</Label>
+            <Label htmlFor="sandbox-action">Action à simuler</Label>
             <Select value={action} onValueChange={(v) => setAction(v as 'approve' | 'decline' | 'cancel')}>
-              <SelectTrigger>
+              <SelectTrigger id="sandbox-action">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

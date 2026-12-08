@@ -59,7 +59,7 @@ export function WebhookConfig() {
               <div className="flex-1 bg-muted p-3 rounded-md font-mono text-sm break-all">
                 {webhookUrl}
               </div>
-              <Button
+              <Button aria-label="Copier l'URL du webhook"
                 variant="outline"
                 size="icon"
                 onClick={copyToClipboard}

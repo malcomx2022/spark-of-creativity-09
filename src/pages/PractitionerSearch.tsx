@@ -331,8 +331,10 @@ export default function PractitionerSearch() {
               <CardContent className="p-6 space-y-4">
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="md:col-span-2 flex items-center gap-2">
-                    <Search className="h-4 w-4 text-muted-foreground" />
-                    <Input 
+                    <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      type="search"
+                      aria-label="Rechercher un praticien par nom, spécialité ou zone"
                       placeholder="Rechercher par nom, spécialité ou zone..." 
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}

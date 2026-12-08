@@ -249,9 +249,9 @@ export function RefundsSection() {
                               />
                             </div>
                             <div className="space-y-2">
-                              <label className="text-sm font-medium">Canal</label>
+                              <label htmlFor="refund-channel" className="text-sm font-medium">Canal</label>
                               <Select value={channel} onValueChange={(v) => setChannel(v as RefundChannel)}>
-                                <SelectTrigger>
+                                <SelectTrigger id="refund-channel">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

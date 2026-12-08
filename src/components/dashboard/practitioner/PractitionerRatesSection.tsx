@@ -128,14 +128,14 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button
+                  <Button aria-label="Modifier le tarif"
                     variant="outline"
                     size="sm"
                     onClick={() => handleEdit(rate)}
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>
-                  <Button
+                  <Button aria-label="Supprimer le tarif"
                     variant="outline"
                     size="sm"
                     onClick={() => handleDelete(rate.id)}

@@ -464,7 +464,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
                 </p>
               </div>
             </div>
-            <Switch checked={isOnline} onCheckedChange={handleToggleOnline} />
+            <Switch checked={isOnline} onCheckedChange={handleToggleOnline} aria-label="Recevoir des demandes (en ligne)" />
           </div>
         </CardContent>
       </Card>
@@ -529,7 +529,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
-                          <Button
+                          <Button aria-label="Supprimer ce créneau"
                             variant="ghost"
                             size="sm"
                             className="h-6 w-6 p-0 hover:bg-destructive/10 hover:text-destructive"
@@ -655,7 +655,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
                             <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{exception.reason}</p>
                           )}
                         </div>
-                        <Button
+                        <Button aria-label="Supprimer cette exception"
                           variant="ghost"
                           size="sm"
                           className="hover:bg-destructive/10 hover:text-destructive"

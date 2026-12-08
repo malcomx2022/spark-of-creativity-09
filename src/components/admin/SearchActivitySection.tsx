@@ -226,7 +226,7 @@ export default function SearchActivitySection() {
           {/* Filtres */}
           <div className="flex flex-wrap gap-3 mb-4 p-4 bg-muted/50 rounded-lg">
             <Select value={dateRange} onValueChange={(v) => { setDateRange(v); setPage(1); }}>
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger aria-label="Filtrer par période" className="w-[150px]">
                 <SelectValue placeholder="Période" />
               </SelectTrigger>
               <SelectContent>
@@ -238,7 +238,7 @@ export default function SearchActivitySection() {
             </Select>
 
             <Select value={filterActionType} onValueChange={(v) => { setFilterActionType(v); setPage(1); }}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Filtrer par type d'action" className="w-[180px]">
                 <SelectValue placeholder="Type d'action" />
               </SelectTrigger>
               <SelectContent>
@@ -250,7 +250,7 @@ export default function SearchActivitySection() {
             </Select>
 
             <Select value={filterUserType} onValueChange={(v) => { setFilterUserType(v); setPage(1); }}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Filtrer par type d'utilisateur" className="w-[180px]">
                 <SelectValue placeholder="Type d'utilisateur" />
               </SelectTrigger>
               <SelectContent>
@@ -261,6 +261,7 @@ export default function SearchActivitySection() {
             </Select>
 
             <Input
+              aria-label="Rechercher par session"
               placeholder="Rechercher par session..."
               value={searchSession}
               onChange={(e) => { setSearchSession(e.target.value); setPage(1); }}
@@ -268,6 +269,7 @@ export default function SearchActivitySection() {
             />
 
             <Input
+              aria-label="Rechercher praticien"
               placeholder="Rechercher praticien..."
               value={searchPractitioner}
               onChange={(e) => { setSearchPractitioner(e.target.value); setPage(1); }}

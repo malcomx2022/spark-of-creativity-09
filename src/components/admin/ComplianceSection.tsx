@@ -226,7 +226,7 @@ export function ComplianceSection() {
                   <div className="flex items-center gap-2">
                     <Filter className="h-4 w-4 text-muted-foreground" />
                     <Select value={consentTypeFilter} onValueChange={(v) => { setConsentTypeFilter(v); setConsentsPage(1); }}>
-                      <SelectTrigger className="w-[150px]">
+                      <SelectTrigger aria-label="Filtrer les consentements par type" className="w-[150px]">
                         <SelectValue placeholder="Type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -237,7 +237,7 @@ export function ComplianceSection() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button variant="outline" size="icon" onClick={() => refetchConsents()}>
+                  <Button aria-label="Actualiser" variant="outline" size="icon" onClick={() => refetchConsents()}>
                     <RefreshCw className="h-4 w-4" />
                   </Button>
                   <Button onClick={() => setShowCreateConsentDialog(true)}>
@@ -355,7 +355,7 @@ export function ComplianceSection() {
                   </CardTitle>
                   <CardDescription>Paramètres globaux de l'application</CardDescription>
                 </div>
-                <Button variant="outline" size="icon" onClick={() => refetchConfig()}>
+                <Button aria-label="Actualiser" variant="outline" size="icon" onClick={() => refetchConfig()}>
                   <RefreshCw className="h-4 w-4" />
                 </Button>
               </div>
@@ -452,7 +452,7 @@ export function ComplianceSection() {
                   setNewConsentForm({ ...newConsentForm, consent_type: value as ConsentType })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="consent-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

@@ -183,7 +183,7 @@ export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, isCoach
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <Button
+            <Button aria-label="Copier le lieu"
               variant="ghost"
               size="icon"
               className="h-5 w-5 flex-shrink-0"

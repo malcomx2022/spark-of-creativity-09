@@ -131,7 +131,7 @@ export function PatientCareNotesSection() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">SOAP</Badge>
-                  <Button variant="ghost" size="icon">
+                  <Button aria-label="Voir la note de soin" variant="ghost" size="icon">
                     <Eye className="h-4 w-4" />
                   </Button>
                 </div>

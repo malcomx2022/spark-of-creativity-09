@@ -1313,3 +1313,30 @@ antérieur. Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 189 t
 `npm run build` ok. Chromium 390 px : aucun libellé orphelin sur les deux inscriptions ; listes et adresse
 nommées (« Sexe * », « Profession * », « Adresse complète * ») ; phrase d'acceptation alignée à gauche
 (91 px praticien, 68 px patient) ; le lien de la Charte ouvre son dialogue sans cocher la case.
+
+## 26. Formulaires et boutons : noms accessibles et action en double — 8 décembre 2026
+
+**Défaut.** Audit Chromium (preview + API et PostgreSQL locaux) des pages publiques et de chaque onglet
+des espaces patient, praticien, coach et administrateur : contrôles sans nom pour un lecteur d'écran.
+- Une soixantaine de boutons réduits à une icône (copier, actualiser, supprimer, modifier, pagination,
+  pièce jointe, envoi de message, itinéraire…) et la croix des notifications (`ui/toast.tsx`).
+- Champs de recherche sans libellé (recherche de praticien, comptes rendus, messages, avis, utilisateurs,
+  audit, recherches) et zone de saisie du chat.
+- Interrupteurs « En ligne » (disponibilités) et canaux de notification sans libellé associé ; listes
+  « Sexe » (profil), filtres d'administration, champs de dates (Audit, Webhooks) et formulaires admin
+  (bac à sable, reversements, remboursements, support, conformité) dont le libellé visible ne pointait pas
+  sur le contrôle.
+- `ConfirmEmail` : le lien « Connectez-vous ici » doublait le bouton « Retour à la connexion », et la règle
+  mobile des 44 px l'étirait.
+
+**Correction.** `aria-label` sur les boutons-icônes, champs de recherche, filtres sans libellé visible et
+dates ; `id`/`htmlFor` lorsque le libellé existe déjà ; icône de recherche `aria-hidden` ; lien en double
+retiré. Aucun changement de route, de règle métier, d'API ni de mise en page.
+
+**Contrôles** (08/12/2026, Node 22). `components/__tests__/AccessibleNames.test.tsx` : 3 tests (balayage des
+sources : tout bouton sans texte porte `aria-label` ou `title` ; croix de notification nommée ; une seule action
+vers la connexion sur `ConfirmEmail`), tous en échec sur le code antérieur. Front : `npx tsc --noEmit -p
+tsconfig.app.json` ok, `npm test` 195 tests ok (après fusion de §25), `npm run lint` ok, `npm run build` ok. Audit Chromium relancé
+après correction (1280 px, tous les onglets des quatre rôles) : aucun contrôle sans nom, aucun libellé orphelin.
+Les boutons radio du triage signalés au premier passage sont les champs natifs masqués de Radix (faux positif).
+Lecteur d'écran réel (VoiceOver, TalkBack) non testé.

@@ -335,7 +335,7 @@ export function SupportSection() {
                   <div className="flex items-center gap-2">
                     <Filter className="h-4 w-4 text-muted-foreground" />
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
-                      <SelectTrigger className="w-[130px]">
+                      <SelectTrigger aria-label="Filtrer les tickets par statut" className="w-[130px]">
                         <SelectValue placeholder="Statut" />
                       </SelectTrigger>
                       <SelectContent>
@@ -347,7 +347,7 @@ export function SupportSection() {
                       </SelectContent>
                     </Select>
                     <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                      <SelectTrigger className="w-[130px]">
+                      <SelectTrigger aria-label="Filtrer les tickets par priorité" className="w-[130px]">
                         <SelectValue placeholder="Priorité" />
                       </SelectTrigger>
                       <SelectContent>
@@ -359,7 +359,7 @@ export function SupportSection() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button variant="outline" size="icon" onClick={() => refetchTickets()}>
+                  <Button aria-label="Actualiser" variant="outline" size="icon" onClick={() => refetchTickets()}>
                     <RefreshCw className="h-4 w-4" />
                   </Button>
                 </div>
@@ -458,7 +458,7 @@ export function SupportSection() {
                                     value={newStatus || ticket.status}
                                     onValueChange={setNewStatus}
                                   >
-                                    <SelectTrigger>
+                                    <SelectTrigger id="status">
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -524,7 +524,7 @@ export function SupportSection() {
                   <CardDescription>Gérer les questions fréquentes</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="icon" onClick={() => refetchFaqs()}>
+                  <Button aria-label="Actualiser" variant="outline" size="icon" onClick={() => refetchFaqs()}>
                     <RefreshCw className="h-4 w-4" />
                   </Button>
                   <Button onClick={() => {
@@ -646,7 +646,7 @@ export function SupportSection() {
                   value={faqForm.category}
                   onValueChange={(v) => setFaqForm({ ...faqForm, category: v })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="faq-category">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -662,7 +662,7 @@ export function SupportSection() {
                   value={faqForm.target_audience}
                   onValueChange={(v) => setFaqForm({ ...faqForm, target_audience: v })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="faq-audience">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

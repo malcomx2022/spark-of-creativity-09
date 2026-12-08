@@ -148,7 +148,7 @@ export default function GPSTracking({ appointment }: GPSTrackingProps) {
             </Button>
           )}
           
-          <Button onClick={openNavigation} variant="outline">
+          <Button aria-label="Ouvrir l'itinéraire" onClick={openNavigation} variant="outline">
             <Navigation className="h-4 w-4" />
           </Button>
         </div>

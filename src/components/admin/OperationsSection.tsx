@@ -253,7 +253,7 @@ export function OperationsSection() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Select value={appointmentStatusFilter} onValueChange={setAppointmentStatusFilter}>
-                    <SelectTrigger className="w-[150px]">
+                    <SelectTrigger aria-label="Filtrer les consultations par statut" className="w-[150px]">
                       <SelectValue placeholder="Filtrer" />
                     </SelectTrigger>
                     <SelectContent>
@@ -264,7 +264,7 @@ export function OperationsSection() {
                       <SelectItem value="cancelled">Annulés</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="icon" onClick={() => refetchAppointments()}>
+                  <Button aria-label="Actualiser" variant="outline" size="icon" onClick={() => refetchAppointments()}>
                     <RefreshCw className="h-4 w-4" />
                   </Button>
                 </div>

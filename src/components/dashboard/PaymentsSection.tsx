@@ -501,7 +501,7 @@ export function PaymentsSection() {
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
-                        <Button
+                        <Button aria-label="Copier l'identifiant de transaction"
                           variant="ghost"
                           size="icon"
                           className="h-5 w-5"

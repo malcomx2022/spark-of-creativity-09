@@ -325,7 +325,7 @@ export function FinanceSection() {
                     setPaymentStatusFilter(value);
                     setPaymentsPage(1);
                   }}>
-                    <SelectTrigger className="w-[150px]">
+                    <SelectTrigger aria-label="Filtrer les paiements par statut" className="w-[150px]">
                       <Filter className="h-4 w-4 mr-2" />
                       <SelectValue placeholder="Filtrer" />
                     </SelectTrigger>
@@ -338,7 +338,7 @@ export function FinanceSection() {
                       <SelectItem value="refunded">Remboursés</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="icon" onClick={() => refetchPayments()}>
+                  <Button aria-label="Actualiser" variant="outline" size="icon" onClick={() => refetchPayments()}>
                     <RefreshCw className="h-4 w-4" />
                   </Button>
                   <Button variant="outline" size="sm" onClick={handleExportPayments}>

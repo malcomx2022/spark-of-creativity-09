@@ -267,6 +267,7 @@ export const ConsultationReportSection = ({ practitionerId }: ConsultationReport
           <div className="relative flex-1 max-w-xs">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
+              aria-label="Rechercher par patient, diagnostic"
               placeholder="Rechercher par patient, diagnostic..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -443,7 +444,7 @@ export const ConsultationReportSection = ({ practitionerId }: ConsultationReport
               Page {page + 1} sur {totalPages} ({totalCount} rapports au total)
             </p>
             <div className="flex gap-2">
-              <Button
+              <Button aria-label="Page précédente"
                 variant="outline"
                 size="sm"
                 onClick={() => setPage(p => Math.max(0, p - 1))}
@@ -451,7 +452,7 @@ export const ConsultationReportSection = ({ practitionerId }: ConsultationReport
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button
+              <Button aria-label="Page suivante"
                 variant="outline"
                 size="sm"
                 onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}

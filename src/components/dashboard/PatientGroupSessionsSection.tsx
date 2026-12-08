@@ -257,7 +257,7 @@ export function PatientGroupSessionsSection() {
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <Button
+            <Button aria-label="Copier le lieu"
               variant="ghost"
               size="icon"
               className="h-6 w-6 flex-shrink-0"
