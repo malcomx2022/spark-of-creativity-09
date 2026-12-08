@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { RouteTitle } from "@/components/RouteTitle";
 import { UserTypeProvider } from "@/contexts/UserTypeContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isolateSessionCache } from "@/lib/api/session-cache";
@@ -98,6 +99,7 @@ const App = () => (
           <Sonner />
           <PwaStatus />
           <BrowserRouter>
+            <RouteTitle />
             <Suspense fallback={<PageLoadingSkeleton />}>
               <Routes>
                 {/* Routes critiques (chargées immédiatement) */}

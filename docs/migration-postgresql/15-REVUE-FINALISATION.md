@@ -1465,3 +1465,34 @@ et de chaque onglet des quatre espaces.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 201 tests ok (208 après fusion du §28), `npm run lint` ok,
   `npm run build` ok, `npx playwright test --project chromium` ok. WebKit n'a pas été lancé localement ; il est
   couvert par la CI.
+
+## 31. Titre d'onglet propre à chaque page — 8 décembre 2026
+
+**Défaut.** Seules l'accueil et la page 404 fixaient leur titre (`<Helmet>`). Les 30 autres routes, dont les quatre
+espaces, gardaient le titre générique d'`index.html`, ou celui de la dernière page qui en avait fixé un. Conséquences
+(WCAG 2.4.2) :
+- les onglets ouverts et l'historique se ressemblaient tous ;
+- un lecteur d'écran n'annonçait pas de nouvelle page après une navigation.
+
+**Correction.**
+- `lib/page-titles.ts` : table unique chemin → libellé, suffixé « | DomiCares ».
+  - Les libellés reprennent le titre principal de chaque page.
+  - La barre finale est ignorée, et `/payment/callback/:paymentId` reçoit le titre du retour de paiement.
+- `components/RouteTitle.tsx`, monté une fois dans `BrowserRouter` (`App.tsx`), applique ce titre.
+  - L'accueil et la 404 gardent leur propre `<Helmet>`, plus profond et donc prioritaire.
+  - Les redirections (`/terms`, `/privacy`, `/dashboard`, anciennes adresses) prennent le titre de leur destination.
+- Aucune page ni route modifiée.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/RouteTitle.test.tsx` : 3 tests.
+  - Chaque `<Route path>` d'`App.tsx` a un titre, hors accueil, 404 et redirections : une route ajoutée sans titre
+    fait échouer le test.
+  - Normalisation des chemins.
+  - `document.title` est mis à jour.
+- Preview Chromium :
+  - accueil → « Services » → retour : le titre suit, et l'accueil retrouve le sien ;
+  - `/patient-login`, `/signup/practitioner`, `/search-coaches`, `/payment/callback/pay_1` : titres attendus ;
+  - adresse inconnue : « Page introuvable | DomiCares » ;
+  - `/dashboard/patient` sans session redirige vers `/login` : « Connexion par SMS | DomiCares ».
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 216 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
