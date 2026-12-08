@@ -76,7 +76,7 @@ it('nom d’un seul mot (LEARNER_NAME_REQUIRED) : prénom et nom demandés puis 
   fireEvent.click(await screen.findByRole('button', { name: /S’inscrire/ }));
   fireEvent.change(await screen.findByLabelText('Prénom'), { target: { value: 'Madonna' } });
   fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Ciccone' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirmer l’inscription' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmer l’inscription à Hygiène' }));
   await waitFor(() => expect(mocks.post).toHaveBeenLastCalledWith('/academy/enrollments', { courseId: 'c2', firstName: 'Madonna', lastName: 'Ciccone' }));
   expect(mocks.toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
 });

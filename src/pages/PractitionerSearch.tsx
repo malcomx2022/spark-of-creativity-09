@@ -468,7 +468,7 @@ export default function PractitionerSearch() {
                        <div className="flex items-center justify-between flex-wrap gap-2">
                         {/* Bouton Contacter via messagerie - après avoir pris RDV */}
                         {isAuthenticated ? (
-                          <Button 
+                          <Button aria-label={`Contacter via messagerie ${practitioner.name}`} 
                             variant="outline"
                             onClick={() => {
                               handleClickContact(practitioner);
@@ -482,7 +482,7 @@ export default function PractitionerSearch() {
                             Contacter via messagerie
                           </Button>
                         ) : (
-                          <Button 
+                          <Button aria-label={`Connectez-vous pour contacter ${practitioner.name}`} 
                             variant="outline" 
                             onClick={() => navigate('/patient-login?redirect=/search-practitioners')}
                           >
@@ -490,7 +490,7 @@ export default function PractitionerSearch() {
                             Connectez-vous pour contacter
                           </Button>
                         )}
-                        <Button 
+                        <Button aria-label={`Demander un rendez-vous à ${practitioner.name}`} 
                           variant="outline" 
                           onClick={() => handleClickAppointment(practitioner)}
                         >

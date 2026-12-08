@@ -394,7 +394,7 @@ export function ComplianceSection() {
                               </p>
                             )}
                           </div>
-                          <Button
+                          <Button aria-label={`Modifier ${config.key}`}
                             size="sm"
                             variant="outline"
                             onClick={() => openEditConfig(config)}
