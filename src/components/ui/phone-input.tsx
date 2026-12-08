@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { normalizePhoneNumber, isValidPhoneNumber } from "@/lib/phone-utils";
+import { normalizePhoneNumber, isValidPhoneNumber, localDigitsFromInput } from "@/lib/phone-utils";
 
 interface PhoneInputProps extends Omit<React.ComponentProps<"input">, "type" | "value" | "onChange"> {
   value: string;
@@ -39,13 +39,8 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       : value.replace(/^\+?/, '');
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      // Remove all non-digit characters and spaces
-      let inputValue = e.target.value.replace(/[^\d]/g, '');
-      
-      // Limit to local number length
-      if (inputValue.length > maxLength) {
-        inputValue = inputValue.slice(0, maxLength);
-      }
+      // Chiffres locaux : un numéro international collé ou rempli automatiquement perd son indicatif.
+      const inputValue = localDigitsFromInput(e.target.value, countryCode, maxLength);
 
       // Always return the full number with country code
       const fullNumber = inputValue ? `${countryCode}${inputValue}` : '';

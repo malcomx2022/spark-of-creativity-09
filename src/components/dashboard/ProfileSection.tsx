@@ -235,7 +235,7 @@ export function ProfileSection() {
               <div>
                 <Label htmlFor="full_name">Nom complet</Label>
                 <Input
-                  id="full_name"
+                  id="full_name" autoComplete="name"
                   value={formData.full_name}
                   onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                   placeholder="Votre nom complet"
@@ -244,7 +244,7 @@ export function ProfileSection() {
               <div>
                 <Label htmlFor="phone">Téléphone</Label>
                 <Input
-                  id="phone"
+                  id="phone" autoComplete="tel"
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}

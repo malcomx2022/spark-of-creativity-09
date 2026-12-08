@@ -1517,7 +1517,7 @@ export function PaymentDialog({
                 <div className="space-y-2">
                   <Label htmlFor="phone">Numéro de téléphone *</Label>
                   <PhoneInput
-                    id="phone"
+                    id="phone" autoComplete="tel"
                     value={phoneNumber}
                     onChange={(value) => setPhoneNumber(value)}
                     countryCode="+229"

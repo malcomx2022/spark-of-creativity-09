@@ -94,7 +94,7 @@ export default function ForgotPassword() {
                 <div>
                   <Label htmlFor="email">Email</Label>
                   <Input
-                    id="email"
+                    id="email" autoComplete="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}

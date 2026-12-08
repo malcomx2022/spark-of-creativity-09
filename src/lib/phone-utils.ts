@@ -106,3 +106,18 @@ export function isValidPhoneNumber(
 
   return true;
 }
+
+/**
+ * Document 15 §33 : chiffres locaux d'une saisie de `PhoneInput`. Un collage ou un remplissage automatique
+ * fournit souvent le numéro international (« +229 01 97 00 00 00 », « 00229… ») : l'indicatif était gardé
+ * comme partie du numéro puis tronqué (« 2290197000 »). L'indicatif est retiré s'il est explicite (+ ou 00),
+ * ou si le numéro dépasse la longueur locale maximale et commence par l'indicatif.
+ */
+export function localDigitsFromInput(raw: string, countryCode: string, maxLocalLength: number): string {
+  const trimmed = raw.trim();
+  let digits = trimmed.replace(/\D/g, '');
+  const code = countryCode.replace(/\D/g, '');
+  if (trimmed.startsWith('00') && digits.startsWith(`00${code}`)) digits = digits.slice(2 + code.length);
+  else if ((trimmed.startsWith('+') || digits.length > maxLocalLength) && digits.startsWith(code)) digits = digits.slice(code.length);
+  return digits.slice(0, maxLocalLength);
+}

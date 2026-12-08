@@ -143,6 +143,7 @@ export default function VerifyOTP() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="flex justify-center">
                   <InputOTP
+                    aria-label="Code de vérification"
                     maxLength={6}
                     value={otp}
                     onChange={(value) => setOtp(value)}
