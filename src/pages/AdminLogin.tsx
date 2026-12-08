@@ -91,7 +91,7 @@ export default function AdminLogin() {
                 <div className="space-y-2">
                   <Label htmlFor="email">Email administrateur *</Label>
                   <Input
-                    id="email"
+                    id="email" autoComplete="username"
                     type="email"
                     placeholder="admin@domicares.com"
                     value={formData.email}

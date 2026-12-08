@@ -141,7 +141,7 @@ export default function LoginWithOTP() {
                   <div className="space-y-2">
                     <Label htmlFor="phone">Numéro de téléphone</Label>
                     <PhoneInput
-                      id="phone"
+                      id="phone" autoComplete="tel"
                       value={phoneNumber}
                       onChange={handlePhoneChange}
                       countryCode="+229"

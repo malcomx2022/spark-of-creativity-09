@@ -1588,6 +1588,57 @@ jointe, adresse. Le message s'affichait sous le champ (`<p class="text-destructi
   `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé
   localement ; il est couvert par la CI.
 
+## 33. Finalité des champs (autocomplete) et numéros internationaux collés — 8 décembre 2026
+
+**Défaut.**
+- *Finalité des champs absente* (WCAG 1.3.5) sur les champs de données personnelles : seuls les mots de passe la
+  déclaraient. Champs concernés : nom, prénom, date de naissance, téléphone et email des inscriptions ; identifiant
+  des trois pages de connexion ; formulaire de contact ; profil ; téléphones de paiement.
+  - Le navigateur et les gestionnaires de mots de passe ne proposaient pas le remplissage automatique, ou le
+    proposaient au mauvais champ.
+  - Sur mobile, chaque inscription devait être tapée entièrement.
+- *Numéro international mal lu* par `PhoneInput` : un numéro collé ou rempli automatiquement
+  (« +229 01 97 00 00 00 ») gardait l'indicatif comme partie du numéro, puis était tronqué à « 2290197000 ».
+  Le numéro enregistré était faux. Le défaut existait déjà pour un simple collage.
+- Le code de `VerifyOTP` n'avait pas de nom accessible. Celui de `LoginWithOTP` en avait un.
+- L'aperçu d'une pièce jointe dans la messagerie portait l'alternative anglaise « Preview ».
+
+**Vérifié sans changement.** `input-otp` pose déjà `autocomplete="one-time-code"` : iOS et Android proposent le code
+reçu par SMS.
+
+**Correction.**
+- `autoComplete` sur 23 champs :
+  - `given-name`, `family-name`, `bday`, `tel` et `email` dans les inscriptions patient et praticien ;
+  - `username` pour l'identifiant des connexions patient, praticien et administration ;
+  - `email` sur « Mot de passe oublié » ;
+  - `tel` sur la connexion par SMS ;
+  - `name`, `email` et `tel` sur le formulaire de contact ;
+  - `name` et `tel` sur le profil ;
+  - `tel` sur les trois téléphones de paiement.
+  - Les contacts d'urgence et les comptes créés par un administrateur concernent un tiers : ils n'en reçoivent pas.
+  - L'adresse reste une recherche, sans remplissage automatique qui court-circuiterait les suggestions.
+- `lib/phone-utils.ts` : `localDigitsFromInput`, utilisé par `PhoneInput`, retire l'indicatif s'il est explicite
+  (`+229`, `00229`), ou si le numéro dépasse la longueur locale maximale et commence par l'indicatif.
+  - Une saisie chiffre par chiffre n'est pas touchée.
+  - Les numéros à 8 et 10 chiffres des paiements restent acceptés.
+  - Aucune logique de paiement ou de validation n'est modifiée.
+- `VerifyOTP` : `aria-label="Code de vérification"`. Messagerie : alternative « Aperçu : nom du fichier ».
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/Autocomplete.test.tsx` : 9 tests.
+  - Valeur `autoComplete` attendue pour chaque champ concerné, mots de passe compris.
+  - Nom accessible des champs de code.
+  - Six cas de numéros (+229, 00229, sans +, 8 chiffres, local, saisie partielle).
+  - Collage dans `PhoneInput`.
+  - Les tests qui touchent les sources et le composant échouent sur le code antérieur.
+- Preview Chromium à 390 px :
+  - attributs présents sur l'inscription patient et la connexion ;
+  - « +229 01 97 00 00 00 » collé dans le téléphone de l'inscription donne `0197000000`, contre `2290197000` avant.
+- Fusion de `main` (§32) : les lignes `id="…"` des inscriptions combinent `autoComplete` et `fieldErrorProps`.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 252 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Le remplissage automatique réel de Safari sur iPhone n'a pas été vérifié sur appareil.
+
 ## 34. Préférence « réduire les animations » — 8 décembre 2026
 
 **Défaut.** Seule la page 404 respectait le réglage système « réduire les animations » (`prefers-reduced-motion`).

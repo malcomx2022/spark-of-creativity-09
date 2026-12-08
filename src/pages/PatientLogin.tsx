@@ -159,7 +159,7 @@ export default function PatientLogin() {
                 <div className="space-y-2">
                   <Label htmlFor="email">Email *</Label>
                   <Input
-                    id="email"
+                    id="email" autoComplete="username"
                     type="email"
                     placeholder="votre@email.com"
                     value={formData.email}

@@ -454,7 +454,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="firstName">Prénom *</Label>
                       <Input
-                        id="firstName" {...fieldErrorProps('firstName', validationErrors.firstName)}
+                        id="firstName" autoComplete="given-name" {...fieldErrorProps('firstName', validationErrors.firstName)}
                         placeholder="Votre prénom"
                         value={formData.firstName}
                         onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
@@ -469,7 +469,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="lastName">Nom de famille *</Label>
                       <Input
-                        id="lastName" {...fieldErrorProps('lastName', validationErrors.lastName)}
+                        id="lastName" autoComplete="family-name" {...fieldErrorProps('lastName', validationErrors.lastName)}
                         placeholder="Votre nom"
                         value={formData.lastName}
                         onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
@@ -486,7 +486,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="dateOfBirth">Date de naissance *</Label>
                       <Input
-                        id="dateOfBirth" {...fieldErrorProps('dateOfBirth', validationErrors.dateOfBirth)}
+                        id="dateOfBirth" autoComplete="bday" {...fieldErrorProps('dateOfBirth', validationErrors.dateOfBirth)}
                         type="date"
                         value={formData.dateOfBirth}
                         onChange={(e) => setFormData(prev => ({ ...prev, dateOfBirth: e.target.value }))}
@@ -534,7 +534,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="phone">Téléphone *</Label>
                       <PhoneInput
-                        id="phone" {...fieldErrorProps('phone', validationErrors.phone)}
+                        id="phone" autoComplete="tel" {...fieldErrorProps('phone', validationErrors.phone)}
                         value={formData.phone}
                         onChange={(value) => setFormData(prev => ({ ...prev, phone: value }))}
                         countryCode="+229"
@@ -552,7 +552,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="email">Email *</Label>
                       <Input
-                        id="email" {...fieldErrorProps('email', validationErrors.email)}
+                        id="email" autoComplete="email" {...fieldErrorProps('email', validationErrors.email)}
                         type="email"
                         placeholder="votre@email.com"
                         value={formData.email}
