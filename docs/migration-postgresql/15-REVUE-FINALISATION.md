@@ -1212,3 +1212,18 @@ champs obligatoires prend la couleur du libellé, convention déjà majoritaire 
 25 astérisques rouges sont alignés : `AddressSearchInput`, `FileUploadInput`, `PractitionerSignup`,
 `NewAppointmentDialog`, `CompleteConsultationForm`, `admin/KYCQueue`. Front : `npm test` 175 tests,
 typecheck, lint et build ok ; rendu de `/signup/patient` vérifié par capture Chromium.
+
+**Même écran : champ « Adresse complète », 08/12.** Défauts reproduits dans Chromium (preview, API
+simulée) et par test : (1) au clic, la liste de suggestions s'ouvrait et prenait le focus, les caractères
+tapés étaient perdus (présent avant cette série, tous les écrans utilisant `AddressSearchInput`) ;
+(2) une adresse tapée sans choisir de suggestion n'était pas transmise au formulaire : inscription refusée
+(« au moins 10 caractères »), et impossible si la recherche d'adresse est indisponible ; (3) bordure
+d'erreur appliquée au conteneur, champ sans identifiant (libellé non relié, pas de défilement vers l'erreur).
+Correction : `onOpenAutoFocus` neutralisé (le focus reste dans le champ) ; props `id` (libellé relié,
+`aria-invalid`) et `allowFreeText` (adresse tapée transmise sans coordonnées), activée par l'inscription
+patient seulement : l'inscription praticien et les écrans qui exigent des coordonnées GPS sont inchangés.
+L'inscription patient passe l'erreur au composant. Tests : `AddressSearchInput.test.tsx` (saisie libre,
+focus conservé, `aria-invalid`, texte seul ignoré sans l'option). Chromium : adresse trop courte →
+bordure rouge, focus sur le champ ; adresse libre → `POST /auth/register` avec
+`pendingOnboarding.address = { label: "Domicile", address: "Cotonou carré 1027 Djidjè" }`.
+Front : `npm test` 177 tests, typecheck, lint et build ok.

@@ -509,16 +509,15 @@ export default function PatientSignup() {
                   </div>
 
                   <AddressSearchInput
+                    id="address"
                     label="Adresse complète"
                     value={formData.address}
                     onChange={(location) => setFormData(prev => ({ ...prev, address: location.address }))}
-                    placeholder="Rechercher votre adresse au Bénin..."
+                    placeholder="Rechercher ou saisir votre adresse (quartier, carré, ville)"
                     required
-                    className={validationErrors.address ? "border-destructive" : ""}
+                    allowFreeText
+                    error={validationErrors.address}
                   />
-                  {validationErrors.address && (
-                    <p className="text-sm text-destructive">{validationErrors.address}</p>
-                  )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
