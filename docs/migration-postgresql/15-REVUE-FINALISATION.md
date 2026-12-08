@@ -1587,3 +1587,37 @@ jointe, adresse. Le message s'affichait sous le champ (`<p class="text-destructi
 - Front, après fusion de `main` (#171) : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 243 tests ok,
   `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé
   localement ; il est couvert par la CI.
+
+## 34. Préférence « réduire les animations » — 8 décembre 2026
+
+**Défaut.** Seule la page 404 respectait le réglage système « réduire les animations » (`prefers-reduced-motion`).
+Partout ailleurs, les animations continuaient :
+- l'image de l'accueil flottait en boucle sans fin (`animate-float`, 6 s) ; un mouvement automatique de plus de 5 s
+  doit pouvoir être arrêté (WCAG 2.2.2) ;
+- les rebonds et pulsations (« En train d'écrire », nouvelles notifications, attente d'inscription), les entrées et
+  sorties de fenêtres et les transitions ;
+- les 8 défilements programmés (`scrollIntoView({ behavior: 'smooth' })` vers le premier champ en erreur des
+  inscriptions, et le fil de messagerie), qui ignorent le réglage CSS. Les personnes sensibles au mouvement
+  (troubles vestibulaires) n'avaient aucun moyen de les éviter.
+
+**Correction.**
+- `index.css` : sous `prefers-reduced-motion: reduce`, animations et transitions deviennent instantanées (0,01 ms,
+  une seule itération) et le défilement CSS n'est plus fluide.
+  - Les indicateurs de chargement (`animate-spin`) continuent de tourner : ils signalent une opération en cours.
+  - La durée quasi nulle, plutôt que `none`, garde les événements de fin d'animation dont dépendent les fenêtres Radix.
+- `lib/motion.ts` : `scrollBehavior()` renvoie `auto` si les animations sont réduites, sinon `smooth`. Il est utilisé
+  par les 8 défilements programmés.
+- Sans le réglage, aucun changement visuel.
+
+**Contrôles** (08/12/2026, Node 22).
+- `lib/motion.test.ts` : 4 tests.
+  - Comportement de défilement selon le réglage, et en l'absence de `matchMedia`.
+  - Balayage des sources : aucun `behavior: 'smooth'` en dur.
+  - Règle CSS, avec l'exception des indicateurs de chargement.
+  - Les deux tests sur les sources et la feuille de style échouent sur le code antérieur.
+- Preview Chromium, réglage émulé (`reducedMotion`) :
+  - avec `reduce` : image de l'accueil à une itération de 0,01 ms, indicateur de chargement en rotation continue,
+    menu Radix qui s'ouvre et se ferme par Échap ;
+  - avec `no-preference` : image flottante inchangée (6 s en boucle).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 247 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.

@@ -224,3 +224,26 @@ All colors MUST be HSL.
   padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
   padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
 }
+
+/*
+ * Document 15 §34 : préférence système « réduire les animations » (WCAG 2.2.2, 2.3.3).
+ * Les mouvements décoratifs (image flottante de l'accueil, rebonds, pulsations, entrées de fenêtres,
+ * transitions) deviennent instantanés. Les indicateurs de chargement continuent de tourner : ils
+ * signalent une opération en cours. Durée quasi nulle plutôt que `none` pour que les événements
+ * `animationend`/`transitionend` (fenêtres Radix) se produisent toujours.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
