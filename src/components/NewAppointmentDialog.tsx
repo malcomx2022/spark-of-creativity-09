@@ -1188,7 +1188,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium">
-                      Catégorie de praticien <span className="text-destructive">*</span>
+                      Catégorie de praticien *
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
@@ -1221,7 +1221,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
                     <FormLabel className="text-sm font-medium">
-                      Date souhaitée <span className="text-destructive">*</span>
+                      Date souhaitée *
                     </FormLabel>
                     <DatePopover
                       value={field.value}
@@ -1244,7 +1244,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium">
-                      Heure souhaitée <span className="text-destructive">*</span>
+                      Heure souhaitée *
                     </FormLabel>
                     {(isLoadingAvailability || isLoadingExceptions) && preselectedPractitioner ? (
                       <div className="flex items-center gap-2 p-3 border rounded-md bg-muted/30">
@@ -1315,7 +1315,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-sm font-medium">
-                    Motif de la consultation <span className="text-destructive">*</span>
+                    Motif de la consultation *
                   </FormLabel>
                   <FormControl>
                     <Textarea

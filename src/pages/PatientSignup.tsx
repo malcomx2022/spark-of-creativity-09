@@ -514,7 +514,6 @@ export default function PatientSignup() {
                     onChange={(location) => setFormData(prev => ({ ...prev, address: location.address }))}
                     placeholder="Rechercher votre adresse au Bénin..."
                     required
-                    requiredMarkClassName=""
                     className={validationErrors.address ? "border-destructive" : ""}
                   />
                   {validationErrors.address && (

@@ -30,8 +30,6 @@ interface AddressSearchInputProps {
   onChange: (location: LocationData) => void;
   placeholder?: string;
   required?: boolean;
-  /** Couleur de l'astérisque d'un champ obligatoire : rouge par défaut ; '' pour la couleur du libellé. */
-  requiredMarkClassName?: string;
   className?: string;
   error?: string;
 }
@@ -53,7 +51,6 @@ export function AddressSearchInput({
   onChange,
   placeholder = 'Rechercher une adresse au Bénin...',
   required = false,
-  requiredMarkClassName = 'text-destructive',
   className = '',
   error,
 }: AddressSearchInputProps) {
@@ -281,7 +278,7 @@ export function AddressSearchInput({
     <div className={className}>
       {label && (
         <Label className="mb-2 block">
-          {label} {required && <span className={requiredMarkClassName || undefined}>*</span>}
+          {label} {required && '*'}
         </Label>
       )}
       <Popover open={open} onOpenChange={setOpen}>

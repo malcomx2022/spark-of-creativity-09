@@ -1126,7 +1126,7 @@ export default function PractitionerSignup() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="profession" className="text-sm sm:text-base">
-                        Profession <span className="text-destructive">*</span>
+                        Profession *
                       </Label>
                       <Select 
                         value={formData.profession} 
@@ -1148,7 +1148,7 @@ export default function PractitionerSignup() {
 
                     <div className="space-y-2">
                       <Label htmlFor="specialty" className="text-sm sm:text-base">
-                        {isCoachSportif ? 'Spécialité sportive' : 'Spécialité'} <span className="text-destructive">*</span>
+                        {isCoachSportif ? 'Spécialité sportive' : 'Spécialité'} *
                       </Label>
                       {isCoachSportif ? (
                         <Select
@@ -1205,7 +1205,7 @@ export default function PractitionerSignup() {
 
                     <div className="space-y-2">
                       <Label htmlFor="experience" className="text-sm sm:text-base">
-                        Années d'expérience <span className="text-destructive">*</span>
+                        Années d'expérience *
                       </Label>
                       <Input
                         id="experience"
@@ -1247,7 +1247,7 @@ export default function PractitionerSignup() {
                     
                     <div className="space-y-2">
                       <Label className="text-sm sm:text-base">
-                        Types de séances proposées <span className="text-destructive">*</span>
+                        Types de séances proposées *
                       </Label>
                       <div className="flex flex-wrap gap-4">
                         {sessionTypes.map((type) => (
@@ -1276,7 +1276,7 @@ export default function PractitionerSignup() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="interventionZone" className="text-sm sm:text-base">
-                          Zone d'intervention <span className="text-destructive">*</span>
+                          Zone d'intervention *
                         </Label>
                         <Input
                           id="interventionZone"
@@ -1293,7 +1293,7 @@ export default function PractitionerSignup() {
 
                       <div className="space-y-2">
                         <Label htmlFor="interventionRadius" className="text-sm sm:text-base">
-                          Rayon d'intervention (km) <span className="text-destructive">*</span>
+                          Rayon d'intervention (km) *
                         </Label>
                         <Input
                           id="interventionRadius"
@@ -1328,7 +1328,7 @@ export default function PractitionerSignup() {
 
                     <div className="space-y-2">
                       <Label htmlFor="communesServed" className="text-sm sm:text-base">
-                        Communes desservies <span className="text-destructive">*</span>
+                        Communes desservies *
                       </Label>
                       <Textarea
                         id="communesServed"
@@ -1427,7 +1427,7 @@ export default function PractitionerSignup() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="password" className="text-sm sm:text-base">
-                        Mot de passe <span className="text-destructive">*</span>
+                        Mot de passe *
                       </Label>
                       <Input
                         id="password"
@@ -1445,7 +1445,7 @@ export default function PractitionerSignup() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="confirmPassword" className="text-sm sm:text-base">
-                        Confirmer le mot de passe <span className="text-destructive">*</span>
+                        Confirmer le mot de passe *
                       </Label>
                       <Input
                         id="confirmPassword"
