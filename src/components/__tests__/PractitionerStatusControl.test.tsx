@@ -77,3 +77,62 @@ it('ne partage pas la position avant le départ ni pendant la consultation', () 
   renderControl('in_progress');
   expect(geolocation.watchPosition).not.toHaveBeenCalled();
 });
+
+it('accès refusé : le statut change, sans position, et le praticien voit comment l’autoriser', async () => {
+  geolocation.getCurrentPosition.mockImplementationOnce((_success: Success, error?: (e: GeolocationPositionError) => void) => error?.({ code: 1, message: 'denied' } as GeolocationPositionError));
+  renderControl('preparing');
+  await userEvent.setup().click(screen.getByRole('button', { name: /Je suis en route/ }));
+  await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith('/appointments/rdv-1/practitioner-status', { status: 'en_route' }));
+  expect(await screen.findByText(/accès à la localisation est refusé/)).toBeInTheDocument();
+  expect(screen.getByText(/Service de localisation/)).toBeInTheDocument();
+  // Une seule demande : un refus n'est pas suivi d'une mesure approximative.
+  expect(geolocation.getCurrentPosition).toHaveBeenCalledOnce();
+
+  // Après autorisation dans les réglages, « Réessayer » envoie la position tout de suite.
+  await userEvent.setup().click(screen.getByRole('button', { name: /Réessayer de partager/ }));
+  await waitFor(() => expect(mocks.patch).toHaveBeenLastCalledWith('/appointments/rdv-1/practitioner-status', { status: 'en_route', latitude: 6.36, longitude: 2.38 }));
+  await waitFor(() => expect(screen.queryByText(/accès à la localisation est refusé/)).toBeNull());
+});
+
+it('GPS lent au départ : position approximative récente, sans second envoi immédiat', async () => {
+  geolocation.getCurrentPosition.mockImplementationOnce((_success: Success, error?: (e: GeolocationPositionError) => void) => error?.({ code: 3, message: 'timeout' } as GeolocationPositionError));
+  geolocation.getCurrentPosition.mockImplementationOnce((success: Success, _error?: unknown, options?: PositionOptions) => {
+    expect(options).toMatchObject({ enableHighAccuracy: false, maximumAge: 60_000 });
+    success(position(6.35, 2.37));
+  });
+  renderControl('preparing');
+  await userEvent.setup().click(screen.getByRole('button', { name: /Je suis en route/ }));
+  await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith('/appointments/rdv-1/practitioner-status', { status: 'en_route', latitude: 6.35, longitude: 2.37 }));
+  await waitFor(() => expect(watchCallback).not.toBeNull());
+  await act(async () => { watchCallback?.(position(6.351, 2.371)); });
+  expect(mocks.patch).toHaveBeenCalledOnce();
+});
+
+it('à l’arrêt, relance la position à chaque intervalle et compte le trajet comme une activité', async () => {
+  vi.useFakeTimers();
+  localStorage.removeItem('domicares.last-activity');
+  renderControl('en_route');
+  await act(async () => { await vi.advanceTimersByTimeAsync(POSITION_UPDATE_INTERVAL_MS); });
+  expect(geolocation.getCurrentPosition).toHaveBeenCalledOnce();
+  expect(mocks.patch).toHaveBeenCalledWith('/appointments/rdv-1/practitioner-status', { status: 'en_route', latitude: 6.36, longitude: 2.38 });
+  expect(Number(localStorage.getItem('domicares.last-activity'))).toBeGreaterThan(0);
+});
+
+it('au retour sur la page, envoie la position sans attendre l’intervalle', async () => {
+  renderControl('en_route');
+  await act(async () => { watchCallback?.(position(6.30, 2.30)); });
+  expect(mocks.patch).toHaveBeenCalledOnce();
+  await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+  expect(mocks.patch).toHaveBeenCalledTimes(2);
+});
+
+it('garde l’écran allumé pendant le trajet seulement', async () => {
+  const release = vi.fn(async () => undefined);
+  const request = vi.fn(async () => ({ released: false, release }));
+  Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+  const view = renderControl('en_route');
+  await waitFor(() => expect(request).toHaveBeenCalledWith('screen'));
+  view.unmount();
+  await waitFor(() => expect(release).toHaveBeenCalled());
+  Reflect.deleteProperty(navigator, 'wakeLock');
+});

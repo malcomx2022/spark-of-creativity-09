@@ -313,14 +313,14 @@ export default function ReconciliationSection() {
                           <TableCell>{getStatusBadge(report.status)}</TableCell>
                           <TableCell>
                             <div className="flex gap-2">
-                              <Button
+                              <Button aria-label={`Voir le rapport du ${format(new Date(report.created_at), "dd/MM/yyyy HH:mm", { locale: fr })}`}
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setSelectedReport(report)}
                               >
                                 Voir
                               </Button>
-                              <Button aria-label="Exporter le rapport"
+                              <Button aria-label={`Exporter le rapport du ${format(new Date(report.created_at), "dd/MM/yyyy HH:mm", { locale: fr })}`}
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => exportReport(report)}

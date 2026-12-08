@@ -359,7 +359,7 @@ export function PayoutsManagementSection() {
                     <TableCell>{getStatusBadge(batch.status)}</TableCell>
                     <TableCell>
                       <div className="flex gap-2">
-                        <Button aria-label="Voir le détail du lot"
+                        <Button aria-label={`Voir le détail du lot du ${new Date(batch.created_at).toLocaleString('fr-FR')}`}
                           variant="ghost"
                           size="sm"
                           onClick={() => fetchBatchDetails(batch.id)}
@@ -367,7 +367,7 @@ export function PayoutsManagementSection() {
                           <Eye className="h-4 w-4" />
                         </Button>
                         {canProcess(batch.status) && (
-                          <Button
+                          <Button aria-label={`Exécuter le lot du ${new Date(batch.created_at).toLocaleString('fr-FR')}`}
                             variant="default"
                             size="sm"
                             onClick={() => {

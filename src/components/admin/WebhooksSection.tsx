@@ -391,6 +391,7 @@ export function WebhooksSection() {
                                 variant="ghost"
                                 onClick={() => setViewingWebhook(webhook)}
                                 title="Voir le payload"
+                                aria-label={`Voir le payload de l’événement ${webhook.event_id}`}
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
@@ -401,6 +402,7 @@ export function WebhooksSection() {
                                   onClick={() => retryWebhookMutation.mutate(webhook.id)}
                                   disabled={retryWebhookMutation.isPending}
                                   title="Réessayer"
+                                  aria-label={`Réessayer l’événement ${webhook.event_id}`}
                                 >
                                   <RotateCcw className="h-4 w-4" />
                                 </Button>

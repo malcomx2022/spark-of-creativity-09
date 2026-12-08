@@ -210,7 +210,7 @@ export function RefundsSection() {
                     <TableCell>
                       <Dialog>
                         <DialogTrigger asChild>
-                          <Button
+                          <Button aria-label={`Rembourser ${payment.patient_name || 'Patient inconnu'}, ${payment.amount.toLocaleString()} XOF`}
                             size="sm"
                             variant="outline"
                             onClick={() => {
@@ -346,7 +346,7 @@ export function RefundsSection() {
                             value={confirmRef[refund.id] ?? ''}
                             onChange={(e) => setConfirmRef((prev) => ({ ...prev, [refund.id]: e.target.value }))}
                           />
-                          <Button size="sm" variant="outline" onClick={() => confirmMutation.mutate(refund)} disabled={confirmMutation.isPending}>
+                          <Button aria-label={`Confirmer le remboursement du paiement ${refund.payment_id.substring(0, 8)}`} size="sm" variant="outline" onClick={() => confirmMutation.mutate(refund)} disabled={confirmMutation.isPending}>
                             <CheckCircle2 className="h-4 w-4 mr-1" />
                             Confirmer
                           </Button>

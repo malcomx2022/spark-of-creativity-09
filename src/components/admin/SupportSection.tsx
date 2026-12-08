@@ -417,7 +417,7 @@ export function SupportSection() {
                         <TableCell>
                           <Dialog>
                             <DialogTrigger asChild>
-                              <Button
+                              <Button aria-label={`Gérer le ticket « ${ticket.subject} »`}
                                 size="sm"
                                 variant="outline"
                                 onClick={() => {
@@ -570,6 +570,7 @@ export function SupportSection() {
                               variant="ghost"
                               onClick={() => updateFaqMutation.mutate({ id: faq.id, is_published: !faq.is_published })}
                               title={faq.is_published ? 'Dépublier' : 'Publier'}
+                              aria-label={`${faq.is_published ? 'Dépublier' : 'Publier'} la question « ${faq.question} »`}
                             >
                               {faq.is_published ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </Button>
@@ -578,6 +579,7 @@ export function SupportSection() {
                               variant="ghost"
                               onClick={() => openEditFaq(faq)}
                               title="Modifier"
+                              aria-label={`Modifier la question « ${faq.question} »`}
                             >
                               <Pencil className="h-4 w-4" />
                             </Button>
@@ -587,6 +589,7 @@ export function SupportSection() {
                               onClick={() => setFaqToDelete(faq)}
                               className="text-destructive hover:text-destructive"
                               title="Supprimer"
+                              aria-label={`Supprimer la question « ${faq.question} »`}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

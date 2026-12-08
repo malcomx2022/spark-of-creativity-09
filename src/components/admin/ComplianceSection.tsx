@@ -297,6 +297,7 @@ export function ComplianceSection() {
                               variant="ghost"
                               onClick={() => setViewingConsent(consent)}
                               title="Voir le contenu"
+                              aria-label={`Voir le contenu de la version ${consent.version}`}
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
@@ -305,6 +306,7 @@ export function ComplianceSection() {
                               variant="ghost"
                               onClick={() => setConsentToActivate(consent)}
                               title={consent.is_active ? 'Désactiver' : 'Activer'}
+                              aria-label={`${consent.is_active ? 'Désactiver' : 'Activer'} la version ${consent.version}`}
                               className={consent.is_active ? 'text-destructive hover:text-destructive' : 'text-green-600 hover:text-green-600'}
                             >
                               {consent.is_active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
@@ -392,7 +394,7 @@ export function ComplianceSection() {
                               </p>
                             )}
                           </div>
-                          <Button
+                          <Button aria-label={`Modifier ${config.key}`}
                             size="sm"
                             variant="outline"
                             onClick={() => openEditConfig(config)}

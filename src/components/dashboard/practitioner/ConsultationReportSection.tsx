@@ -410,7 +410,7 @@ export const ConsultationReportSection = ({ practitionerId }: ConsultationReport
                       <Badge variant="outline" className={severityConfig.bgColor}>
                         <span className={severityConfig.color}>{severityConfig.label}</span>
                       </Badge>
-                      <Button variant="ghost" size="icon" title="Voir les détails">
+                      <Button variant="ghost" size="icon" title="Voir les détails" aria-label={`Voir le rapport de ${patientName} du ${formatFullDate(report.consultation_date)}`}>
                         <Eye className="h-4 w-4" />
                       </Button>
                     </div>

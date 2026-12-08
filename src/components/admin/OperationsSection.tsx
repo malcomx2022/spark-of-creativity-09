@@ -514,7 +514,7 @@ export function OperationsSection() {
                             }}
                           >
                             <DialogTrigger asChild>
-                              <Button size="sm" variant="outline">
+                              <Button aria-label={`Gérer le litige de ${dispute.raised_by_profile?.full_name || 'Inconnu'}${dispute.appointment ? `, rendez-vous du ${dispute.appointment.date}` : ''}`} size="sm" variant="outline">
                                 Gérer
                               </Button>
                             </DialogTrigger>
@@ -568,7 +568,7 @@ export function OperationsSection() {
                                 <div>
                                   <Label>Changer le statut</Label>
                                   <div className="grid grid-cols-2 gap-2 mt-2">
-                                    <Button
+                                    <Button aria-label={`Prendre en charge le litige de ${dispute.raised_by_profile?.full_name || 'Inconnu'}${dispute.appointment ? `, rendez-vous du ${dispute.appointment.date}` : ''}`}
                                       variant={dispute.status === 'investigating' ? 'default' : 'outline'}
                                       size="sm"
                                       onClick={() => updateDisputeMutation.mutate({
@@ -579,7 +579,7 @@ export function OperationsSection() {
                                     >
                                       Prendre en charge
                                     </Button>
-                                    <Button
+                                    <Button aria-label={`Marquer résolu le litige de ${dispute.raised_by_profile?.full_name || 'Inconnu'}${dispute.appointment ? `, rendez-vous du ${dispute.appointment.date}` : ''}`}
                                       variant={dispute.status === 'resolved' ? 'default' : 'outline'}
                                       size="sm"
                                       onClick={() => updateDisputeMutation.mutate({
@@ -591,7 +591,7 @@ export function OperationsSection() {
                                     >
                                       Marquer résolu
                                     </Button>
-                                    <Button
+                                    <Button aria-label={`Rouvrir le litige de ${dispute.raised_by_profile?.full_name || 'Inconnu'}${dispute.appointment ? `, rendez-vous du ${dispute.appointment.date}` : ''}`}
                                       variant="outline"
                                       size="sm"
                                       onClick={() => updateDisputeMutation.mutate({
@@ -602,7 +602,7 @@ export function OperationsSection() {
                                     >
                                       Rouvrir
                                     </Button>
-                                    <Button
+                                    <Button aria-label={`Fermer le litige de ${dispute.raised_by_profile?.full_name || 'Inconnu'}${dispute.appointment ? `, rendez-vous du ${dispute.appointment.date}` : ''}`}
                                       variant="destructive"
                                       size="sm"
                                       onClick={() => updateDisputeMutation.mutate({

@@ -349,7 +349,7 @@ export function AdminManagement() {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
-                        <Button
+                        <Button aria-label={`Reset MDP de ${admin.full_name || 'Administrateur'}`}
                           variant="outline"
                           size="sm"
                           onClick={() => setAdminToResetPassword({
@@ -361,7 +361,7 @@ export function AdminManagement() {
                           <KeyRound className="h-4 w-4 mr-1" />
                           Reset MDP
                         </Button>
-                        <Button
+                        <Button aria-label={`Désactiver ${admin.full_name || 'Administrateur'}`}
                           variant="destructive"
                           size="sm"
                           onClick={() => setAdminToDisable({

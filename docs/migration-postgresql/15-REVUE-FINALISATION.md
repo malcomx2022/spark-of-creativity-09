@@ -1900,6 +1900,42 @@ comme auparavant lorsque plusieurs onglets expiraient.
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   Non vérifié : Safari iOS sur appareil (onglets suspendus en arrière-plan, minuteurs ralentis).
 
+## 40. Boutons d'icône des listes nommés d'après leur ligne — 8 décembre 2026
+
+**Constat.** Dans les listes, les boutons réduits à une icône portaient le même nom sur chaque ligne :
+« Supprimer le contact », « Modifier l'adresse », « Supprimer ce créneau », « Voir la note de soin », « Voir les
+détails »… Un lecteur d'écran qui liste les boutons ou parcourt la page au clavier annonce la même phrase sans dire
+de quel élément il s'agit (WCAG 2.4.6 et 2.4.9). Le risque est concret pour les suppressions : contact d'urgence,
+adresse, créneau, exception, tarif, notification, évaluation de triage, tentative OTP, question de FAQ.
+
+**Correction.** Pour 31 boutons de 18 écrans, le nom accessible (`aria-label`) commence par le libellé existant
+et précise l'élément visible sur la ligne. Exemples :
+- « Supprimer le contact Awa Mère » ; « Modifier l'adresse Maison » ;
+- « Supprimer le créneau du Lundi de 08:00 à 12:00 » ; « Supprimer l'exception du mardi 5 janvier 2027 » ;
+- « Voir la note de soin de <praticien> du <date> » ; « Voir le rapport de <patient> du <date> » ;
+- « Voir Pièce d'identité », « Télécharger Pièce d'identité », « Remplacer Pièce d'identité » ;
+- administration : version de consentement, lot de virements, rapport de rapprochement, recherche, question de FAQ,
+  événement webhook, paiement FedaPay, tentative OTP.
+
+Le `title` affiché au survol ne change pas. Les boutons à texte (« Approuver », « Payer maintenant ») restent
+inchangés : ils sont placés dans une carte ou une ligne titrée.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/AccessibleNames.test.tsx` : 1 test de plus.
+  - Analyse syntaxique (TypeScript) de tous les sources : dans un `.map`, un bouton ou lien sans texte ne peut pas
+    avoir un `aria-label` ou un `title` constant. Avec `asChild`, c'est le lien enfant qui est contrôlé.
+  - Sur le code antérieur, le test relève 28 boutons (dont 2 trouvés par la règle : copie de l'identifiant de
+    transaction, remplacement d'un document).
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux. Contacts, adresses, créneaux et exceptions ont été ajoutés
+  à la base de recette locale pour l'essai. Un nom distinct par ligne :
+  - patient : profil, 12 boutons sur 2 contacts et 2 adresses ; notifications, 4 boutons ;
+  - praticien : disponibilités, 5 boutons (créneaux, exceptions) ; documents, 4 boutons.
+  - Les rapports de consultation et les écrans d'administration n'avaient pas de données dans cette base : ils sont
+    couverts seulement par la règle statique et la vérification de types.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 269 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Aucun essai avec un vrai lecteur d'écran.
+
 ## 41. Contraste du texte blanc sur les fonds en dégradé — 8 décembre 2026
 
 **Constat.** Le §27 avait relevé `--primary` à 4,5:1, mais pas les fonds en dégradé qui portent du texte blanc. Mesure
@@ -1930,7 +1966,42 @@ activé dans l'application ; ses jetons ne changent pas.
   est un faux positif : le titre « à domicile » est lui-même dessiné avec le dégradé (`bg-clip-text`), sur fond blanc.
 - Captures à 390 et 1280 px du bloc « Prêt à commencer ? » et du bandeau des Services : rendu cohérent, texte lisible.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 269 tests ok, `npm run lint` ok, `npm run build` ok,
+
+## 42. Boutons à texte répétés dans les listes nommés d'après leur ligne — 8 décembre 2026
+
+**Constat.** Suite du §40, pour les boutons à texte. Dans les listes, un même libellé revenait à chaque ligne :
+« Voir », « Gérer », « Approuver », « Refuser », « Payer maintenant », « Annuler », « Reçu », « Demander un
+rendez-vous »… Un lecteur d'écran qui parcourt les boutons, ou une liste de commandes vocales, ne dit pas quel
+rendez-vous, quel praticien ou quel ticket est visé (WCAG 2.4.6 et 2.4.9). C'est risqué pour les actions qui engagent :
+payer, annuler, rembourser, approuver ou refuser un dossier KYC.
+
+**Correction.** 36 boutons ou liens de 17 écrans reçoivent un `aria-label` qui **commence par le texte visible**
+(WCAG 2.5.3, commande vocale) puis nomme l'élément. Exemples :
+- patient : « Payer maintenant le rendez-vous avec Docteur Gamma du 06/12/2026 », « Annuler le rendez-vous avec… »,
+  « Reçu du paiement du … », « Fermer le ticket « … » » ;
+- recherche : « Demander un rendez-vous à Docteur Gamma », « Connectez-vous pour contacter Docteur Gamma » ;
+- praticien : « S'inscrire à Hygiène », « Confirmer l'inscription à Hygiène », « Télécharger le rapport en PDF du … » ;
+- administration : KYC (« Approuver… », « Refuser… », « Historique de… »), litiges, remboursements, lots de
+  virements, rapprochement, tickets, numéros bloqués, administrateurs.
+
+Le texte affiché ne change pas. Le bouton « Voir » des documents praticien reçoit la même ligne que dans le §40 : les
+deux branches se fusionnent sans conflit.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/RepeatedActionNames.test.tsx` (nouveau), analyse syntaxique (TypeScript) de tous les sources.
+  - Dans un `.map`, un bouton ou lien à texte constant doit porter un `aria-label` calculé, et ce nom doit commencer
+    par le texte visible.
+  - Sur le code antérieur, la règle relève 36 boutons. Trois d'entre eux avaient échappé au premier recensement.
+- `AcademySection.test.tsx` : le bouton est cherché sous son nouveau nom, « Confirmer l'inscription à Hygiène ».
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux. Un nom distinct par ligne :
+  - patient, rendez-vous à payer : 16 boutons ;
+  - recherche de praticiens (visiteur) : 4 boutons ;
+  - administrateur : KYC, 2 boutons ; gestion des administrateurs, 2 boutons.
+  - Les paiements, tickets, litiges et remboursements n'avaient pas de données dans cette base : ils sont couverts
+    seulement par la règle statique et la vérification de types.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 273 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Aucun essai avec un vrai lecteur d'écran ni une commande vocale.
 
 ## 43. Finalité des champs de données personnelles (autocomplete) — 8 décembre 2026
 
@@ -1963,3 +2034,32 @@ jeton `autocomplete`. 23 champs ne le faisaient pas :
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 274 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   Le remplissage automatique de Safari iOS n'a pas été essayé sur appareil.
+
+## 44. File KYC : une seule fenêtre de décision par clic — 8 décembre 2026
+
+**Constat.** Dans la file KYC de l'administration (`KYCQueue`), les trois fenêtres de décision (« Approuver »,
+« Incomplet », « Refuser ») sont déclarées dans chaque ligne. Leur ouverture dépendait d'un état partagé
+(`approveDialogOpen`…). Un clic sur la décision d'un dossier ouvrait donc la fenêtre **de toutes les lignes** :
+- avec N dossiers en attente, N fenêtres modales identiques empilées, N voiles ;
+- N champs de commentaire avec le même `id` (`#approve-comment`…), donc des étiquettes ambiguës ;
+- N pièges de focus : un lecteur d'écran annonçait plusieurs boîtes de dialogue.
+
+Le dossier visé restait le bon (`selectedPractitioner`), mais l'écran ne correspondait pas à l'action.
+
+**Correction.** Dans le module propriétaire, chaque fenêtre ne s'ouvre que pour la ligne du dossier sélectionné
+(`open={approveDialogOpen && selectedPractitioner?.id === practitioner.id}`, de même pour « Incomplet » et
+« Refuser »). Ne changent pas : l'état, le contenu des fenêtres, l'appel `POST /admin/kyc/:id/decision` et le
+contrôle `expectedCurrentStatus`.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/KYCQueueDialogs.test.tsx` (nouveau), 4 tests, file de 3 dossiers et API simulée :
+  - « Approuver », « Incomplet » et « Refuser » sur le 2ᵉ dossier : une seule fenêtre, au nom de ce dossier, un seul
+    champ de commentaire ; Échap la ferme ;
+  - la validation du 3ᵉ dossier envoie une seule décision, pour ce dossier, avec `expectedCurrentStatus`.
+  - Sur le code antérieur, les 3 tests d'ouverture échouent.
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux. Deux praticiens ont été passés temporairement en
+  `pending` dans la base de recette locale, puis remis à leur état d'origine.
+  - Avant : « Approuver » ouvre 2 fenêtres, 2 voiles, 2 `#approve-comment`.
+  - Après : 1 fenêtre, 1 voile, 1 champ ; Échap ferme.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 280 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.

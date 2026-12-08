@@ -393,6 +393,7 @@ export default function SearchActivitySection() {
                             size="sm"
                             onClick={() => setViewingLog(log)}
                             title="Voir les détails"
+                            aria-label={`Voir les détails de la recherche du ${format(new Date(log.created_at), 'dd/MM/yy HH:mm', { locale: fr })}`}
                           >
                             <Info className="h-4 w-4" />
                           </Button>

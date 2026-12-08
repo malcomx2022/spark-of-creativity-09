@@ -381,7 +381,7 @@ export default function CoachSearch() {
                         <Badge variant="secondary">Non disponible</Badge>
                       )}
 
-                      <Button 
+                      <Button aria-label={`Demander un rendez-vous à ${coach.name}`} 
                         className="w-full" 
                         onClick={() => handleBookIndividual(coach)}
                         disabled={!coach.available}
