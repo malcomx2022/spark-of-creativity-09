@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import { ROUTES } from "@/lib/routes";
 import type { PatientGroupSession } from "@/hooks/usePatientGroupSessions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +26,7 @@ const SESSION_STATUS_LABELS: Record<string, string> = {
 };
 
 export function PatientGroupSessionsSection() {
+  const navigate = useNavigate();
   const { data: user } = useAuthUser();
   const [page, setPage] = useState(0);
   const { data: sessionsResult, isLoading, isFetching, refetch } = usePatientGroupSessions(user?.id, page, 20);
@@ -191,7 +194,7 @@ export function PatientGroupSessionsSection() {
           <p className="text-muted-foreground mb-4">
             Vous n'êtes inscrit à aucune séance de groupe pour le moment
           </p>
-          <Button onClick={() => window.location.href = '/search-coaches'}>
+          <Button onClick={() => navigate(ROUTES.SEARCH_COACHES)}>
             Découvrir les séances
           </Button>
         </CardContent>

@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/lib/routes';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +18,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
 export function ReviewsSection() {
+  const navigate = useNavigate();
   const { data: user } = useAuthUser();
   const { data: reviews = [], isLoading, isFetching, refetch } = usePatientReviews(user?.id);
 
@@ -306,7 +309,7 @@ export function ReviewsSection() {
                   <Button
                     variant="outline"
                     className="mt-4"
-                    onClick={() => window.location.href = '/patient-dashboard?tab=appointments'}
+                    onClick={() => navigate(`${ROUTES.DASHBOARD_PATIENT}?tab=appointments`)}
                   >
                     <Calendar className="h-4 w-4 mr-2" />
                     Voir mes rendez-vous
