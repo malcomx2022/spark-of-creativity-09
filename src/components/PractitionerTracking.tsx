@@ -1,3 +1,4 @@
+import { LoadingState } from '@/components/LoadingState';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
@@ -138,7 +139,7 @@ export function PractitionerTracking({ appointmentId, practitionerName, patientA
         {sharing && (
           <div className="space-y-2">
             {mapboxToken ? (
-              <Suspense fallback={<div className="flex h-[300px] items-center justify-center rounded-lg bg-muted"><Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Chargement de la carte" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la carte" visibleLabel={false} className="h-[300px] rounded-lg bg-muted" iconClassName="h-6 w-6 text-primary" />}>
                 <PractitionerTrackingMap mapboxToken={mapboxToken} latitude={location.lat} longitude={location.lng} practitionerName={practitionerName} statusLabel={TRACKING_LABELS[status]} />
               </Suspense>
             ) : (
