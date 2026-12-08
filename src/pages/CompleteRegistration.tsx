@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -188,7 +189,7 @@ export default function CompleteRegistration() {
                     <ArrowLeft className="w-4 h-4 mr-2" />
                     Retour à l'accueil
                   </Button>
-                  <Button onClick={() => navigate('/practitioner/signup')} className="flex-1">
+                  <Button onClick={() => navigate(ROUTES.SIGNUP_PRACTITIONER)} className="flex-1">
                     Nouvelle inscription
                   </Button>
                 </div>

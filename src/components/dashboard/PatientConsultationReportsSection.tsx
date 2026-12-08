@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/lib/routes';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,6 +10,7 @@ import { PatientConsultationReportsVirtualized } from './PatientConsultationRepo
 import { Skeleton } from '@/components/ui/skeleton';
 
 export function PatientConsultationReportsSection() {
+  const navigate = useNavigate();
   const { data: user } = useAuthUser();
   const [page, setPage] = useState(1);
   const pageSize = 10;
@@ -59,7 +62,7 @@ export function PatientConsultationReportsSection() {
           <p className="text-sm text-muted-foreground mb-4">
             Les rapports apparaîtront ici après vos consultations avec un praticien.
           </p>
-          <Button onClick={() => window.location.href = '/patient-dashboard?tab=appointments'}>
+          <Button onClick={() => navigate(`${ROUTES.DASHBOARD_PATIENT}?tab=appointments`)}>
             <Calendar className="h-4 w-4 mr-2" />
             Prendre un rendez-vous
           </Button>

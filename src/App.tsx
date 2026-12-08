@@ -48,6 +48,7 @@ const CompleteRegistration = lazy(() => import("./pages/CompleteRegistration"));
 // Lazy loading pour ProtectedRoute
 const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 const DashboardRedirect = lazy(() => import("./components/DashboardRedirect"));
+const LegacyRedirect = lazy(() => import("./components/LegacyRedirect"));
 
 // Skeleton de chargement optimisé
 function PageLoadingSkeleton() {
@@ -162,6 +163,10 @@ const App = () => (
                   </ProtectedRoute>
                 } />
                 
+                {/* Anciennes adresses (favoris, historique) : redirection au lieu d'une 404 */}
+                <Route path="/patient-dashboard" element={<LegacyRedirect to="/dashboard/patient" />} />
+                <Route path="/practitioner/signup" element={<LegacyRedirect to="/signup/practitioner" />} />
+
                 {/* Catch-all */}
                 <Route path="*" element={<NotFound />} />
               </Routes>

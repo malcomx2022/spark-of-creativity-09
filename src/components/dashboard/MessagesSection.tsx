@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/lib/routes';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { useConversations } from '@/hooks/useConversations';
@@ -16,6 +18,7 @@ import type { Conversation } from '@/hooks/useConversations';
 import { useConversationSelection } from '@/hooks/useConversationSelection';
 
 export function MessagesSection() {
+  const navigate = useNavigate();
   const { data: user } = useAuthUser();
   const {
     data,
@@ -243,7 +246,7 @@ export function MessagesSection() {
                 {allConversations.length === 0 && (
                   <Button
                     variant="outline"
-                    onClick={() => window.location.href = '/patient-dashboard?tab=appointments'}
+                    onClick={() => navigate(`${ROUTES.DASHBOARD_PATIENT}?tab=appointments`)}
                   >
                     <Calendar className="h-4 w-4 mr-2" />
                     Prendre un rendez-vous
