@@ -1,3 +1,4 @@
+import { LoadingState } from '@/components/LoadingState';
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import Header from '@/components/Header';
 // ✅ CORRECTION P3-4: Suppression des imports inutilisés (AppointmentCard, NewAppointmentDialog, GPSTracking)
@@ -859,10 +860,7 @@ export default function PatientDashboard() {
           {/* ✅ CORRECTION P3-5: Fallbacks Suspense plus informatifs */}
           <TabsContent value="appointments" className="space-y-6">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement des rendez-vous...</span>
-              </div>
+              <LoadingState label="Chargement des rendez-vous..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <AppointmentsTab onPaymentRequired={handlePaymentRequired} />
             </Suspense>
@@ -870,10 +868,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="group-sessions">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement des séances de groupe...</span>
-              </div>
+              <LoadingState label="Chargement des séances de groupe..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <PatientGroupSessionsSection />
             </Suspense>
@@ -881,10 +876,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="triage">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement du formulaire de triage...</span>
-              </div>
+              <LoadingState label="Chargement du formulaire de triage..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <TriageForm />
             </Suspense>
@@ -892,10 +884,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="reports">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement des rapports...</span>
-              </div>
+              <LoadingState label="Chargement des rapports..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <div className="space-y-8">
                 <PatientConsultationReportsSection />
@@ -908,10 +897,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="profile">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement du profil...</span>
-              </div>
+              <LoadingState label="Chargement du profil..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <ProfileSection />
             </Suspense>
@@ -919,10 +905,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="medical">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement du dossier médical...</span>
-              </div>
+              <LoadingState label="Chargement du dossier médical..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <MedicalSection />
             </Suspense>
@@ -930,10 +913,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="payments">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement des paiements...</span>
-              </div>
+              <LoadingState label="Chargement des paiements..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <PaymentsSection />
             </Suspense>
@@ -941,10 +921,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="notifications">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement des notifications...</span>
-              </div>
+              <LoadingState label="Chargement des notifications..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <NotificationsSection />
             </Suspense>
@@ -952,10 +929,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="messages">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement des messages...</span>
-              </div>
+              <LoadingState label="Chargement des messages..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <MessagesSection />
             </Suspense>
@@ -963,10 +937,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="reviews">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement des avis...</span>
-              </div>
+              <LoadingState label="Chargement des avis..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <ReviewsSection />
             </Suspense>
@@ -974,10 +945,7 @@ export default function PatientDashboard() {
 
           <TabsContent value="support">
             <Suspense fallback={
-              <div className="flex flex-col items-center justify-center py-12 gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Chargement du support...</span>
-              </div>
+              <LoadingState label="Chargement du support..." className="flex flex-col items-center justify-center py-12 gap-2" iconClassName="h-8 w-8 text-muted-foreground" />
             }>
               <SupportSection />
             </Suspense>

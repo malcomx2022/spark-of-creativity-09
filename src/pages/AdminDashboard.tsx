@@ -1,3 +1,4 @@
+import { LoadingState } from '@/components/LoadingState';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -240,7 +241,7 @@ export default function AdminDashboard() {
           {/* P2 #19: Wrapping lazy-loaded components with ErrorBoundary */}
           <TabsContent value="dashboard" className="space-y-4">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <UsersManagementSection />
               </Suspense>
             </ErrorBoundary>
@@ -249,7 +250,7 @@ export default function AdminDashboard() {
           {canManageAdmins && (
             <TabsContent value="admins">
               <ErrorBoundary>
-                <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+                <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                   <AdminManagement />
                 </Suspense>
               </ErrorBoundary>
@@ -258,7 +259,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="kyc">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <KYCQueue />
               </Suspense>
             </ErrorBoundary>
@@ -266,7 +267,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="operations">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <OperationsSection />
               </Suspense>
             </ErrorBoundary>
@@ -274,7 +275,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="finance">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <FinanceSection />
               </Suspense>
             </ErrorBoundary>
@@ -282,7 +283,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="support">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <SupportSection />
               </Suspense>
             </ErrorBoundary>
@@ -290,7 +291,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="otp">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <OTPManagementSection />
               </Suspense>
             </ErrorBoundary>
@@ -298,7 +299,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="api">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <ApiManagementSection />
               </Suspense>
             </ErrorBoundary>
@@ -306,7 +307,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="compliance">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <ComplianceSection />
               </Suspense>
             </ErrorBoundary>
@@ -314,7 +315,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="audit">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <AuditLogs />
               </Suspense>
             </ErrorBoundary>
@@ -322,7 +323,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="webhooks" className="space-y-4">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <WebhookConfig />
                 <SandboxPaymentTester />
                 <WebhooksSection />
@@ -332,7 +333,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="search-activity">
             <ErrorBoundary>
-              <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                 <SearchActivitySection />
               </Suspense>
             </ErrorBoundary>
@@ -341,7 +342,7 @@ export default function AdminDashboard() {
           {academyEnabled && (
             <TabsContent value="academy">
               <ErrorBoundary>
-                <Suspense fallback={<div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>}>
+                <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-8" iconClassName="h-6 w-6 text-current" />}>
                   <AcademyAdminSection />
                 </Suspense>
               </ErrorBoundary>

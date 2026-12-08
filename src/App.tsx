@@ -54,8 +54,10 @@ const LegacyRedirect = lazy(() => import("./components/LegacyRedirect"));
 // Skeleton de chargement optimisé
 function PageLoadingSkeleton() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="w-full max-w-md space-y-4 p-6">
+    // Document 15 §35 : le squelette seul ne disait rien aux lecteurs d'écran.
+    <div role="status" className="flex min-h-screen items-center justify-center bg-background">
+      <span className="sr-only">Chargement de la page…</span>
+      <div aria-hidden="true" className="w-full max-w-md space-y-4 p-6">
         <Skeleton className="h-8 w-1/2 mx-auto" />
         <Skeleton className="h-4 w-3/4 mx-auto" />
         <div className="space-y-3 mt-8">
