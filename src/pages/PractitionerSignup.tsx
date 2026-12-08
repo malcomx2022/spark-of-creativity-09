@@ -1,3 +1,4 @@
+import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -974,32 +975,30 @@ export default function PractitionerSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="firstName">Prénom *</Label>
                       <Input
-                        id="firstName"
+                        id="firstName" {...fieldErrorProps('firstName', fieldErrors.firstName)}
                         placeholder="Votre prénom"
                         value={formData.firstName}
                         onChange={(e) => handleInputChange('firstName', e.target.value)}
                         required
-                        aria-invalid={!!fieldErrors.firstName}
                         className={fieldErrors.firstName ? 'border-destructive focus-visible:ring-destructive' : ''}
                       />
                       {fieldErrors.firstName && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.firstName}</p>
+                        <p id={fieldErrorId('firstName')} className="text-xs text-destructive mt-1">{fieldErrors.firstName}</p>
                       )}
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="lastName">Nom de famille *</Label>
                       <Input
-                        id="lastName"
+                        id="lastName" {...fieldErrorProps('lastName', fieldErrors.lastName)}
                         placeholder="Votre nom"
                         value={formData.lastName}
                         onChange={(e) => handleInputChange('lastName', e.target.value)}
                         required
-                        aria-invalid={!!fieldErrors.lastName}
                         className={fieldErrors.lastName ? 'border-destructive focus-visible:ring-destructive' : ''}
                       />
                       {fieldErrors.lastName && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.lastName}</p>
+                        <p id={fieldErrorId('lastName')} className="text-xs text-destructive mt-1">{fieldErrors.lastName}</p>
                       )}
                     </div>
                   </div>
@@ -1008,23 +1007,22 @@ export default function PractitionerSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="dateOfBirth">Date de naissance *</Label>
                       <Input
-                        id="dateOfBirth"
+                        id="dateOfBirth" {...fieldErrorProps('dateOfBirth', fieldErrors.dateOfBirth)}
                         type="date"
                         value={formData.dateOfBirth}
                         onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
                         required
-                        aria-invalid={!!fieldErrors.dateOfBirth}
                         className={fieldErrors.dateOfBirth ? 'border-destructive focus-visible:ring-destructive' : ''}
                       />
                       {fieldErrors.dateOfBirth && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.dateOfBirth}</p>
+                        <p id={fieldErrorId('dateOfBirth')} className="text-xs text-destructive mt-1">{fieldErrors.dateOfBirth}</p>
                       )}
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="gender">Sexe *</Label>
                       <Select value={formData.gender} onValueChange={(value) => handleInputChange('gender', value)}>
-                        <SelectTrigger id="gender" aria-invalid={!!fieldErrors.gender} className={fieldErrors.gender ? 'border-destructive' : ''}>
+                        <SelectTrigger id="gender" {...fieldErrorProps('gender', fieldErrors.gender)} className={fieldErrors.gender ? 'border-destructive' : ''}>
                           <SelectValue placeholder="Sélectionnez" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1033,7 +1031,7 @@ export default function PractitionerSignup() {
                         </SelectContent>
                       </Select>
                       {fieldErrors.gender && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.gender}</p>
+                        <p id={fieldErrorId('gender')} className="text-xs text-destructive mt-1">{fieldErrors.gender}</p>
                       )}
                     </div>
                   </div>
@@ -1102,17 +1100,16 @@ export default function PractitionerSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="email">Email professionnel *</Label>
                       <Input
-                        id="email"
+                        id="email" {...fieldErrorProps('email', fieldErrors.email)}
                         type="email"
                         placeholder="votre@email.com"
                         value={formData.email}
                         onChange={(e) => handleInputChange('email', e.target.value)}
                         required
-                        aria-invalid={!!fieldErrors.email}
                         className={fieldErrors.email ? 'border-destructive focus-visible:ring-destructive' : ''}
                       />
                       {fieldErrors.email && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.email}</p>
+                        <p id={fieldErrorId('email')} className="text-xs text-destructive mt-1">{fieldErrors.email}</p>
                       )}
                     </div>
                   </div>
@@ -1134,7 +1131,7 @@ export default function PractitionerSignup() {
                         value={formData.profession} 
                         onValueChange={(value) => handleInputChange('profession', value)}
                       >
-                        <SelectTrigger id="profession" aria-invalid={!!fieldErrors.profession} className={`h-11 sm:h-12 ${fieldErrors.profession ? 'border-destructive' : ''}`}>
+                        <SelectTrigger id="profession" {...fieldErrorProps('profession', fieldErrors.profession)} className={`h-11 sm:h-12 ${fieldErrors.profession ? 'border-destructive' : ''}`}>
                           <SelectValue placeholder="Sélectionnez votre profession" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1144,7 +1141,7 @@ export default function PractitionerSignup() {
                         </SelectContent>
                       </Select>
                       {fieldErrors.profession && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.profession}</p>
+                        <p id={fieldErrorId('profession')} className="text-xs text-destructive mt-1">{fieldErrors.profession}</p>
                       )}
                     </div>
 
@@ -1157,7 +1154,7 @@ export default function PractitionerSignup() {
                           value={formData.specialty}
                           onValueChange={(value) => handleInputChange('specialty', value)}
                         >
-                          <SelectTrigger id="specialty" aria-invalid={!!fieldErrors.specialty} className={`h-11 sm:h-12 ${fieldErrors.specialty ? 'border-destructive' : ''}`}>
+                          <SelectTrigger id="specialty" {...fieldErrorProps('specialty', fieldErrors.specialty)} className={`h-11 sm:h-12 ${fieldErrors.specialty ? 'border-destructive' : ''}`}>
                             <SelectValue placeholder="Sélectionnez votre spécialité sportive" />
                           </SelectTrigger>
                           <SelectContent>
@@ -1175,7 +1172,7 @@ export default function PractitionerSignup() {
                         </Select>
                       ) : (
                         <Input
-                          id="specialty"
+                          id="specialty" {...fieldErrorProps('specialty', fieldErrors.specialty)}
                           placeholder="Ex: Cardiologie, Pédiatrie..."
                           value={formData.specialty}
                           onChange={(e) => handleInputChange('specialty', e.target.value)}
@@ -1184,7 +1181,7 @@ export default function PractitionerSignup() {
                         />
                       )}
                       {fieldErrors.specialty && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.specialty}</p>
+                        <p id={fieldErrorId('specialty')} className="text-xs text-destructive mt-1">{fieldErrors.specialty}</p>
                       )}
                     </div>
                   </div>
@@ -1210,7 +1207,7 @@ export default function PractitionerSignup() {
                         Années d'expérience *
                       </Label>
                       <Input
-                        id="experience"
+                        id="experience" {...fieldErrorProps('experience', fieldErrors.experience)}
                         type="number"
                         min="0"
                         max="70"
@@ -1221,7 +1218,7 @@ export default function PractitionerSignup() {
                         className={`h-11 sm:h-12 ${fieldErrors.experience ? 'border-destructive' : ''}`}
                       />
                       {fieldErrors.experience && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.experience}</p>
+                        <p id={fieldErrorId('experience')} className="text-xs text-destructive mt-1">{fieldErrors.experience}</p>
                       )}
                     </div>
                   </div>
@@ -1248,10 +1245,15 @@ export default function PractitionerSignup() {
                     <h3 className="font-semibold text-primary">Informations spécifiques Coach Sportif</h3>
                     
                     <div className="space-y-2">
-                      <Label className="text-sm sm:text-base">
+                      <Label id="sessionTypes-label" className="text-sm sm:text-base">
                         Types de séances proposées *
                       </Label>
-                      <div className="flex flex-wrap gap-4">
+                      <div
+                        role="group"
+                        aria-labelledby="sessionTypes-label"
+                        aria-describedby={fieldErrors.sessionTypes ? fieldErrorId('sessionTypes') : undefined}
+                        className="flex flex-wrap gap-4"
+                      >
                         {sessionTypes.map((type) => (
                           <div key={type} className="flex items-center space-x-2">
                             <Checkbox
@@ -1271,7 +1273,7 @@ export default function PractitionerSignup() {
                         ))}
                       </div>
                       {fieldErrors.sessionTypes && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.sessionTypes}</p>
+                        <p id={fieldErrorId('sessionTypes')} className="text-xs text-destructive mt-1">{fieldErrors.sessionTypes}</p>
                       )}
                     </div>
 
@@ -1281,7 +1283,7 @@ export default function PractitionerSignup() {
                           Zone d'intervention *
                         </Label>
                         <Input
-                          id="interventionZone"
+                          id="interventionZone" {...fieldErrorProps('interventionZone', fieldErrors.interventionZone)}
                           placeholder="Ex: Cotonou, Porto-Novo, Abomey-Calavi..."
                           value={formData.interventionZone}
                           onChange={(e) => handleInputChange('interventionZone', e.target.value)}
@@ -1289,7 +1291,7 @@ export default function PractitionerSignup() {
                           className={`h-11 sm:h-12 ${fieldErrors.interventionZone ? 'border-destructive' : ''}`}
                         />
                         {fieldErrors.interventionZone && (
-                          <p className="text-xs text-destructive mt-1">{fieldErrors.interventionZone}</p>
+                          <p id={fieldErrorId('interventionZone')} className="text-xs text-destructive mt-1">{fieldErrors.interventionZone}</p>
                         )}
                       </div>
 
@@ -1298,7 +1300,7 @@ export default function PractitionerSignup() {
                           Rayon d'intervention (km) *
                         </Label>
                         <Input
-                          id="interventionRadius"
+                          id="interventionRadius" {...fieldErrorProps('interventionRadius', fieldErrors.interventionRadius)}
                           type="number"
                           min="1"
                           max="100"
@@ -1309,7 +1311,7 @@ export default function PractitionerSignup() {
                           className={`h-11 sm:h-12 ${fieldErrors.interventionRadius ? 'border-destructive' : ''}`}
                         />
                         {fieldErrors.interventionRadius && (
-                          <p className="text-xs text-destructive mt-1">{fieldErrors.interventionRadius}</p>
+                          <p id={fieldErrorId('interventionRadius')} className="text-xs text-destructive mt-1">{fieldErrors.interventionRadius}</p>
                         )}
                       </div>
                     </div>
@@ -1333,7 +1335,7 @@ export default function PractitionerSignup() {
                         Communes desservies *
                       </Label>
                       <Textarea
-                        id="communesServed"
+                        id="communesServed" {...fieldErrorProps('communesServed', fieldErrors.communesServed)}
                         placeholder="Ex: Cotonou, Porto-Novo, Abomey-Calavi, Parakou, Bohicon, Natitingou, Ouidah, Lokossa..."
                         value={formData.communesServed}
                         onChange={(e) => handleInputChange('communesServed', e.target.value)}
@@ -1345,7 +1347,7 @@ export default function PractitionerSignup() {
                         Séparez les communes par des virgules
                       </p>
                       {fieldErrors.communesServed && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.communesServed}</p>
+                        <p id={fieldErrorId('communesServed')} className="text-xs text-destructive mt-1">{fieldErrors.communesServed}</p>
                       )}
                     </div>
                   </div>
@@ -1432,7 +1434,7 @@ export default function PractitionerSignup() {
                         Mot de passe *
                       </Label>
                       <PasswordInput
-                        id="password"
+                        id="password" {...fieldErrorProps('password', fieldErrors.password)}
                         autoComplete="new-password"
                         placeholder="Min. 8 caractères"
                         value={formData.password}
@@ -1441,7 +1443,7 @@ export default function PractitionerSignup() {
                         className={`h-11 sm:h-12 ${fieldErrors.password ? 'border-destructive' : ''}`}
                       />
                       {fieldErrors.password && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.password}</p>
+                        <p id={fieldErrorId('password')} className="text-xs text-destructive mt-1">{fieldErrors.password}</p>
                       )}
                     </div>
                     
@@ -1450,7 +1452,7 @@ export default function PractitionerSignup() {
                         Confirmer le mot de passe *
                       </Label>
                       <PasswordInput
-                        id="confirmPassword"
+                        id="confirmPassword" {...fieldErrorProps('confirmPassword', fieldErrors.confirmPassword)}
                         autoComplete="new-password"
                         placeholder="Répétez le mot de passe"
                         value={formData.confirmPassword}
@@ -1459,7 +1461,7 @@ export default function PractitionerSignup() {
                         className={`h-11 sm:h-12 ${fieldErrors.confirmPassword ? 'border-destructive' : ''}`}
                       />
                       {fieldErrors.confirmPassword && (
-                        <p className="text-xs text-destructive mt-1">{fieldErrors.confirmPassword}</p>
+                        <p id={fieldErrorId('confirmPassword')} className="text-xs text-destructive mt-1">{fieldErrors.confirmPassword}</p>
                       )}
                     </div>
                   </div>
@@ -1469,7 +1471,7 @@ export default function PractitionerSignup() {
                 <div className="space-y-2">
                   <div className="flex items-start space-x-2">
                     <Checkbox
-                      id="terms"
+                      id="terms" {...fieldErrorProps('terms', fieldErrors.acceptTerms)}
                       checked={formData.acceptTerms}
                       onCheckedChange={(checked) => handleInputChange('acceptTerms', checked as boolean)}
                       className={`mt-1 ${fieldErrors.acceptTerms ? 'border-destructive' : ''}`}
@@ -1502,7 +1504,7 @@ export default function PractitionerSignup() {
                     </Label>
                   </div>
                   {fieldErrors.acceptTerms && (
-                    <p className="text-xs text-destructive">{fieldErrors.acceptTerms}</p>
+                    <p id={fieldErrorId('terms')} className="text-xs text-destructive">{fieldErrors.acceptTerms}</p>
                   )}
                 </div>
 

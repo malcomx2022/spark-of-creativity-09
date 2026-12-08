@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Upload, X, FileText, Image, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 
 interface FileUploadInputProps {
   id: string;
@@ -118,6 +119,7 @@ export function FileUploadInput({
         <input
           ref={inputRef}
           id={id}
+          {...fieldErrorProps(id, error)}
           type="file"
           accept={accept}
           onChange={handleFileChange}
@@ -165,7 +167,7 @@ export function FileUploadInput({
       </div>
       
       {error && (
-        <p className="text-xs text-destructive">{error}</p>
+        <p id={fieldErrorId(id)} className="text-xs text-destructive">{error}</p>
       )}
       
       {helpText && !error && (
