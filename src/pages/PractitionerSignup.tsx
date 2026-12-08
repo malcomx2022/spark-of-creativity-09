@@ -1024,7 +1024,7 @@ export default function PractitionerSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="gender">Sexe *</Label>
                       <Select value={formData.gender} onValueChange={(value) => handleInputChange('gender', value)}>
-                        <SelectTrigger className={fieldErrors.gender ? 'border-destructive' : ''}>
+                        <SelectTrigger id="gender" aria-invalid={!!fieldErrors.gender} className={fieldErrors.gender ? 'border-destructive' : ''}>
                           <SelectValue placeholder="Sélectionnez" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1039,6 +1039,7 @@ export default function PractitionerSignup() {
                   </div>
 
                   <AddressSearchInput
+                    id="address"
                     label="Adresse complète"
                     value={formData.address}
                     onChange={(location) => {
@@ -1133,7 +1134,7 @@ export default function PractitionerSignup() {
                         value={formData.profession} 
                         onValueChange={(value) => handleInputChange('profession', value)}
                       >
-                        <SelectTrigger className={`h-11 sm:h-12 ${fieldErrors.profession ? 'border-destructive' : ''}`}>
+                        <SelectTrigger id="profession" aria-invalid={!!fieldErrors.profession} className={`h-11 sm:h-12 ${fieldErrors.profession ? 'border-destructive' : ''}`}>
                           <SelectValue placeholder="Sélectionnez votre profession" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1156,7 +1157,7 @@ export default function PractitionerSignup() {
                           value={formData.specialty}
                           onValueChange={(value) => handleInputChange('specialty', value)}
                         >
-                          <SelectTrigger className={`h-11 sm:h-12 ${fieldErrors.specialty ? 'border-destructive' : ''}`}>
+                          <SelectTrigger id="specialty" aria-invalid={!!fieldErrors.specialty} className={`h-11 sm:h-12 ${fieldErrors.specialty ? 'border-destructive' : ''}`}>
                             <SelectValue placeholder="Sélectionnez votre spécialité sportive" />
                           </SelectTrigger>
                           <SelectContent>
@@ -1473,6 +1474,8 @@ export default function PractitionerSignup() {
                       onCheckedChange={(checked) => handleInputChange('acceptTerms', checked as boolean)}
                       className={`mt-1 ${fieldErrors.acceptTerms ? 'border-destructive' : ''}`}
                     />
+                    {/* Liens dans la phrase : `min-h-0` annule la hauteur tactile de 44 px des boutons sur mobile
+                        (index.css), qui coupait la phrase en blocs centrés (exception WCAG 2.5.8 des liens en ligne). */}
                     <Label htmlFor="terms" className="text-sm sm:text-base font-normal leading-relaxed cursor-pointer">
                       J'accepte la{" "}
                       <button
@@ -1481,7 +1484,7 @@ export default function PractitionerSignup() {
                           e.preventDefault();
                           termsDialogs.openCharte();
                         }}
-                        className="text-primary hover:underline font-medium"
+                        className="inline min-h-0 text-left align-baseline text-primary hover:underline font-medium"
                       >
                         Charte d'engagement des praticiens DomiCares
                       </button>{" "}
@@ -1492,7 +1495,7 @@ export default function PractitionerSignup() {
                           e.preventDefault();
                           termsDialogs.openCGU();
                         }}
-                        className="text-primary hover:underline font-medium"
+                        className="inline min-h-0 text-left align-baseline text-primary hover:underline font-medium"
                       >
                         CGU
                       </button>

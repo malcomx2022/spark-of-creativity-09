@@ -503,7 +503,7 @@ export default function PatientSignup() {
                         onValueChange={(value) => setFormData(prev => ({ ...prev, gender: value }))}
                         required
                       >
-                        <SelectTrigger className={validationErrors.gender ? "border-destructive" : ""}>
+                        <SelectTrigger id="gender" aria-invalid={!!validationErrors.gender} className={validationErrors.gender ? "border-destructive" : ""}>
                           <SelectValue placeholder="Sélectionnez" />
                         </SelectTrigger>
                         <SelectContent>
@@ -691,6 +691,8 @@ export default function PatientSignup() {
                       onCheckedChange={(checked) => setFormData(prev => ({ ...prev, acceptTerms: checked as boolean }))}
                       className="mt-1"
                     />
+                    {/* Liens dans la phrase : `min-h-0` annule la hauteur tactile de 44 px des boutons sur mobile
+                        (index.css), qui coupait la phrase en blocs centrés (exception WCAG 2.5.8 des liens en ligne). */}
                     <Label htmlFor="terms" className="text-sm leading-relaxed">
                       J'accepte les{" "}
                       <button
@@ -699,7 +701,7 @@ export default function PatientSignup() {
                           e.preventDefault();
                           termsDialogs.openCGU();
                         }}
-                        className="text-primary hover:underline font-medium"
+                        className="inline min-h-0 text-left align-baseline text-primary hover:underline font-medium"
                       >
                         Conditions Générales d'Utilisation
                       </button>{" "}
@@ -710,7 +712,7 @@ export default function PatientSignup() {
                           e.preventDefault();
                           termsDialogs.openPrivacy();
                         }}
-                        className="text-primary hover:underline font-medium"
+                        className="inline min-h-0 text-left align-baseline text-primary hover:underline font-medium"
                       >
                         Politique de Confidentialité
                       </button>
