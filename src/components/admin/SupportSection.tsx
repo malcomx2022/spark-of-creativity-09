@@ -415,16 +415,23 @@ export function SupportSection() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Dialog>
+                          {/* Fenêtre propre au ticket choisi, fermée après une mise à jour réussie (document 15 §45). */}
+                          <Dialog
+                            open={selectedTicket?.id === ticket.id}
+                            onOpenChange={(open) => {
+                              if (open) {
+                                setSelectedTicket(ticket);
+                                setNewStatus(ticket.status);
+                                setTicketResponse(ticket.admin_response || '');
+                              } else if (!updateTicketMutation.isPending) {
+                                setSelectedTicket(null);
+                              }
+                            }}
+                          >
                             <DialogTrigger asChild>
                               <Button aria-label={`Gérer le ticket « ${ticket.subject} »`}
                                 size="sm"
                                 variant="outline"
-                                onClick={() => {
-                                  setSelectedTicket(ticket);
-                                  setNewStatus(ticket.status);
-                                  setTicketResponse(ticket.admin_response || '');
-                                }}
                               >
                                 Gérer
                               </Button>
