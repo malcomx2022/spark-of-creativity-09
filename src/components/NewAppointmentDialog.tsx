@@ -1058,8 +1058,8 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
                 <div className={cn("text-sm font-medium", quality?.color || "text-muted-foreground")}>
                   {quality?.message || 'Position obtenue'}
                   {isRefining && (
-                    <span className="ml-2 inline-flex items-center">
-                      <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                    <span role="status" className="ml-2 inline-flex items-center">
+                      <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin mr-1" />
                       Affinage en cours...
                     </span>
                   )}
@@ -1074,7 +1074,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
 
         {!preselectedPractitioner && locationMode === 'auto' && geoLoading && !position && (
           <Alert className="mb-4 bg-blue-50 border-blue-200">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
             <AlertDescription className="flex items-center justify-between">
               <span>📍 Localisation en cours... Veuillez autoriser l'accès à votre position GPS.</span>
             </AlertDescription>
@@ -1247,8 +1247,8 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
                       Heure souhaitée *
                     </FormLabel>
                     {(isLoadingAvailability || isLoadingExceptions) && preselectedPractitioner ? (
-                      <div className="flex items-center gap-2 p-3 border rounded-md bg-muted/30">
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                      <div role="status" className="flex items-center gap-2 p-3 border rounded-md bg-muted/30">
+                        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                         <span className="text-sm text-muted-foreground">Chargement des disponibilités...</span>
                       </div>
                     ) : (

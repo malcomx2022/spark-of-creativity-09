@@ -292,8 +292,9 @@ export default function SearchActivitySection() {
 
           {/* Table */}
           {isLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <div role="status" className="flex items-center justify-center py-8">
+              <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-muted-foreground" />
+              <span className="sr-only">Chargement de l’activité de recherche…</span>
             </div>
           ) : paginatedLogs.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">

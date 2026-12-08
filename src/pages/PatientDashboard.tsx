@@ -470,8 +470,8 @@ export default function PatientDashboard() {
       <Header />
       <main className="container mx-auto px-4 py-8 pt-24">
         {isLoading && (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+          <div role="status" className="flex items-center gap-2 text-muted-foreground">
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
             <span>Chargement de vos rendez-vous...</span>
           </div>
         )}

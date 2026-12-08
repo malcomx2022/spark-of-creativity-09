@@ -525,7 +525,10 @@ export function NotificationsSection() {
                   disabled={isUpdating.email}
                 />
                 {isUpdating.email && (
-                  <Loader2 className="h-4 w-4 animate-spin absolute -right-6 top-1/2 -translate-y-1/2" />
+                  <span role="status" className="absolute -right-6 top-1/2 -translate-y-1/2">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    <span className="sr-only">Enregistrement de la préférence…</span>
+                  </span>
                 )}
               </div>
             </div>
@@ -553,7 +556,10 @@ export function NotificationsSection() {
                   disabled={isUpdating.sms}
                 />
                 {isUpdating.sms && (
-                  <Loader2 className="h-4 w-4 animate-spin absolute -right-6 top-1/2 -translate-y-1/2" />
+                  <span role="status" className="absolute -right-6 top-1/2 -translate-y-1/2">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    <span className="sr-only">Enregistrement de la préférence…</span>
+                  </span>
                 )}
               </div>
             </div>
@@ -581,7 +587,10 @@ export function NotificationsSection() {
                   disabled={isUpdating.whatsapp}
                 />
                 {isUpdating.whatsapp && (
-                  <Loader2 className="h-4 w-4 animate-spin absolute -right-6 top-1/2 -translate-y-1/2" />
+                  <span role="status" className="absolute -right-6 top-1/2 -translate-y-1/2">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    <span className="sr-only">Enregistrement de la préférence…</span>
+                  </span>
                 )}
               </div>
             </div>
@@ -609,7 +618,10 @@ export function NotificationsSection() {
                   disabled={isUpdating.push}
                 />
                 {isUpdating.push && (
-                  <Loader2 className="h-4 w-4 animate-spin absolute -right-6 top-1/2 -translate-y-1/2" />
+                  <span role="status" className="absolute -right-6 top-1/2 -translate-y-1/2">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    <span className="sr-only">Enregistrement de la préférence…</span>
+                  </span>
                 )}
               </div>
             </div>

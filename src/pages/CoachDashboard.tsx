@@ -242,8 +242,8 @@ export default function CoachDashboard() {
   if (isLoadingUser || isLoadingCoach) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-secondary/20 to-primary-glow/10 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+        <div role="status" className="text-center">
+          <div aria-hidden="true" className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground">Chargement...</p>
         </div>
       </div>

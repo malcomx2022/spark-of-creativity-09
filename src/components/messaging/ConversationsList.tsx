@@ -213,8 +213,8 @@ export function ConversationsList({
 
             {/* Indicateur de chargement en bas */}
             {isFetchingNextPage && (
-              <div className="flex items-center justify-center p-4">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <div role="status" className="flex items-center justify-center p-4">
+                <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-muted-foreground" />
                 <span className="ml-2 text-sm text-muted-foreground">
                   Chargement...
                 </span>
