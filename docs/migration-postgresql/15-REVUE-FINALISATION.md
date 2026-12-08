@@ -1236,6 +1236,13 @@ Tests : `lib/__tests__/medical-history.test.ts`. Chromium (preview, API simulée
 et focus sur le champ, aucun envoi ; avec « Drépanocytose », `pendingOnboarding.medicalHistory =
 ["Asthme", "Autre : Drépanocytose"]`. Front : `npm test` 180 tests, typecheck, lint et build ok.
 
+**Même écran : afficher le mot de passe, 08/12.** Les deux champs mot de passe de l'inscription patient
+n'avaient pas de bouton afficher/masquer (seule la réinitialisation en avait un, codé dans la page).
+Nouveau composant `components/ui/password-input.tsx` (même rendu ; libellé accessible, `aria-pressed`,
+bouton 44×44 px qui ne soumet pas le formulaire ; `autoComplete="new-password"` à l'inscription).
+Test : `ui/__tests__/password-input.test.tsx`. Chromium bureau et 390 px : bascule indépendante des deux
+champs, pas de débordement horizontal. Front : `npm test` 178 tests (181 après fusion de la précision « Autre »), typecheck, lint et build ok.
+
 ## 23. Revue complète des écrans : boutons en double et débordements mobiles — 8 décembre 2026
 
 **Méthode.** Parcours Chromium automatisé (preview du build, API NestJS `NODE_ENV=test` à fournisseurs
@@ -1264,7 +1271,7 @@ corrigés par retour à la ligne : en-tête « Notifications récentes », filtr
 reversement (Finance), en-têtes API et Recherches ; sous-onglets Revenus du coach défilants.
 
 **Contrôles** (08/12/2026, Node 22). `NoNestedButtons.test.tsx` : 6 tests ; les 5 tests de pages échouent sur
-le code antérieur. Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 186 tests ok, `npm run lint`
+le code antérieur. Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 186 tests ok (187 après fusion de l'affichage du mot de passe), `npm run lint`
 ok, `npm run build` ok. Chromium après correction : aucun élément imbriqué sur les trois écrans de connexion,
 un seul « Créer une séance de groupe », aucun défilement horizontal sur les onglets signalés (notifications
 patient, revenus et notifications coach, Finance, API, Audit, Webhooks, Recherches).

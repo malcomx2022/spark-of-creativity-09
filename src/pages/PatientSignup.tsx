@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { buildMedicalHistory, OTHER_MEDICAL_CONDITION, OTHER_MEDICAL_HISTORY_MAX } from "@/lib/medical-history";
 import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER } from "@/lib/benin-phone";
 import { Label } from "@/components/ui/label";
@@ -574,9 +575,9 @@ export default function PatientSignup() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="password">Mot de passe *</Label>
-                      <Input
+                      <PasswordInput
                         id="password"
-                        type="password"
+                        autoComplete="new-password"
                         placeholder="Min. 8 caractères"
                         value={formData.password}
                         onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
@@ -590,9 +591,9 @@ export default function PatientSignup() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="confirmPassword">Confirmer le mot de passe *</Label>
-                      <Input
+                      <PasswordInput
                         id="confirmPassword"
-                        type="password"
+                        autoComplete="new-password"
                         placeholder="Répétez le mot de passe"
                         value={formData.confirmPassword}
                         onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
