@@ -529,7 +529,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
-                          <Button aria-label="Supprimer ce créneau"
+                          <Button aria-label={`Supprimer le créneau du ${day} de ${avail.start_time.substring(0, 5)} à ${avail.end_time.substring(0, 5)}`}
                             variant="ghost"
                             size="sm"
                             className="h-6 w-6 p-0 hover:bg-destructive/10 hover:text-destructive"
@@ -655,7 +655,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
                             <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{exception.reason}</p>
                           )}
                         </div>
-                        <Button aria-label="Supprimer cette exception"
+                        <Button aria-label={`Supprimer l’exception du ${formatFullExceptionDate(exception.date)}`}
                           variant="ghost"
                           size="sm"
                           className="hover:bg-destructive/10 hover:text-destructive"

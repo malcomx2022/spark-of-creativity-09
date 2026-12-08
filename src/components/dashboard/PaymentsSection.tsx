@@ -501,7 +501,7 @@ export function PaymentsSection() {
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
-                        <Button aria-label="Copier l'identifiant de transaction"
+                        <Button aria-label={`Copier l’identifiant de transaction ${payment.fedapay_transaction_id}`}
                           variant="ghost"
                           size="icon"
                           className="h-5 w-5"

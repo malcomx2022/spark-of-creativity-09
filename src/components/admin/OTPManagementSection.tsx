@@ -474,7 +474,7 @@ export function OTPManagementSection() {
                                     variant="ghost"
                                     disabled={deleteAttempt.isPending}
                                     title="Supprimer cette tentative"
-                                    aria-label="Supprimer cette tentative OTP"
+                                    aria-label={`Supprimer la tentative OTP du ${formatDate(attempt.created_at)}, ${attempt.phone_number}`}
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </Button>

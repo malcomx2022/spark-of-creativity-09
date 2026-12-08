@@ -132,7 +132,7 @@ export function PatientCareNotesSection() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">SOAP</Badge>
-                  <Button aria-label="Voir la note de soin" variant="ghost" size="icon">
+                  <Button aria-label={`Voir la note de soin de ${note.appointments?.practitioner_name || 'Praticien'}${note.appointments?.date ? ` du ${format(new Date(note.appointments.date), 'PPP', { locale: fr })}` : ''}`} variant="ghost" size="icon">
                     <Eye className="h-4 w-4" />
                   </Button>
                 </div>
