@@ -400,7 +400,7 @@ export function KYCQueue() {
                     <TableCell>
                       <Dialog>
                         <DialogTrigger asChild>
-                          <Button variant="ghost" size="sm">
+                          <Button aria-label={`Voir les documents de ${practitioner.name}`} variant="ghost" size="sm">
                             <FileText className="h-4 w-4 mr-2" />
                             Voir
                           </Button>
@@ -591,7 +591,7 @@ export function KYCQueue() {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
-                        <Button
+                        <Button aria-label={`Historique de ${practitioner.name}`}
                           size="sm"
                           variant="ghost"
                           onClick={() => setHistoryPractitionerId(practitioner.id)}
@@ -608,7 +608,7 @@ export function KYCQueue() {
                           }
                         }}>
                           <DialogTrigger asChild>
-                            <Button 
+                            <Button aria-label={`Approuver ${practitioner.name}`} 
                               size="sm" 
                               variant="default" 
                               onClick={() => {
@@ -693,7 +693,7 @@ export function KYCQueue() {
                           }
                         }}>
                           <DialogTrigger asChild>
-                            <Button 
+                            <Button aria-label={`Incomplet : ${practitioner.name}`} 
                               size="sm" 
                               variant="outline" 
                               onClick={() => {
@@ -752,7 +752,7 @@ export function KYCQueue() {
                           }
                         }}>
                           <DialogTrigger asChild>
-                            <Button 
+                            <Button aria-label={`Refuser ${practitioner.name}`} 
                               size="sm" 
                               variant="destructive" 
                               onClick={() => {
@@ -866,7 +866,7 @@ export function KYCQueue() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Button
+                        <Button aria-label={`Historique de ${practitioner.name}`}
                           variant="ghost"
                           size="sm"
                           onClick={() => setHistoryPractitionerId(practitioner.id)}

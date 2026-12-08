@@ -294,7 +294,7 @@ export function OTPManagementSection() {
                         <TableCell>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button
+                              <Button aria-label={`Débloquer ${entry.phone_number}`}
                                 size="sm"
                                 variant="outline"
                                 disabled={resetAttempts.isPending}

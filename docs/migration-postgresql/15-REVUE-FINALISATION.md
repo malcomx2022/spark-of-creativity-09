@@ -1857,3 +1857,39 @@ du bouton change déjà. La logique de paiement n'est pas modifiée.
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   `scroll-padding` est pris en charge par Safari depuis la version 14.1. Le comportement de la tabulation dans
   Safari sur iPhone, avec clavier physique, n'a pas été vérifié sur appareil.
+
+## 42. Boutons à texte répétés dans les listes nommés d'après leur ligne — 8 décembre 2026
+
+**Constat.** Suite du §40, pour les boutons à texte. Dans les listes, un même libellé revenait à chaque ligne :
+« Voir », « Gérer », « Approuver », « Refuser », « Payer maintenant », « Annuler », « Reçu », « Demander un
+rendez-vous »… Un lecteur d'écran qui parcourt les boutons, ou une liste de commandes vocales, ne dit pas quel
+rendez-vous, quel praticien ou quel ticket est visé (WCAG 2.4.6 et 2.4.9). C'est risqué pour les actions qui engagent :
+payer, annuler, rembourser, approuver ou refuser un dossier KYC.
+
+**Correction.** 36 boutons ou liens de 17 écrans reçoivent un `aria-label` qui **commence par le texte visible**
+(WCAG 2.5.3, commande vocale) puis nomme l'élément. Exemples :
+- patient : « Payer maintenant le rendez-vous avec Docteur Gamma du 06/12/2026 », « Annuler le rendez-vous avec… »,
+  « Reçu du paiement du … », « Fermer le ticket « … » » ;
+- recherche : « Demander un rendez-vous à Docteur Gamma », « Connectez-vous pour contacter Docteur Gamma » ;
+- praticien : « S'inscrire à Hygiène », « Confirmer l'inscription à Hygiène », « Télécharger le rapport en PDF du … » ;
+- administration : KYC (« Approuver… », « Refuser… », « Historique de… »), litiges, remboursements, lots de
+  virements, rapprochement, tickets, numéros bloqués, administrateurs.
+
+Le texte affiché ne change pas. Le bouton « Voir » des documents praticien reçoit la même ligne que dans le §40 : les
+deux branches se fusionnent sans conflit.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/RepeatedActionNames.test.tsx` (nouveau), analyse syntaxique (TypeScript) de tous les sources.
+  - Dans un `.map`, un bouton ou lien à texte constant doit porter un `aria-label` calculé, et ce nom doit commencer
+    par le texte visible.
+  - Sur le code antérieur, la règle relève 36 boutons. Trois d'entre eux avaient échappé au premier recensement.
+- `AcademySection.test.tsx` : le bouton est cherché sous son nouveau nom, « Confirmer l'inscription à Hygiène ».
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux. Un nom distinct par ligne :
+  - patient, rendez-vous à payer : 16 boutons ;
+  - recherche de praticiens (visiteur) : 4 boutons ;
+  - administrateur : KYC, 2 boutons ; gestion des administrateurs, 2 boutons.
+  - Les paiements, tickets, litiges et remboursements n'avaient pas de données dans cette base : ils sont couverts
+    seulement par la règle statique et la vérification de types.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 273 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Aucun essai avec un vrai lecteur d'écran ni une commande vocale.

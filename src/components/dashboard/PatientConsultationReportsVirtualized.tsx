@@ -555,7 +555,7 @@ export function PatientConsultationReportsVirtualized({
                     )}
 
                     <div className="mt-6 pt-4 border-t">
-                      <Button
+                      <Button aria-label={`Télécharger le rapport en PDF${report.consultation_date ? ` du ${format(new Date(report.consultation_date), 'd MMMM yyyy', { locale: fr })}` : ''}`}
                         onClick={() => handleDownloadPDF(report)}
                         variant="outline"
                         className="w-full"

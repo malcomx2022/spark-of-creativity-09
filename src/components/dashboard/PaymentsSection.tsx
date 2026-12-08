@@ -527,7 +527,7 @@ export function PaymentsSection() {
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
                     {['initiated', 'pending', 'authorized'].includes(payment.status) && payment.fedapay_payment_url && (
-                      <Button
+                      <Button aria-label={`Continuer sur FedaPay le paiement du ${new Date(payment.created_at).toLocaleDateString('fr-FR')}, ${formatAmount(payment.amount, payment.currency)}`}
                         variant="secondary"
                         size="sm"
                         onClick={() => handleOpenFedaPay(payment.fedapay_payment_url!)}
@@ -536,7 +536,7 @@ export function PaymentsSection() {
                         Continuer sur FedaPay
                       </Button>
                     )}
-                    <Button
+                    <Button aria-label={`Reçu du paiement du ${new Date(payment.created_at).toLocaleDateString('fr-FR')}, ${formatAmount(payment.amount, payment.currency)}`}
                       variant="outline"
                       size="sm"
                       onClick={() => {
@@ -627,7 +627,7 @@ export function PaymentsSection() {
                   </div>
                   <div className="flex gap-2">
                     {!method.is_default && (
-                      <Button
+                      <Button aria-label={`Définir par défaut ${method.provider.toUpperCase()} ${method.phone_number_masked}`}
                         variant="outline"
                         size="sm"
                         onClick={() => setDefaultPaymentMethod(method.id)}
@@ -635,7 +635,7 @@ export function PaymentsSection() {
                         Définir par défaut
                       </Button>
                     )}
-                    <Button
+                    <Button aria-label={`Supprimer ${method.provider.toUpperCase()} ${method.phone_number_masked}`}
                       variant="outline"
                       size="sm"
                       className="text-destructive border-destructive/40"

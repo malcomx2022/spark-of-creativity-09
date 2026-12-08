@@ -216,21 +216,21 @@ export function AcademySection() {
                           <Input id={`last-${course.id}`} className="text-base" value={names.lastName} onChange={(ev) => setNames((n) => ({ ...n, lastName: ev.target.value }))} required maxLength={100} autoComplete="family-name" />
                         </div>
                       </div>
-                      <Button type="submit" disabled={enroll.isPending || !names.firstName.trim() || !names.lastName.trim()} className="w-full sm:w-auto h-auto whitespace-normal">Confirmer l’inscription</Button>
+                      <Button aria-label={`Confirmer l’inscription à ${course.title}`} type="submit" disabled={enroll.isPending || !names.firstName.trim() || !names.lastName.trim()} className="w-full sm:w-auto h-auto whitespace-normal">Confirmer l’inscription</Button>
                     </form>
                   ) : (
                     <div className="flex flex-col sm:flex-row gap-2">
                       {enrollment ? (
                         <Badge variant="secondary" className="self-start">{STATUS_LABELS[enrollment.status]}</Badge>
                       ) : (
-                        <Button onClick={() => submit(course.id)} disabled={enroll.isPending} className="h-auto whitespace-normal">
+                        <Button aria-label={`S’inscrire à ${course.title}`} onClick={() => submit(course.id)} disabled={enroll.isPending} className="h-auto whitespace-normal">
                           {enroll.isPending && enroll.variables?.courseId === course.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BookOpen className="mr-2 h-4 w-4" />}
                           S’inscrire
                         </Button>
                       )}
                       {course.presentationUrl ? (
                         <Button variant="outline" asChild className="h-auto whitespace-normal">
-                          <a href={course.presentationUrl} target="_blank" rel="noopener noreferrer">Présentation <ExternalLink className="ml-2 h-4 w-4" /></a>
+                          <a aria-label={`Présentation de ${course.title}`} href={course.presentationUrl} target="_blank" rel="noopener noreferrer">Présentation <ExternalLink className="ml-2 h-4 w-4" /></a>
                         </Button>
                       ) : null}
                     </div>

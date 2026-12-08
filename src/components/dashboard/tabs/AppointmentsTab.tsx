@@ -454,14 +454,14 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
                   <span>{new Date(appointment.date).toLocaleDateString('fr-FR')} à {appointment.time}</span>
                 </div>
                 <div className="flex gap-2">
-                  <Button
+                  <Button aria-label={`Payer maintenant le rendez-vous avec ${appointment.practitionerName} du ${new Date(appointment.date).toLocaleDateString('fr-FR')}`}
                     size="sm"
                     onClick={() => onPaymentRequired(appointment.id)}
                   >
                     <CreditCard className="h-4 w-4 mr-2" />
                     Payer maintenant
                   </Button>
-                  <Button
+                  <Button aria-label={`Annuler le rendez-vous avec ${appointment.practitionerName} du ${new Date(appointment.date).toLocaleDateString('fr-FR')}`}
                     variant="outline"
                     size="sm"
                     onClick={() => setCancelTarget({ id: appointment.id, practitionerName: appointment.practitionerName, date: appointment.date, time: appointment.time })}

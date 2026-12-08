@@ -494,7 +494,7 @@ export function SupportSection() {
                         </Tooltip>
                       </TooltipProvider>
                       {(ticket.status === 'ouvert' || ticket.status === 'en_cours' || ticket.status === 'resolu') && (
-                        <Button
+                        <Button aria-label={`Fermer le ticket « ${ticket.subject} »`}
                           variant="ghost"
                           size="sm"
                           className="h-7 text-xs"

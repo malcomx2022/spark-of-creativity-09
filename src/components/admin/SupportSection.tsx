@@ -417,7 +417,7 @@ export function SupportSection() {
                         <TableCell>
                           <Dialog>
                             <DialogTrigger asChild>
-                              <Button
+                              <Button aria-label={`Gérer le ticket « ${ticket.subject} »`}
                                 size="sm"
                                 variant="outline"
                                 onClick={() => {

@@ -675,6 +675,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                         size="sm"
                         variant="outline"
                         onClick={() => setViewingDocument({ url: doc.url!, name: doc.label })}
+                        aria-label={`Voir ${doc.label}`}
                         className="flex-1"
                       >
                         <Eye className="h-3 w-3 mr-1" />
