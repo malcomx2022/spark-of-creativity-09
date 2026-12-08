@@ -484,6 +484,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                   size="sm"
                   onClick={handleRefresh}
                   disabled={isRefreshing || loadingUrls}
+                  aria-label="Actualiser les documents"
                 >
                   <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
                   Actualiser

@@ -217,8 +217,8 @@ export function ApiManagementSection() {
       {/* FedaPay Configuration */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <Key className="h-5 w-5 text-primary" />
               <div>
                 <CardTitle className="text-lg">Configuration FedaPay</CardTitle>
@@ -233,7 +233,7 @@ export function ApiManagementSection() {
                 </CardDescription>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"

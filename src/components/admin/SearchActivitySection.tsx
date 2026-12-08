@@ -169,8 +169,8 @@ export default function SearchActivitySection() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2">
                 <Search className="h-5 w-5" />
                 Activité de recherche praticiens
@@ -179,7 +179,7 @@ export default function SearchActivitySection() {
                 Suivi des actions des utilisateurs sur la page de recherche
               </CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={handleExport}>
                 <Download className="h-4 w-4 mr-2" />
                 Export CSV

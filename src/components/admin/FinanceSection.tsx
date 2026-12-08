@@ -279,7 +279,7 @@ export function FinanceSection() {
       <Card className="bg-muted/30 border-dashed">
         <CardContent className="py-4">
           <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-medium">Workflow de reversement :</span>
               <Badge variant="outline">1. Patient paie</Badge>
               <span>→</span>
