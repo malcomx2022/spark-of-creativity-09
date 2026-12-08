@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Menu, Phone, MapPin, LogIn, UserPlus, Users, ChevronDown, X } from "lucide-react";
-import { useState, useId } from "react";
+import { useState, useId, useRef, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { auth } from "@/lib/api";
 import { AUTH_USER_QUERY_KEY, useAuthUser } from "@/hooks/useAuthUser";
@@ -23,6 +23,20 @@ export default function Header() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const mobileMenuId = useId();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Document 15 §30 : le menu mobile est un panneau déroulant (bouton à état), pas une fenêtre
+  // modale. Échap le referme et rend le focus au bouton, où que soit le focus clavier.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setIsMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isMenuOpen]);
 
   const handleEmergencyCall = () => {
     if (typeof window !== 'undefined' && 'ontouchstart' in window) {
@@ -188,6 +202,7 @@ export default function Header() {
             )}
 
             <Button
+              ref={menuButtonRef}
               variant="ghost"
               size="icon"
               className="md:hidden"
@@ -210,9 +225,6 @@ export default function Header() {
           <div
             id={mobileMenuId}
             className="md:hidden mt-4 pb-4 border-t border-border"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu de navigation mobile"
           >
             <nav className="flex flex-col space-y-3 pt-4" aria-label="Navigation mobile">
               <Link
