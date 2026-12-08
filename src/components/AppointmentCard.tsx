@@ -47,6 +47,7 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false);
   const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [addressCopied, setAddressCopied] = useState(false);
 
   const handleCopyAddress = async () => {
@@ -235,7 +236,7 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
             </Button>
           )}
           {appointment.status !== 'completed' && appointment.status !== 'cancelled' && appointment.status !== 'rejected' && onCancel && (
-            <Button onClick={() => onCancel(appointment.id)} size="sm" variant="outline" className="flex-1">
+            <Button onClick={() => setConfirmCancelOpen(true)} size="sm" variant="outline" className="flex-1">
               Annuler
             </Button>
           )}
@@ -308,6 +309,33 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Refuser le rendez-vous
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Document 15 §30 : l'annulation est définitive ; une simple pression sur Entrée ne doit pas la déclencher. */}
+      <AlertDialog open={confirmCancelOpen} onOpenChange={setConfirmCancelOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Annuler ce rendez-vous ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Rendez-vous avec <strong>{userRole === 'patient' ? appointment.practitionerName : appointment.patientName}</strong> le{' '}
+              <strong>{formatDateFull(appointment.date)}</strong> à <strong>{appointment.time}</strong>.
+              <br /><br />
+              {userRole === 'patient' ? 'Le praticien' : 'Le patient'} sera prévenu. Cette action est irréversible.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Garder le rendez-vous</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                onCancel?.(appointment.id);
+                setConfirmCancelOpen(false);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Annuler le rendez-vous
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
