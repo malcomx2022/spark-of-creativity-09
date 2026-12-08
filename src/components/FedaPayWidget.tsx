@@ -608,6 +608,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
                 <Label htmlFor="payerName">Nom complet *</Label>
                 <Input
                   id="payerName"
+                  autoComplete="name"
                   type="text"
                   placeholder="Prénom Nom"
                   value={payerName}
@@ -625,6 +626,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
                 <Label htmlFor="payerEmail">Email (optionnel)</Label>
                 <Input
                   id="payerEmail"
+                  autoComplete="email"
                   type="email"
                   placeholder="votre@email.com"
                   value={payerEmail}

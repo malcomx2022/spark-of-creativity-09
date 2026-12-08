@@ -793,6 +793,7 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
               </div>
               <PhoneInput
                 id="phoneNumber"
+                autoComplete="tel"
                 value={formContext.data.phoneNumber}
                 onChange={(value) => handleFieldChange("phoneNumber", value)}
                 countryCode="+229"

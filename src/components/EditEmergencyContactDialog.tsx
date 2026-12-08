@@ -63,6 +63,7 @@ export function EditEmergencyContactDialog({ contact, userId, open, onOpenChange
             <Label htmlFor="edit-name">Nom complet *</Label>
             <Input
               id="edit-name"
+              autoComplete="off"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               required
@@ -73,6 +74,7 @@ export function EditEmergencyContactDialog({ contact, userId, open, onOpenChange
             <Label htmlFor="edit-phone">Téléphone *</Label>
             <PhoneInput
               id="edit-phone"
+              autoComplete="off"
               value={formData.phone}
               onChange={(value) => setFormData({ ...formData, phone: value })}
               countryCode="+229"

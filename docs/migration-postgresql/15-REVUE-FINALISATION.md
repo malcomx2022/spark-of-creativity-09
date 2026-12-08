@@ -1967,35 +1967,6 @@ activé dans l'application ; ses jetons ne changent pas.
 - Captures à 390 et 1280 px du bloc « Prêt à commencer ? » et du bandeau des Services : rendu cohérent, texte lisible.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 269 tests ok, `npm run lint` ok, `npm run build` ok,
 
-## 44. File KYC : une seule fenêtre de décision par clic — 8 décembre 2026
-
-**Constat.** Dans la file KYC de l'administration (`KYCQueue`), les trois fenêtres de décision (« Approuver »,
-« Incomplet », « Refuser ») sont déclarées dans chaque ligne. Leur ouverture dépendait d'un état partagé
-(`approveDialogOpen`…). Un clic sur la décision d'un dossier ouvrait donc la fenêtre **de toutes les lignes** :
-- avec N dossiers en attente, N fenêtres modales identiques empilées, N voiles ;
-- N champs de commentaire avec le même `id` (`#approve-comment`…), donc des étiquettes ambiguës ;
-- N pièges de focus : un lecteur d'écran annonçait plusieurs boîtes de dialogue.
-
-Le dossier visé restait le bon (`selectedPractitioner`), mais l'écran ne correspondait pas à l'action.
-
-**Correction.** Dans le module propriétaire, chaque fenêtre ne s'ouvre que pour la ligne du dossier sélectionné
-(`open={approveDialogOpen && selectedPractitioner?.id === practitioner.id}`, de même pour « Incomplet » et
-« Refuser »). Ne changent pas : l'état, le contenu des fenêtres, l'appel `POST /admin/kyc/:id/decision` et le
-contrôle `expectedCurrentStatus`.
-
-**Contrôles** (08/12/2026, Node 22).
-- `components/__tests__/KYCQueueDialogs.test.tsx` (nouveau), 4 tests, file de 3 dossiers et API simulée :
-  - « Approuver », « Incomplet » et « Refuser » sur le 2ᵉ dossier : une seule fenêtre, au nom de ce dossier, un seul
-    champ de commentaire ; Échap la ferme ;
-  - la validation du 3ᵉ dossier envoie une seule décision, pour ce dossier, avec `expectedCurrentStatus`.
-  - Sur le code antérieur, les 3 tests d'ouverture échouent.
-- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux. Deux praticiens ont été passés temporairement en
-  `pending` dans la base de recette locale, puis remis à leur état d'origine.
-  - Avant : « Approuver » ouvre 2 fenêtres, 2 voiles, 2 `#approve-comment`.
-  - Après : 1 fenêtre, 1 voile, 1 champ ; Échap ferme.
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 280 tests ok, `npm run lint` ok, `npm run build` ok,
-  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
-
 ## 42. Boutons à texte répétés dans les listes nommés d'après leur ligne — 8 décembre 2026
 
 **Constat.** Suite du §40, pour les boutons à texte. Dans les listes, un même libellé revenait à chaque ligne :
@@ -2031,6 +2002,66 @@ deux branches se fusionnent sans conflit.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 273 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   Aucun essai avec un vrai lecteur d'écran ni une commande vocale.
+
+## 43. Finalité des champs de données personnelles (autocomplete) — 8 décembre 2026
+
+**Constat.** La plupart des formulaires (inscription, connexion, profil, téléphone de paiement) déclaraient déjà leur
+jeton `autocomplete`. 23 champs ne le faisaient pas :
+- **nom et e-mail du payeur** dans les écrans FedaPay (`FedaPayWidget`, `PaymentDialog`, paiement de séance de groupe)
+  et téléphone des deux écrans de séance de groupe. Le téléphone du paiement simple avait `tel`, pas le nom ni
+  l'e-mail : le navigateur ne pouvait pas les proposer, et WCAG 1.3.5 n'était pas respecté ;
+- téléphone de versement du praticien ; ville et code postal des adresses de l'utilisateur ;
+- champs qui concernent **une autre personne** (contact d'urgence, médecin traitant, nouvel administrateur). Leurs
+  identifiants (`name`, `phone`, `email`) incitaient le navigateur à y insérer le nom ou le numéro de l'utilisateur.
+
+**Correction.** Seuls des attributs sont ajoutés ; le comportement des formulaires et des paiements ne change pas.
+- Données de l'utilisateur : `name`, `email`, `tel`, `address-level2` (ville), `postal-code`.
+- Données d'un tiers : `autoComplete="off"`.
+- Le champ d'adresse avec suggestions (`AddressSearchInput`) garde son fonctionnement de liste de suggestions.
+- `PhoneInput` transmettait déjà l'attribut au champ : vérifié par un test.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/AutocompleteFields.test.tsx` (nouveau), 3 tests.
+  - Analyse syntaxique (TypeScript) : tout champ e-mail, téléphone ou mot de passe, ou dont l'identifiant évoque un nom,
+    une adresse ou un numéro, déclare `autocomplete`. 37 champs sont contrôlés.
+  - Jetons attendus pour le payeur, l'adresse et le contact d'urgence.
+  - `PhoneInput` rend `autocomplete="tel"`.
+  - Sur le code antérieur, 2 tests échouent et la règle relève les 23 champs.
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux :
+  - fenêtre « Payer maintenant » d'un rendez-vous : `payerName=name`, `payerEmail=email`, `phone=tel` ;
+  - nouveau contact d'urgence : `name=off`, `phone=off` ;
+  - nouvelle adresse : `city=address-level2`, `postal_code=postal-code`.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 274 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Le remplissage automatique de Safari iOS n'a pas été essayé sur appareil.
+
+## 44. File KYC : une seule fenêtre de décision par clic — 8 décembre 2026
+
+**Constat.** Dans la file KYC de l'administration (`KYCQueue`), les trois fenêtres de décision (« Approuver »,
+« Incomplet », « Refuser ») sont déclarées dans chaque ligne. Leur ouverture dépendait d'un état partagé
+(`approveDialogOpen`…). Un clic sur la décision d'un dossier ouvrait donc la fenêtre **de toutes les lignes** :
+- avec N dossiers en attente, N fenêtres modales identiques empilées, N voiles ;
+- N champs de commentaire avec le même `id` (`#approve-comment`…), donc des étiquettes ambiguës ;
+- N pièges de focus : un lecteur d'écran annonçait plusieurs boîtes de dialogue.
+
+Le dossier visé restait le bon (`selectedPractitioner`), mais l'écran ne correspondait pas à l'action.
+
+**Correction.** Dans le module propriétaire, chaque fenêtre ne s'ouvre que pour la ligne du dossier sélectionné
+(`open={approveDialogOpen && selectedPractitioner?.id === practitioner.id}`, de même pour « Incomplet » et
+« Refuser »). Ne changent pas : l'état, le contenu des fenêtres, l'appel `POST /admin/kyc/:id/decision` et le
+contrôle `expectedCurrentStatus`.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/KYCQueueDialogs.test.tsx` (nouveau), 4 tests, file de 3 dossiers et API simulée :
+  - « Approuver », « Incomplet » et « Refuser » sur le 2ᵉ dossier : une seule fenêtre, au nom de ce dossier, un seul
+    champ de commentaire ; Échap la ferme ;
+  - la validation du 3ᵉ dossier envoie une seule décision, pour ce dossier, avec `expectedCurrentStatus`.
+  - Sur le code antérieur, les 3 tests d'ouverture échouent.
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux. Deux praticiens ont été passés temporairement en
+  `pending` dans la base de recette locale, puis remis à leur état d'origine.
+  - Avant : « Approuver » ouvre 2 fenêtres, 2 voiles, 2 `#approve-comment`.
+  - Après : 1 fenêtre, 1 voile, 1 champ ; Échap ferme.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 280 tests ok, `npm run lint` ok, `npm run build` ok,
 
 ## 45. Remboursements et tickets de support : une saisie propre à chaque ligne — 8 décembre 2026
 

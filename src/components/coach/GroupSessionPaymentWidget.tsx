@@ -737,6 +737,7 @@ export function GroupSessionPaymentWidget({
                 <Label htmlFor="groupPayerName">Nom complet *</Label>
                 <Input
                   id="groupPayerName"
+                  autoComplete="name"
                   type="text"
                   placeholder="Prénom Nom"
                   value={payerName}
@@ -751,6 +752,7 @@ export function GroupSessionPaymentWidget({
                 <Label htmlFor="groupPayerEmail">Email (optionnel)</Label>
                 <Input
                   id="groupPayerEmail"
+                  autoComplete="email"
                   type="email"
                   placeholder="votre@email.com"
                   value={payerEmail}
@@ -763,6 +765,7 @@ export function GroupSessionPaymentWidget({
                 <Label htmlFor="groupPhone">Numéro de téléphone *</Label>
                 <PhoneInput
                   id="groupPhone"
+                  autoComplete="tel"
                   value={phoneNumber}
                   onChange={(value) => setPhoneNumber(value)}
                   countryCode="+229"
