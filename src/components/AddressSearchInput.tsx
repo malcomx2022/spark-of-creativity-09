@@ -25,6 +25,8 @@ interface MapboxFeature {
 }
 
 interface AddressSearchInputProps {
+  /** Identifiant du champ : relie le libellé et permet de cibler le champ (défilement vers une erreur). */
+  id?: string;
   label?: string;
   value: string;
   onChange: (location: LocationData) => void;
@@ -32,6 +34,12 @@ interface AddressSearchInputProps {
   required?: boolean;
   className?: string;
   error?: string;
+  /**
+   * Accepte une adresse tapée sans choisir de suggestion (transmise sans coordonnées). Utile quand
+   * l'adresse n'existe pas dans la recherche (carré, quartier) ou que celle-ci est indisponible.
+   * Ne pas l'activer là où des coordonnées GPS sont exigées.
+   */
+  allowFreeText?: boolean;
 }
 
 const STORAGE_KEY = 'recent_addresses_v2';
@@ -46,6 +54,7 @@ const PLACE_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function AddressSearchInput({
+  id,
   label = 'Adresse',
   value,
   onChange,
@@ -53,6 +62,7 @@ export function AddressSearchInput({
   required = false,
   className = '',
   error,
+  allowFreeText = false,
 }: AddressSearchInputProps) {
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState(value);
@@ -277,7 +287,7 @@ export function AddressSearchInput({
   return (
     <div className={className}>
       {label && (
-        <Label className="mb-2 block">
+        <Label htmlFor={id} className="mb-2 block">
           {label} {required && '*'}
         </Label>
       )}
@@ -285,9 +295,14 @@ export function AddressSearchInput({
         <PopoverTrigger asChild>
           <div className="relative">
             <Input
+              id={id}
               placeholder={placeholder}
               value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
+              onChange={(e) => {
+                setSearchValue(e.target.value);
+                if (allowFreeText) onChange({ address: e.target.value });
+              }}
+              aria-invalid={error ? true : undefined}
               onFocus={() => setOpen(true)}
               required={required}
               className={cn(
@@ -304,7 +319,9 @@ export function AddressSearchInput({
             </div>
           </div>
         </PopoverTrigger>
-        <PopoverContent className="w-[400px] p-0" align="start">
+        {/* Le focus reste dans le champ : sans cela, l'ouverture au focus déplace le focus dans la liste
+            et les caractères tapés sont perdus. */}
+        <PopoverContent className="w-[400px] p-0" align="start" onOpenAutoFocus={(e) => e.preventDefault()}>
           <Command shouldFilter={false}>
             <CommandList>
               {loading && (
@@ -315,7 +332,11 @@ export function AddressSearchInput({
               )}
 
               {!loading && results.length === 0 && searchValue.length >= 3 && (
-                <CommandEmpty>Aucune adresse trouvée. Continuez à taper.</CommandEmpty>
+                <CommandEmpty>
+                  {allowFreeText
+                    ? 'Aucune suggestion : votre adresse sera enregistrée telle que saisie.'
+                    : 'Aucune adresse trouvée. Continuez à taper.'}
+                </CommandEmpty>
               )}
 
               {!loading && results.length === 0 && searchValue.length < 3 && recentSearches.length > 0 && (
