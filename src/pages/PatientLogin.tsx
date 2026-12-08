@@ -202,11 +202,11 @@ export default function PatientLogin() {
                     <p className="text-sm text-muted-foreground mb-2">
                       Pas encore de compte patient ?
                     </p>
-                    <Link to="/signup/patient">
-                      <Button variant="outline" className="w-full">
+                    <Button asChild variant="outline" className="w-full">
+                      <Link to="/signup/patient">
                         Créer un compte patient
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               </form>

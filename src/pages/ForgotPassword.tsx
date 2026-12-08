@@ -68,12 +68,12 @@ export default function ForgotPassword() {
       <main className="pt-24 pb-12">
         <div className="container mx-auto px-4 max-w-md">
           <div className="mb-6">
-            <Link to="/login-email">
-              <Button variant="ghost" className="mb-4">
+            <Button asChild variant="ghost" className="mb-4">
+              <Link to="/login-email">
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Retour
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
 
           <Card className="w-full p-6 shadow-medical">
@@ -118,11 +118,11 @@ export default function ForgotPassword() {
                 <p className="text-sm text-muted-foreground">
                   Si un compte existe avec cet email, vous recevrez un lien de réinitialisation.
                 </p>
-                <Link to="/login-email">
-                  <Button variant="outline" className="w-full">
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/login-email">
                     Retour à la connexion
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </div>
             )}
           </Card>

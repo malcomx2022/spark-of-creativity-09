@@ -13,10 +13,9 @@ import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  FileText, Upload, CheckCircle, XCircle, Clock, AlertCircle,
-  RefreshCw, User, Copy, Check, Loader2, HelpCircle, FileCheck, Info
+  CheckCircle, XCircle, Clock, AlertCircle,
+  RefreshCw, User, Copy, Check, Loader2, FileCheck, Info
 } from "lucide-react";
-import { getSignedFileUrl, uploadUserDocument } from "@/lib/file-upload";
 import { AvatarUpload } from "@/components/dashboard/AvatarUpload";
 
 const BIO_MAX_LENGTH = 500;
@@ -38,11 +37,6 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
     idDocument: practitionerData?.id_document_url ?? null,
     licenseDocument: practitionerData?.license_document_url ?? null,
     insuranceDocument: practitionerData?.insurance_document_url ?? null,
-  });
-  const [pendingDocuments, setPendingDocuments] = useState({
-    idDocument: null as File | null,
-    licenseDocument: null as File | null,
-    insuranceDocument: null as File | null,
   });
 
   const [formData, setFormData] = useState({
@@ -110,15 +104,6 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
     return count;
   }, [documentState]);
 
-  // Compter les documents en attente
-  const pendingCount = useMemo(() => {
-    let count = 0;
-    if (pendingDocuments.idDocument) count++;
-    if (pendingDocuments.licenseDocument) count++;
-    if (pendingDocuments.insuranceDocument) count++;
-    return count;
-  }, [pendingDocuments]);
-
   // Fonction de copie
   const handleCopy = async (text: string, fieldName: string) => {
     try {
@@ -165,20 +150,6 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
         throw new Error("Identifiant utilisateur introuvable");
       }
 
-      const uploads: Partial<typeof documentState> = {};
-
-      for (const key of Object.keys(pendingDocuments) as Array<keyof typeof pendingDocuments>) {
-        const file = pendingDocuments[key];
-        if (file) {
-          const uploaded = await uploadUserDocument({
-            file,
-            folder: "practitioner-documents",
-            userId: practitionerData.user_id,
-          });
-          uploads[key] = uploaded.path;
-        }
-      }
-
       await api.patch('/practitioners/me', {
         bio: formData.bio,
         diplomas: formData.diplomas.split(",").map((d) => d.trim()).filter(Boolean),
@@ -188,22 +159,6 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
         communesServed: formData.communes_served.split(",").map((c) => c.trim()).filter(Boolean),
         licenseNumber: formData.license_number || null,
       });
-      // Nouveaux documents KYC : l'API remet le dossier en attente de validation et notifie les admins
-      if (uploads.idDocument || uploads.licenseDocument || uploads.insuranceDocument) {
-        await api.put('/practitioners/me/documents', {
-          ...(uploads.idDocument ? { idDocumentUrl: uploads.idDocument } : {}),
-          ...(uploads.licenseDocument ? { licenseDocumentUrl: uploads.licenseDocument } : {}),
-          ...(uploads.insuranceDocument ? { insuranceDocumentUrl: uploads.insuranceDocument } : {}),
-        });
-      }
-
-      setDocumentState((prev) => ({
-        idDocument: uploads.idDocument ?? prev.idDocument,
-        licenseDocument: uploads.licenseDocument ?? prev.licenseDocument,
-        insuranceDocument: uploads.insuranceDocument ?? prev.insuranceDocument,
-      }));
-      setPendingDocuments({ idDocument: null, licenseDocument: null, insuranceDocument: null });
-
       toast({
         title: "Profil mis à jour",
         description: "Vos informations professionnelles ont été sauvegardées.",
@@ -217,56 +172,6 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
       });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleDocumentSelection = (key: keyof typeof pendingDocuments, file: File | null) => {
-    if (!isEditing) {
-      toast({
-        title: "Mode édition requis",
-        description: "Cliquez sur modifier pour mettre à jour vos documents.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (file) {
-      setPendingDocuments((prev) => ({ ...prev, [key]: file }));
-      toast({
-        title: "Document sélectionné",
-        description: "Le téléchargement sera effectué lors de la sauvegarde.",
-      });
-    }
-  };
-
-  const handleViewDocument = async (path: string | null) => {
-    if (!path) {
-      toast({
-        title: "Document indisponible",
-        description: "Aucun document n'a été fourni pour cette section.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      const url = await getSignedFileUrl(path);
-      if (!url) {
-        throw new Error("URL non générée");
-      }
-      
-      // Ouvrir immédiatement et laisser le navigateur gérer l'erreur 404
-      window.open(url, "_blank", "noopener,noreferrer");
-    } catch (error: unknown) {
-      if (import.meta.env.DEV) {
-        console.error("Document access error:", error);
-      }
-      
-      toast({
-        title: "Impossible d'ouvrir le document",
-        description: "Une erreur est survenue lors de l'accès au document. Veuillez réessayer ou télécharger un nouveau document.",
-        variant: "destructive",
-      });
     }
   };
 
@@ -470,142 +375,12 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
             </div>
           )}
 
-          <div className="mt-6 space-y-4">
-            {pendingCount > 0 && (
-              <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 p-3 rounded-lg">
-                <p className="text-sm text-blue-700 dark:text-blue-300 flex items-center gap-2">
-                  <Info className="h-4 w-4" />
-                  {pendingCount} document{pendingCount > 1 ? 's' : ''} en attente de téléchargement
-                </p>
-              </div>
-            )}
-
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Label>Pièce d'identité</Label>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Carte d'identité, passeport ou titre de séjour</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-                {documentState.idDocument && <CheckCircle className="h-4 w-4 text-green-500" />}
-              </div>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="file"
-                  accept="image/*,application/pdf"
-                  disabled={!isEditing || isKYCValidated()}
-                  onChange={(e) => handleDocumentSelection("idDocument", e.target.files?.[0] || null)}
-                />
-                {documentState.idDocument && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    onClick={() => handleViewDocument(documentState.idDocument)}
-                    className="shrink-0"
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Voir
-                  </Button>
-                )}
-              </div>
-              {pendingDocuments.idDocument && (
-                <p className="text-xs text-blue-600 mt-1">
-                  📎 Fichier sélectionné : {pendingDocuments.idDocument.name}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Label>Document d'agrément</Label>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Diplôme, attestation ou carte professionnelle</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-                {documentState.licenseDocument && <CheckCircle className="h-4 w-4 text-green-500" />}
-              </div>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="file"
-                  accept="image/*,application/pdf"
-                  disabled={!isEditing || isKYCValidated()}
-                  onChange={(e) => handleDocumentSelection("licenseDocument", e.target.files?.[0] || null)}
-                />
-                {documentState.licenseDocument && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    onClick={() => handleViewDocument(documentState.licenseDocument)}
-                    className="shrink-0"
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Voir
-                  </Button>
-                )}
-              </div>
-              {pendingDocuments.licenseDocument && (
-                <p className="text-xs text-blue-600 mt-1">
-                  📎 Fichier sélectionné : {pendingDocuments.licenseDocument.name}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Label>Assurance RCP</Label>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Attestation d'assurance responsabilité civile professionnelle</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-                {documentState.insuranceDocument && <CheckCircle className="h-4 w-4 text-green-500" />}
-              </div>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="file"
-                  accept="image/*,application/pdf"
-                  disabled={!isEditing || isKYCValidated()}
-                  onChange={(e) => handleDocumentSelection("insuranceDocument", e.target.files?.[0] || null)}
-                />
-                {documentState.insuranceDocument && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="default"
-                    onClick={() => handleViewDocument(documentState.insuranceDocument)}
-                    className="shrink-0"
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Voir
-                  </Button>
-                )}
-              </div>
-              {pendingDocuments.insuranceDocument && (
-                <p className="text-xs text-blue-600 mt-1">
-                  📎 Fichier sélectionné : {pendingDocuments.insuranceDocument.name}
-                </p>
-              )}
-            </div>
-          </div>
+          {/* Les documents se consultent et se remplacent dans la section « Documents KYC » : une seconde
+              série de champs fichier et de boutons « Voir » faisait doublon sur le même écran. */}
+          <p className="mt-4 text-sm text-muted-foreground flex items-start gap-2">
+            <Info className="h-4 w-4 mt-0.5 shrink-0" />
+            Consultez, envoyez ou remplacez vos documents dans la section « Documents KYC ».
+          </p>
         </CardContent>
       </Card>
 

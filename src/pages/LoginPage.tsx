@@ -49,23 +49,16 @@ export default function LoginPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Link to="/patient-login" className="block">
-                  <Button 
-                    variant="patient" 
-                    size="xl" 
-                    className="w-full"
-                  >
+                <Button asChild variant="patient" size="xl" className="w-full">
+                  <Link to="/patient-login">
                     Se connecter en tant que patient
-                  </Button>
-                </Link>
-                <Link to="/login" className="block">
-                  <Button 
-                    variant="outline" 
-                    className="w-full"
-                  >
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/login">
                     Connexion avec OTP
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 <div className="pt-4 border-t text-center">
                   <p className="text-sm text-muted-foreground mb-2">
                     Pas encore de compte ?
@@ -91,23 +84,16 @@ export default function LoginPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Link to="/practitioner-login" className="block">
-                  <Button 
-                    variant="practitioner" 
-                    size="xl" 
-                    className="w-full"
-                  >
+                <Button asChild variant="practitioner" size="xl" className="w-full">
+                  <Link to="/practitioner-login">
                     Se connecter en tant que praticien
-                  </Button>
-                </Link>
-                <Link to="/login" className="block">
-                  <Button 
-                    variant="outline" 
-                    className="w-full"
-                  >
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/login">
                     Connexion avec OTP
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 <div className="pt-4 border-t text-center">
                   <p className="text-sm text-muted-foreground mb-2">
                     Pas encore de compte ?

@@ -188,11 +188,11 @@ export default function PractitionerLogin() {
                     <p className="text-sm text-muted-foreground mb-2">
                       Pas encore de compte praticien ?
                     </p>
-                    <Link to="/signup/practitioner">
-                      <Button variant="outline" className="w-full">
+                    <Button asChild variant="outline" className="w-full">
+                      <Link to="/signup/practitioner">
                         Créer un compte praticien
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               </form>

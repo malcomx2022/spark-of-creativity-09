@@ -139,16 +139,16 @@ export default function ResetPassword() {
               </div>
               
               <div className="space-y-3">
-                <Link to="/forgot-password">
-                  <Button variant="patient" size="xl" className="w-full">
+                <Button asChild variant="patient" size="xl" className="w-full">
+                  <Link to="/forgot-password">
                     Demander un nouveau lien
-                  </Button>
-                </Link>
-                <Link to="/login-email">
-                  <Button variant="outline" className="w-full">
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/login-email">
                     Retour à la connexion
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </div>
             </Card>
           </div>

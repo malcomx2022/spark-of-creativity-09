@@ -131,10 +131,10 @@ export default function SessionsTab({
             <p className="text-muted-foreground mb-2 font-semibold">
               {emptyState.title}
             </p>
-            <p className="text-sm text-muted-foreground mb-4">
+            {/* Pas de second bouton « Créer une séance de groupe » : celui de l'en-tête reste visible. */}
+            <p className="text-sm text-muted-foreground">
               {emptyState.subtitle}
             </p>
-            <CreateGroupSessionDialog coachId={coach.id} />
           </CardContent>
         </Card>
       )}

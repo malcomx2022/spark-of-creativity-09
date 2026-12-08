@@ -370,12 +370,15 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
     },
     {
       key: 'insurance_document_url',
-      label: 'Diplôme/Certificat',
+      // Même champ, libellé selon le métier (comme la file KYC de l'administration)
+      label: practitionerData?.practitioner_type === 'coach_sportif' ? 'Diplôme/Certificat' : 'Assurance RCP',
       url: documentUrls.insurance_document_url,
       icon: <FileText className="h-4 w-4" />,
-      description: documentDescriptions['insurance_document_url'],
+      description: practitionerData?.practitioner_type === 'coach_sportif'
+        ? documentDescriptions['insurance_document_url']
+        : "Attestation d'assurance responsabilité civile professionnelle",
     },
-  ], [documentUrls]);
+  ], [documentUrls, practitionerData?.practitioner_type]);
 
   // Calculate statistics
   const stats = useMemo(() => {
@@ -690,8 +693,9 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                           <p>Télécharger</p>
                         </TooltipContent>
                       </Tooltip>
-                      {/* Show update button only if KYC is incomplete or rejected */}
-                      {(practitionerData?.kyc_status === 'incomplete' || practitionerData?.kyc_status === 'rejected') && (
+                      {/* Remplacement possible tant que le dossier n'est pas validé (règle reprise de l'ancienne
+                          carte « Statut d'agrément », retirée car elle doublait cette section). */}
+                      {practitionerData?.kyc_status !== 'approved' && (
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button

@@ -172,8 +172,10 @@ All colors MUST be HSL.
       font-size: 16px !important;
     }
     
-    /* Optimize touch targets */
-    button, a {
+    /* Optimize touch targets. Les cases à cocher, interrupteurs et boutons radio Radix sont des
+       <button> : les exclure évite de les étirer en rectangles de 44 px (leur libellé associé
+       reste la zone tactile). */
+    button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]), a {
       min-height: 44px;
     }
   }

@@ -2,7 +2,6 @@ import type { PractitionerProfile } from "@/types/practitioner";
 import AvailabilitySection from "@/components/dashboard/practitioner/AvailabilitySection";
 import { PaymentInfoSection } from "@/components/dashboard/practitioner/PaymentInfoSection";
 import { PractitionerRatesSection } from "@/components/dashboard/practitioner/PractitionerRatesSection";
-import { DocumentsSection } from "@/components/dashboard/practitioner/DocumentsSection";
 
 interface AvailabilityTabProps {
   practitionerId: string;
@@ -15,7 +14,6 @@ export default function AvailabilityTab({ practitionerId, practitionerData }: Av
       <AvailabilitySection practitionerId={practitionerId} practitionerData={practitionerData} />
       <PractitionerRatesSection practitionerId={practitionerId} />
       <PaymentInfoSection practitionerId={practitionerId} />
-      <DocumentsSection practitionerData={practitionerData} />
     </div>
   );
 }
