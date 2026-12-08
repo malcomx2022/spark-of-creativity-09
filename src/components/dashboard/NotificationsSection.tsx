@@ -359,13 +359,14 @@ export function NotificationsSection() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
+          {/* Titre et filtres empilés sur mobile : en ligne, le filtre sortait de l'écran (390 px). */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle className="flex min-w-0 flex-wrap items-center gap-2">
               <Bell className="h-5 w-5" />
               Notifications récentes
               <Badge variant="secondary">{filteredNotifications.length}</Badge>
             </CardTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as 'all' | 'unread' | 'read')}>
                 <SelectTrigger className="w-[140px]">
                   <Filter className="h-4 w-4 mr-2" />

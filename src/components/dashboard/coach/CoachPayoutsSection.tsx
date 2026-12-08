@@ -601,20 +601,23 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
 
       {/* Payment History Tabs */}
       <Tabs defaultValue="sessions" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="sessions" className="gap-2">
-            <Users className="h-4 w-4" />
-            Séances de groupe ({groupSessionPayments.length})
-          </TabsTrigger>
-          <TabsTrigger value="appointments" className="gap-2">
-            <FileText className="h-4 w-4" />
-            Rendez-vous ({appointmentPayments.length})
-          </TabsTrigger>
-          <TabsTrigger value="payouts" className="gap-2">
-            <DollarSign className="h-4 w-4" />
-            Reversements ({payouts.length})
-          </TabsTrigger>
-        </TabsList>
+        {/* Onglets défilants sur mobile (trois libellés avec compteur dépassaient 390 px) */}
+        <div className="overflow-x-auto">
+          <TabsList className="min-w-max">
+            <TabsTrigger value="sessions" className="gap-2">
+              <Users className="h-4 w-4" />
+              Séances de groupe ({groupSessionPayments.length})
+            </TabsTrigger>
+            <TabsTrigger value="appointments" className="gap-2">
+              <FileText className="h-4 w-4" />
+              Rendez-vous ({appointmentPayments.length})
+            </TabsTrigger>
+            <TabsTrigger value="payouts" className="gap-2">
+              <DollarSign className="h-4 w-4" />
+              Reversements ({payouts.length})
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="sessions">
           <Card>

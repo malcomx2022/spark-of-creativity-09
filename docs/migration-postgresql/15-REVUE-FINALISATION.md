@@ -1242,3 +1242,36 @@ Nouveau composant `components/ui/password-input.tsx` (même rendu ; libellé acc
 bouton 44×44 px qui ne soumet pas le formulaire ; `autoComplete="new-password"` à l'inscription).
 Test : `ui/__tests__/password-input.test.tsx`. Chromium bureau et 390 px : bascule indépendante des deux
 champs, pas de débordement horizontal. Front : `npm test` 178 tests (181 après fusion de la précision « Autre »), typecheck, lint et build ok.
+
+## 23. Revue complète des écrans : boutons en double et débordements mobiles — 8 décembre 2026
+
+**Méthode.** Parcours Chromium automatisé (preview du build, API NestJS `NODE_ENV=test` à fournisseurs
+factices, PostgreSQL 16 local, comptes de recette patient, praticien, coach et admin) en 1280 px et 390 px :
+133 écrans et onglets. Pour chaque écran, relevé des boutons et liens visibles portant le même nom accessible,
+et du défilement horizontal du document. Doublons propres à chaque élément conservés : « Demander un
+rendez-vous » par carte, « Historique » par ligne KYC, « Gérer » par clé d'API, menus d'en-tête et pied de page.
+
+**Doublons corrigés.**
+- Connexion (`/login-email`, `/patient-login`, `/practitioner-login`), mot de passe oublié, réinitialisation :
+  `<Link>` entourant un `<Button>` (deux éléments interactifs, deux arrêts de tabulation) → `Button asChild`.
+- Reçu de paiement : second ✕ de l'en-tête retiré (`DialogContent` fournit le sien).
+- Profil praticien et coach : « Statut d'agrément » doublait « Documents KYC » (mêmes trois fichiers, deux
+  boutons « Voir », et `insurance_document_url` libellé « Assurance RCP » ici, « Diplôme/Certificat » là). La
+  carte garde statut, commentaire et alerte ; les fichiers se gèrent dans « Documents KYC », où le remplacement
+  reste possible tant que le dossier n'est pas `approved` (règle de l'ancienne carte) et où le libellé suit le
+  métier, comme `KYCQueue`. Coach : « Documents KYC » passe de Disponibilité à Profil.
+- « Zone d'intervention » : bouton « Actualiser » retiré (même requête que « Profil professionnel »). Les
+  « Actualiser » restants rechargent des données distinctes et ont un nom accessible propre.
+- Coach : un seul « Créer une séance de groupe » (en-tête). Admin : sous-onglet Finance › Webhooks retiré
+  (même liste que l'onglet « Webhooks », cible des notifications `/admin?tab=webhooks`).
+
+**Mobile (390 px).** Cases à cocher, interrupteurs et radios Radix sont des `<button>` : la règle
+`button { min-height: 44px }` les étirait (16×44 px) ; ils en sont exclus (16×16 px mesurés). Débordements
+corrigés par retour à la ligne : en-tête « Notifications récentes », filtres Webhooks et Audit, schéma de
+reversement (Finance), en-têtes API et Recherches ; sous-onglets Revenus du coach défilants.
+
+**Contrôles** (08/12/2026, Node 22). `NoNestedButtons.test.tsx` : 6 tests ; les 5 tests de pages échouent sur
+le code antérieur. Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 186 tests ok (187 après fusion de l'affichage du mot de passe), `npm run lint`
+ok, `npm run build` ok. Chromium après correction : aucun élément imbriqué sur les trois écrans de connexion,
+un seul « Créer une séance de groupe », aucun défilement horizontal sur les onglets signalés (notifications
+patient, revenus et notifications coach, Finance, API, Audit, Webhooks, Recherches).

@@ -278,7 +278,7 @@ export function WebhooksSection() {
         <CardContent>
           {/* Filtres */}
           <div className="flex flex-wrap gap-4 mb-4">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Filter className="h-4 w-4 text-muted-foreground" />
               <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
                 <SelectTrigger className="w-[150px]">
@@ -303,7 +303,7 @@ export function WebhooksSection() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">Du</span>
               <Input
                 type="date"

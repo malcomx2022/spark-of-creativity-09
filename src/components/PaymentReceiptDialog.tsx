@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Download, X } from 'lucide-react';
+import { Download } from 'lucide-react';
 import type { Payment } from '@/types/payment';
 import { formatAmount, PAYMENT_STATUS_LABELS } from '@/lib/payment-config';
 import type { jsPDF } from 'jspdf';
@@ -147,17 +147,9 @@ export function PaymentReceiptDialog({ open, onOpenChange, payment }: PaymentRec
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
+        {/* La fermeture est assurée par le bouton ✕ de DialogContent (un second ✕ faisait doublon). */}
         <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle>Reçu de paiement</DialogTitle>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => onOpenChange(false)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+          <DialogTitle>Reçu de paiement</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6">

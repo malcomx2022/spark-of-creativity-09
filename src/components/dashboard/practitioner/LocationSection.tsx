@@ -8,12 +8,11 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  MapPin, Navigation, Loader2, Check, RefreshCw, Copy, MapPinned,
+  MapPin, Navigation, Loader2, Check, Copy, MapPinned,
   Radius, Building2, HelpCircle, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { api } from '@/lib/api';
-import { useQueryClient } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AddressSearchInput } from '@/components/AddressSearchInput';
 
@@ -24,11 +23,9 @@ interface LocationSectionProps {
 
 export function LocationSection({ practitionerId, practitionerData }: LocationSectionProps) {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
@@ -59,26 +56,6 @@ export function LocationSection({ practitionerId, practitionerData }: LocationSe
       communesCount: practitionerData?.communes_served?.length || 0,
     };
   }, [practitionerData]);
-
-  // Fonction de rafraîchissement
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await queryClient.invalidateQueries({ queryKey: ["practitioner", practitionerData?.user_id] });
-      toast({
-        title: "Actualisé",
-        description: "Les données ont été rafraîchies.",
-      });
-    } catch {
-      toast({
-        title: "Erreur",
-        description: "Impossible de rafraîchir les données.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
 
   // Fonction de copie
   const handleCopy = async (text: string, fieldName: string) => {
@@ -291,15 +268,8 @@ export function LocationSection({ practitionerId, practitionerData }: LocationSe
             Définissez votre localisation et zone de couverture
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-        >
-          <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-          Actualiser
-        </Button>
+        {/* Pas de bouton « Actualiser » ici : celui de « Profil professionnel », en haut de l'onglet,
+            recharge déjà la même fiche praticien. */}
       </div>
 
       {/* Statistiques */}

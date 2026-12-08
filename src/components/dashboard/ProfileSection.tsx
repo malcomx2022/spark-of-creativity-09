@@ -200,6 +200,7 @@ export function ProfileSection() {
           size="sm"
           onClick={() => refetch()}
           disabled={isFetching}
+          aria-label="Actualiser le profil personnel"
         >
           <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} />
           Actualiser

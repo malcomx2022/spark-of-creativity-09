@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from '@/hooks/use-toast';
 import { PayoutsManagementSection } from './PayoutsManagementSection';
 import { RefundsSection } from './RefundsSection';
-import { WebhooksSection } from './WebhooksSection';
 import { PaymentEventsSection } from './PaymentEventsSection';
 import { FundsReleaseSection } from './FundsReleaseSection';
 import ReconciliationSection from './ReconciliationSection';
@@ -280,7 +279,7 @@ export function FinanceSection() {
       <Card className="bg-muted/30 border-dashed">
         <CardContent className="py-4">
           <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-medium">Workflow de reversement :</span>
               <Badge variant="outline">1. Patient paie</Badge>
               <span>→</span>
@@ -297,7 +296,8 @@ export function FinanceSection() {
       </Card>
 
       <Tabs defaultValue="realtime">
-        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-9">
+        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-8">
+          {/* Webhooks : onglet principal « Webhooks » de l'administration (même liste, avec la configuration). */}
           <TabsTrigger value="realtime">Flux temps réel</TabsTrigger>
           <TabsTrigger value="payments">Paiements</TabsTrigger>
           <TabsTrigger value="payouts">Reversements</TabsTrigger>
@@ -305,7 +305,6 @@ export function FinanceSection() {
           <TabsTrigger value="release">Release Fonds</TabsTrigger>
           <TabsTrigger value="remboursements">Remboursements</TabsTrigger>
           <TabsTrigger value="reconciliation">Réconciliation</TabsTrigger>
-          <TabsTrigger value="webhooks">Webhooks</TabsTrigger>
           <TabsTrigger value="events">Événements</TabsTrigger>
         </TabsList>
 
@@ -553,10 +552,6 @@ export function FinanceSection() {
 
         <TabsContent value="reconciliation">
           <ReconciliationSection />
-        </TabsContent>
-
-        <TabsContent value="webhooks">
-          <WebhooksSection />
         </TabsContent>
 
         <TabsContent value="events">
