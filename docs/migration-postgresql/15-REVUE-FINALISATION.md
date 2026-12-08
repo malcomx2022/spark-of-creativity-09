@@ -1657,7 +1657,7 @@ Partout ailleurs, les animations continuaient :
   alternatif. Il remplace le `window.open`, qui laissait à la page ouverte l'accès à `window.opener`.
 - Dépôt de fichier : la zone affiche l'anneau de focus quand son champ est focalisé au clavier
   (`has-[:focus-visible]`). Safari prend en charge `:has` depuis la version 15.4.
-- Boutons de copie : nommés « Copier le numéro (MTN) », puis « Copié ». Icônes en `aria-hidden`.
+- Boutons de copie : nommés « Copier le numéro (MTN Mobile Money) », puis « Copié ». Icônes en `aria-hidden`.
 - Non modifiés :
   - les lignes qui contiennent déjà un bouton nommé dont le clic remonte (notes de soin, rapports de
     consultation) ;
