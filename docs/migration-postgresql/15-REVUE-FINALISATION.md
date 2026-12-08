@@ -2063,3 +2063,35 @@ contrôle `expectedCurrentStatus`.
   - Après : 1 fenêtre, 1 voile, 1 champ ; Échap ferme.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 280 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
+## 46. Coach : « Modifier la séance » repart des valeurs enregistrées — 8 décembre 2026
+
+**Constat.** Suite de la revue des fenêtres d'édition (§45). Dans l'espace coach, `EditGroupSessionDialog` remplissait
+son formulaire dans un effet qui ne dépendait que de l'objet `session`. Deux conséquences :
+- *Saisie abandonnée reprise.* Le coach modifie une séance, clique sur « Annuler », puis rouvre la même séance : l'objet
+  n'a pas changé, le formulaire n'est pas rechargé et affiche les modifications abandonnées comme si elles étaient
+  enregistrées. Un « Modifier la séance » les enregistrait alors sans que le coach les ait voulues.
+- *Saisie en cours effacée.* Tout rechargement de la liste des séances pendant la saisie (reconnexion réseau sur des
+  données de plus de 5 minutes, invalidation `['group-sessions']`) fournit un nouvel objet pour la même séance et
+  remplace la saisie par les valeurs enregistrées.
+
+Le formulaire de tarifs du praticien (`PractitionerRatesSection`) et la FAQ du support se réinitialisent déjà à chaque
+ouverture ; non modifiés.
+
+**Correction.** Le formulaire est rempli une fois par ouverture, depuis la séance enregistrée. La séance chargée est
+mémorisée tant que la fenêtre est ouverte, et oubliée à sa fermeture. Ne changent pas : la validation, l'appel
+`PATCH /group-sessions/:id` et l'invalidation après succès.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/EditGroupSessionDialog.test.tsx` (nouveau), 2 tests :
+  - une modification annulée n'est pas reprise à la réouverture de la même séance (avant : « Nom abandonné ») ;
+  - un rechargement de la liste pendant la saisie la conserve (avant : saisie remplacée par « Yoga matinal »).
+  - Sur le code antérieur, les 2 tests échouent.
+- Preview Chromium à 1280 px, compte coach de recette, API et PostgreSQL 16 locaux. Une séance de test a été créée
+  temporairement dans la base de recette locale, puis supprimée.
+  - Avant : la réouverture après « Annuler » affiche « Nom abandonné ».
+  - Après : elle affiche le nom enregistré.
+  - Le rechargement pendant la saisie n'a pas été reproduit dans le navigateur : il faut une reconnexion réseau sur
+    des données de plus de 5 minutes. Il est couvert par le test unitaire.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 296 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
