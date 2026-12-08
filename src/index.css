@@ -32,10 +32,13 @@ All colors MUST be HSL.
     /* Contraste AA (≥ 4,5:1, document 15 §27) : même teinte, luminosité réduite (39 % → 34 %). */
     --primary: 200 98% 34%;          /* Bleu médical professionnel */
     --primary-foreground: 0 0% 100%;
-    --primary-light: 200 95% 45%;
+    /* §41 : fonds sous texte blanc ≥ 4,5:1 (survol du bouton patient, fins de dégradé). */
+    --primary-light: 200 95% 36%;
+    --primary-deep: 205 92% 24%;
     --primary-glow: 200 100% 85%;
 
     --secondary: 156 73% 74%;         /* Vert médical apaisant */
+    --secondary-deep: 156 73% 26%;
     --secondary-foreground: 156 73% 15%;
 
     /* Couleurs d'urgence */
@@ -138,7 +141,7 @@ All colors MUST be HSL.
 
   /* Gradients for medical design - Responsive */
   .gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-light)));
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-deep)));
   }
 
   .gradient-secondary {
@@ -146,7 +149,7 @@ All colors MUST be HSL.
   }
 
   .gradient-hero {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%);
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary-deep)) 100%);
   }
 
   .shadow-medical {
