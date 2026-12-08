@@ -46,8 +46,8 @@ function DocumentViewer({ url, name }: { url: string; name: string }) {
     return (
       <div className="flex flex-col gap-2 mt-4">
         {isLoading && (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin mr-2" />
+          <div role="status" className="flex items-center justify-center py-8">
+            <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin mr-2" />
             Chargement du PDF...
           </div>
         )}
@@ -69,8 +69,8 @@ function DocumentViewer({ url, name }: { url: string; name: string }) {
     return (
       <div className="mt-4">
         {isLoading && (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin mr-2" />
+          <div role="status" className="flex items-center justify-center py-8">
+            <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin mr-2" />
             Chargement de l'image...
           </div>
         )}
@@ -881,8 +881,8 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
               />
             </div>
             {uploadingDocument && (
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
+              <div role="status" className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                 Téléversement en cours...
               </div>
             )}

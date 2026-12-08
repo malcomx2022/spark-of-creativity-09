@@ -1770,6 +1770,51 @@ bouton change déjà (« Création... »).
   L'image jointe de la messagerie n'a pas été vérifiée en navigateur, faute de message avec image dans les données
   locales.
 
+## 37. Indicateurs de chargement des listes, fenêtres, champs et paiements — 8 décembre 2026
+
+**Défaut.** Le §35 a traité les écrans de chargement des onglets. Il restait 45 indicateurs tournants, hors boutons,
+qui n'étaient pas annoncés aux lecteurs d'écran (WCAG 4.1.3) :
+- 34 blocs « icône + texte », ou icône seule, dans des listes et des fenêtres : consultations à rapporter,
+  documents, conversations, historique des tentatives de paiement, recherche d'adresse, disponibilités, attente de
+  redirection FedaPay ;
+- les écrans de chargement complets de l'administration, de l'espace coach, de la recherche de coachs et du lien de
+  réinitialisation du mot de passe ;
+- 8 indicateurs dont l'icône était le seul signal, sans texte. Les plus marquants : l'enregistrement d'une préférence
+  de notification (4 interrupteurs), la vérification du numéro à l'inscription praticien, la carte de recherche et
+  l'espace administrateur ;
+- 4 icônes isolées dans l'Académie. Deux d'entre elles portaient un `aria-label` sur le SVG, sans rôle : il n'est
+  pas annoncé de façon fiable.
+
+**Correction.** Aucun changement visuel :
+- le conteneur reçoit `role="status"`, l'icône `aria-hidden="true"` ;
+- quand le bloc n'affichait pas de texte, un texte réservé aux lecteurs d'écran est ajouté (par exemple
+  « Enregistrement de la préférence… », « Chargement de la carte… ») ;
+- les icônes isolées de l'Académie utilisent `LoadingState` (§35), avec un texte réservé aux lecteurs d'écran ;
+- attente FedaPay (`PaymentDialog`) : seul le titre « Redirection vers FedaPay » est annoncé. Le compteur
+  « Vérification n / N », mis à jour à chaque interrogation, reste hors de la zone, ce qui évite une annonce toutes
+  les quelques secondes ;
+- retour de paiement (`PaymentCallback`) : la description sous le titre est la zone annoncée ;
+- la localisation en cours du formulaire de rendez-vous est déjà dans une `Alert` (`role="alert"`) : seule l'icône
+  est masquée.
+
+Les icônes d'état accompagnées de leur libellé restent décoratives, sans zone annoncée : tentative « en attente »
+dans l'historique, icône du champ d'adresse. Les indicateurs placés dans des boutons ne changent pas : le libellé
+du bouton change déjà. La logique de paiement n'est pas modifiée.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/LoadingState.test.tsx` : 2 tests de plus.
+  - Analyse syntaxique (TypeScript) de tous les sources : chaque indicateur hors bouton est `aria-hidden` et placé
+    dans une zone annoncée (`role="status"`, `Alert`, `LoadingState`).
+  - Rendu de la fenêtre de sélection de consultation et de l'historique des tentatives en cours de chargement : la
+    zone `status` porte le texte attendu.
+  - Sur le code antérieur, les 2 tests échouent et relèvent les 45 emplacements.
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux, réponses retardées :
+  - tableau de bord praticien : l'arbre d'accessibilité expose `status: Chargement...` ;
+  - préférence de notification patient : « Enregistrement de la préférence… » est annoncé, icône masquée.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 262 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Aucun essai avec un vrai lecteur d'écran (NVDA, VoiceOver, TalkBack).
+
 ## 38. Lien d'évitement et focus masqué par l'en-tête fixe — 8 décembre 2026
 
 **Défaut.**

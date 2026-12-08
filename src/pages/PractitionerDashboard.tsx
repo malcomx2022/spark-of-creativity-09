@@ -257,8 +257,8 @@ export default function PractitionerDashboard() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+        <div role="status" className="flex items-center gap-2 text-muted-foreground">
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
           <span>Chargement...</span>
         </div>
       </div>
@@ -480,8 +480,8 @@ export default function PractitionerDashboard() {
                       <div key={appointment.id} className="relative">
                         {processingAppointment === appointment.id && (
                           <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-lg">
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                            <div role="status" className="flex items-center gap-2 text-muted-foreground">
+                              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                               <span>Traitement en cours...</span>
                             </div>
                           </div>

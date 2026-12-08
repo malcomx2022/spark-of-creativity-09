@@ -149,8 +149,9 @@ export default function CoachSearch() {
       <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20">
         <Header />
         <main className="container mx-auto px-4 py-8 pt-24">
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          <div role="status" className="flex items-center justify-center py-12">
+            <div aria-hidden="true" className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            <span className="sr-only">Chargement des coachs…</span>
           </div>
         </main>
       </div>

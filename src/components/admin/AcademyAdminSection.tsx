@@ -23,6 +23,7 @@ import {
   useAcademyAdminSyncState,
   useAcademyAdminWebhookEvents,
 } from '@/hooks/useAcademy';
+import { LoadingState } from '@/components/LoadingState';
 
 const PAGE_SIZE = 25;
 const STATUS_OPTIONS = ['all', 'PENDING', 'ENROLLED', 'IN_PROGRESS', 'COMPLETED', 'CERTIFIED', 'CANCELLED'] as const;
@@ -107,7 +108,7 @@ export function AcademyAdminSection() {
           <CardDescription>Chiffres fournis par Akambi (définitions encore à valider) et décompte DomiCares.</CardDescription>
         </CardHeader>
         <CardContent>
-          {reports.isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : reports.error ? (
+          {reports.isLoading ? <LoadingState label="Chargement des indicateurs…" visibleLabel={false} className="items-start" iconClassName="h-4 w-4 text-current" /> : reports.error ? (
             <p className="text-sm text-destructive">{errorMessage(reports.error)}</p>
           ) : reports.data ? (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -155,7 +156,7 @@ export function AcademyAdminSection() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {enrollments.isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : enrollments.error ? (
+          {enrollments.isLoading ? <LoadingState label="Chargement des inscriptions…" visibleLabel={false} className="items-start" iconClassName="h-4 w-4 text-current" /> : enrollments.error ? (
             <p className="text-sm text-destructive">{errorMessage(enrollments.error)}</p>
           ) : (
             <div className="overflow-x-auto">

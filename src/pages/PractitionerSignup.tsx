@@ -1080,8 +1080,9 @@ export default function PractitionerSignup() {
                           error={fieldErrors.phone}
                         />
                         {isCheckingPhone && (
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                          <div role="status" className="absolute right-3 top-1/2 -translate-y-1/2">
+                            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-muted-foreground" />
+                            <span className="sr-only">Vérification du numéro…</span>
                           </div>
                         )}
                         {!isCheckingPhone && formData.phone.length >= 8 && !fieldErrors.phone && (

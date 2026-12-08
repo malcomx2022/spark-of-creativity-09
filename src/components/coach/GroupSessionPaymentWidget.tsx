@@ -637,8 +637,8 @@ export function GroupSessionPaymentWidget({
 
         {/* Chargement vérification inscription */}
         {isCheckingRegistration && (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <div role="status" className="flex items-center justify-center py-8">
+            <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-primary" />
             <span className="ml-2">Vérification de votre inscription...</span>
           </div>
         )}

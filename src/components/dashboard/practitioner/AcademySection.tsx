@@ -23,6 +23,7 @@ import {
   useAcademyEnrollments,
   useAcademyLaunch,
 } from '@/hooks/useAcademy';
+import { LoadingState } from '@/components/LoadingState';
 
 const TYPE_LABELS: Record<AcademyCourseType, string> = { E_LEARNING: 'En ligne', VISIO_CONFERENCE: 'Visioconférence', PRESENTIEL: 'Présentiel' };
 /** Akambi peut ajouter un type de formation : libellé générique plutôt qu'un badge vide. */
@@ -42,7 +43,7 @@ function CertificateBlock({ enrollmentId }: { enrollmentId: string }) {
   const { toast } = useToast();
   const certificate = useAcademyCertificate(enrollmentId, true);
   const download = useAcademyCertificateDownload();
-  if (certificate.isLoading) return <Loader2 className="h-4 w-4 animate-spin" aria-label="Chargement de l’attestation" />;
+  if (certificate.isLoading) return <LoadingState label="Chargement de l’attestation…" visibleLabel={false} className="items-start" iconClassName="h-4 w-4 text-current" />;
   if (!certificate.data) return null;
   const c = certificate.data;
   return (
@@ -148,7 +149,7 @@ export function AcademySection() {
     });
   };
 
-  if (courses.isLoading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin" aria-label="Chargement" /></div>;
+  if (courses.isLoading) return <LoadingState label="Chargement des formations…" visibleLabel={false} className="py-12" iconClassName="h-6 w-6 text-current" />;
   if (courses.error) {
     const unavailable = courses.error instanceof ApiError && courses.error.status === 503;
     return (

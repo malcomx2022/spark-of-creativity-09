@@ -26,8 +26,8 @@ interface LazyPractitionerMapProps {
 function MapLoadingFallback() {
   return (
     <div className="w-full h-full min-h-[500px] bg-muted rounded-lg flex items-center justify-center">
-      <div className="text-center space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+      <div role="status" className="text-center space-y-4">
+        <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin mx-auto text-primary" />
         <p className="text-muted-foreground">Chargement de la carte...</p>
       </div>
     </div>
