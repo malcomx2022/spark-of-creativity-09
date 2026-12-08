@@ -165,7 +165,7 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-background to-secondary/20 p-4">
+    <main className="min-h-screen flex items-center justify-center bg-gradient-to-b from-background to-secondary/20 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           {status === 'loading' && (
@@ -173,7 +173,7 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
               <div className="mx-auto mb-4">
                 <Loader2 className="h-16 w-16 animate-spin text-primary" />
               </div>
-              <CardTitle>Vérification du paiement</CardTitle>
+              <CardTitle as="h1">Vérification du paiement</CardTitle>
               <CardDescription>Veuillez patienter pendant que nous vérifions votre paiement...</CardDescription>
             </>
           )}
@@ -183,7 +183,7 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
               <div className="mx-auto mb-4">
                 <Loader2 className="h-16 w-16 animate-spin text-primary" />
               </div>
-              <CardTitle>Paiement en attente de confirmation</CardTitle>
+              <CardTitle as="h1">Paiement en attente de confirmation</CardTitle>
               <CardDescription>
                 Validez le paiement sur votre téléphone si ce n'est pas déjà fait. Cette page se met à jour automatiquement dès que
                 FedaPay confirme la transaction.
@@ -196,7 +196,7 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
               <div className="mx-auto mb-4">
                 <Clock className="h-16 w-16 text-warning" />
               </div>
-              <CardTitle>Toujours en attente</CardTitle>
+              <CardTitle as="h1">Toujours en attente</CardTitle>
               <CardDescription>
                 Nous n'avons pas encore reçu la confirmation de FedaPay. Votre paiement n'est pas perdu : son statut sera mis à jour
                 dès réception. Ne relancez pas un nouveau paiement ; vérifiez à nouveau ou retrouvez-le plus tard dans vos paiements.
@@ -209,7 +209,7 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
               <div className="mx-auto mb-4">
                 <CheckCircle2 className="h-16 w-16 text-success" />
               </div>
-              <CardTitle>Paiement confirmé !</CardTitle>
+              <CardTitle as="h1">Paiement confirmé !</CardTitle>
               <CardDescription>
                 Votre paiement de {payment?.amount} {payment?.currency} a été traité avec succès
               </CardDescription>
@@ -221,7 +221,7 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
               <div className="mx-auto mb-4">
                 <XCircle className="h-16 w-16 text-destructive" />
               </div>
-              <CardTitle>Paiement non confirmé</CardTitle>
+              <CardTitle as="h1">Paiement non confirmé</CardTitle>
               <CardDescription>Le paiement a été refusé ou annulé. Vous pouvez réessayer depuis votre tableau de bord.</CardDescription>
             </>
           )}
@@ -231,7 +231,7 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
               <div className="mx-auto mb-4">
                 <XCircle className="h-16 w-16 text-destructive" />
               </div>
-              <CardTitle>Paiement introuvable</CardTitle>
+              <CardTitle as="h1">Paiement introuvable</CardTitle>
               <CardDescription>
                 Nous n'avons pas retrouvé ce paiement. Si vous avez été débité, retrouvez-le dans vos paiements ou contactez le support.
               </CardDescription>
@@ -274,6 +274,6 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

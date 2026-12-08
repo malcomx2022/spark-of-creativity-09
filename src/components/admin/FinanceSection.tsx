@@ -213,7 +213,7 @@ export function FinanceSection() {
       <div className="grid md:grid-cols-6 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Revenus totaux
             </CardTitle>
           </CardHeader>
@@ -223,7 +223,7 @@ export function FinanceSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Commission plateforme
             </CardTitle>
           </CardHeader>
@@ -233,7 +233,7 @@ export function FinanceSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Fonds en rétention (48h)
             </CardTitle>
           </CardHeader>
@@ -244,7 +244,7 @@ export function FinanceSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Prêt à reverser
             </CardTitle>
           </CardHeader>
@@ -255,7 +255,7 @@ export function FinanceSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Paiements en cours
             </CardTitle>
           </CardHeader>
@@ -265,7 +265,7 @@ export function FinanceSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Paiements réussis
             </CardTitle>
           </CardHeader>

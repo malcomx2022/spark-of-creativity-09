@@ -191,7 +191,7 @@ export function WebhooksSection() {
       <div className="grid md:grid-cols-5 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Webhook className="h-4 w-4" />
               Total
             </CardTitle>
@@ -202,7 +202,7 @@ export function WebhooksSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <CheckCircle className="h-4 w-4 text-green-600" />
               Succès
             </CardTitle>
@@ -213,7 +213,7 @@ export function WebhooksSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Clock className="h-4 w-4 text-blue-600" />
               En attente
             </CardTitle>
@@ -224,7 +224,7 @@ export function WebhooksSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <XCircle className="h-4 w-4 text-orange-600" />
               Échoués
             </CardTitle>
@@ -235,7 +235,7 @@ export function WebhooksSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-destructive" />
               Échecs définitifs
             </CardTitle>

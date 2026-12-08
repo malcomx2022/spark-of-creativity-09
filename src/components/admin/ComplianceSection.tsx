@@ -189,7 +189,7 @@ export function ComplianceSection() {
           return (
             <Card key={type}>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                   {type === 'cgu' ? <FileText className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
                   {label}
                 </CardTitle>

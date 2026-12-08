@@ -132,7 +132,7 @@ export default function PractitionerLogin() {
               <div className="w-16 h-16 mx-auto gradient-primary rounded-full flex items-center justify-center mb-4 shadow-glow">
                 <Stethoscope className="h-8 w-8 text-white" />
               </div>
-              <CardTitle className="text-2xl font-bold text-foreground">
+              <CardTitle as="h1" className="text-2xl font-bold text-foreground">
                 Connexion Praticien
               </CardTitle>
               <CardDescription>

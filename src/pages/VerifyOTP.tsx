@@ -133,7 +133,7 @@ export default function VerifyOTP() {
               <div className="w-16 h-16 mx-auto gradient-primary rounded-full flex items-center justify-center mb-4">
                 <Shield className="h-8 w-8 text-white" />
               </div>
-              <CardTitle className="text-2xl font-bold">Vérification</CardTitle>
+              <CardTitle as="h1" className="text-2xl font-bold">Vérification</CardTitle>
               <CardDescription>
                 Entrez le code à 6 chiffres envoyé {type === "sms" ? `au ${phone}` : `à ${email}`}
               </CardDescription>

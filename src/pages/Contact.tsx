@@ -70,7 +70,7 @@ export default function Contact() {
               <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center mb-4">
                 <Phone className="h-6 w-6 text-white" />
               </div>
-              <CardTitle>Téléphone</CardTitle>
+              <CardTitle as="h2">Téléphone</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground mb-2">Ligne d'urgence 24h/24</p>
@@ -89,7 +89,7 @@ export default function Contact() {
               <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center mb-4">
                 <Mail className="h-6 w-6 text-white" />
               </div>
-              <CardTitle>Email</CardTitle>
+              <CardTitle as="h2">Email</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground mb-2">Support général</p>
@@ -108,7 +108,7 @@ export default function Contact() {
               <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center mb-4">
                 <MapPin className="h-6 w-6 text-white" />
               </div>
-              <CardTitle>Adresse</CardTitle>
+              <CardTitle as="h2">Adresse</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
@@ -123,7 +123,7 @@ export default function Contact() {
         <div className="grid lg:grid-cols-2 gap-8">
           <Card>
             <CardHeader>
-              <CardTitle>Horaires d'ouverture</CardTitle>
+              <CardTitle as="h2">Horaires d'ouverture</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -155,7 +155,7 @@ export default function Contact() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Envoyez-nous un message</CardTitle>
+              <CardTitle as="h2">Envoyez-nous un message</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">

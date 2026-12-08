@@ -576,7 +576,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
         <div className="grid gap-4 md:grid-cols-5">
           <Card className="bg-primary/5 border-primary/20">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                 <Wallet className="h-4 w-4" />
                 Solde disponible
                 <Tooltip>
@@ -622,7 +622,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                 <Clock className="h-4 w-4" />
                 En attente
                 <Tooltip>
@@ -647,7 +647,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                 <CreditCard className="h-4 w-4" />
                 En rétention
                 <Tooltip>
@@ -672,7 +672,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
           </Card>
           <Card className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300 flex items-center gap-2">
+              <CardTitle as="p" className="text-sm font-medium text-green-700 dark:text-green-300 flex items-center gap-2">
                 <DollarSign className="h-4 w-4" />
                 Total revenus nets
               </CardTitle>
@@ -712,7 +712,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                 <FileText className="h-4 w-4" />
                 Dernier versement
               </CardTitle>

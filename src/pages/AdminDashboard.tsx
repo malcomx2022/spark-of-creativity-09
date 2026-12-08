@@ -34,6 +34,12 @@ const AcademyAdminSection = lazy(() => import("@/components/admin/AcademyAdminSe
 
 const ADMIN_TABS = ["dashboard", "admins", "kyc", "operations", "finance", "support", "otp", "api", "compliance", "audit", "webhooks", "search-activity", "academy"] as const;
 
+const ADMIN_TAB_TITLES: Record<string, string> = {
+  dashboard: "Vue d'ensemble", admins: 'Administrateurs', kyc: 'KYC', operations: 'Opérations', finance: 'Finance',
+  support: 'Support', otp: 'OTP', api: 'API', compliance: 'Conformité', audit: 'Audit', webhooks: 'Webhooks',
+  'search-activity': 'Recherches', academy: 'Academy',
+};
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { isAdmin, isLoading, role } = useIsAdmin();
@@ -129,7 +135,7 @@ export default function AdminDashboard() {
                     <Shield className="h-6 w-6 text-white" />
                   </div>
                   <div>
-                    <CardTitle className="text-2xl">Tableau de bord administrateur</CardTitle>
+                    <CardTitle as="h1" className="text-2xl">Tableau de bord administrateur</CardTitle>
                     <CardDescription className="break-all">
                       Bienvenue, {user?.email || 'administrateur'}
                     </CardDescription>
@@ -227,6 +233,9 @@ export default function AdminDashboard() {
               )}
             </TabsList>
           </div>
+
+          {/* Titre de la section ouverte (lecteurs d'écran) : relie le h1 de la page aux titres h3 des cartes. */}
+          <h2 className="sr-only">{ADMIN_TAB_TITLES[activeTab] ?? 'Administration'}</h2>
 
           {/* P2 #19: Wrapping lazy-loaded components with ErrorBoundary */}
           <TabsContent value="dashboard" className="space-y-4">

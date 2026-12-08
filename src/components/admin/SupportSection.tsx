@@ -274,7 +274,7 @@ export function SupportSection() {
       <div className="grid md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Tickets ouverts
             </CardTitle>
           </CardHeader>
@@ -284,7 +284,7 @@ export function SupportSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Tickets en cours
             </CardTitle>
           </CardHeader>
@@ -294,7 +294,7 @@ export function SupportSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               FAQs publiées
             </CardTitle>
           </CardHeader>
@@ -304,7 +304,7 @@ export function SupportSection() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
               Total FAQs
             </CardTitle>
           </CardHeader>

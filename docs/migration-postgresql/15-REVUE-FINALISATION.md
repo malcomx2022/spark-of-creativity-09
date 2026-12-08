@@ -1388,6 +1388,48 @@ coach et administrateur en 1280 px. Script hors dépôt ; axe-core n'est pas ajo
 - points de repère (`main` unique, régions).
 - Le dégradé du bouton « Je suis patient » (accueil) n'est pas mesuré par axe ; non vérifié.
 
+## 28. Plan des titres et zones de page — 8 décembre 2026
+
+**Défaut.** Défauts modérés laissés ouverts au §27 (axe-core), plus ceux relevés sur 11 pages publiques
+ajoutées à l'audit :
+- *Pas de titre principal* : 19 écrans, dont connexion, inscriptions, confirmation d'e-mail et espace admin.
+  Le titre visible y était le `CardTitle` de shadcn, toujours rendu en `<h3>`.
+- *Ordre des titres sauté* : 23 écrans, en `h1 → h3`. Les indicateurs chiffrés des tableaux de bord
+  (« Rendez-vous à venir », « À traiter », « Revenus totaux »…) étaient des `<h3>`, et les titres d'alerte
+  des `<h5>`.
+- *Zone principale* : l'accueil, la confirmation d'e-mail et le retour de paiement n'avaient pas de `<main>`.
+- *Navigations* : deux `<nav>` portaient le même nom « Navigation principale » (en-tête et tuiles de l'espace
+  patient).
+
+**Correction.**
+- `CardTitle` accepte `as` (`h1`, `h2`, `h3`, `h4` ou `p` ; `h3` par défaut, donc sans effet ailleurs).
+  Style inchangé.
+- Titres de page en `h1` : 13 pages d'authentification, d'inscription, de paiement et d'administration.
+- Sections et cartes placées directement sous le `h1` passées en `h2` : inscriptions, contact, triage, CGU,
+  confidentialité, choix du profil, résultats et carte de recherche, pied de page.
+- Les 79 libellés d'indicateurs chiffrés deviennent des paragraphes (`as="p"`), les deux titres de graphiques
+  restent des titres.
+- `AlertTitle` est rendu en `<div>` ; le nom affiché sur la photo de profil est un paragraphe.
+- Espace admin : un `h2` réservé aux lecteurs d'écran porte le nom de l'onglet ouvert, entre le `h1` et les
+  cartes.
+- `<main>` ajouté sur l'accueil, la confirmation d'e-mail et le retour de paiement ; la navigation par tuiles
+  de l'espace patient s'appelle « Sections de mon espace ».
+- Ponctuel : adresses e-mail soulignées dans le texte (CGU, confidentialité) ; « Disponible / Indisponible » de
+  la recherche en nuance 700.
+- Aucun changement visuel : aucune règle CSS ne cible les balises de titre.
+
+**Contrôles** (08/12/2026, Node 22).
+- `pages/__tests__/HeadingOutline.test.tsx` : 7 tests. Six pages vérifient un seul `h1`, aucun saut de niveau et
+  un `<main>` ; le septième vérifie le rendu de `CardTitle` et `AlertTitle`. Tous échouent sur le code antérieur.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 206 tests ok, `npm run lint` ok,
+  `npm run build` ok.
+- `npx playwright test --project chromium` : 40 scénarios ok (projet WebKit non lancé localement, couvert par la
+  CI).
+- axe-core relancé après correction sur 23 pages publiques en 390 px et tous les onglets des quatre rôles en
+  1280 px : 0 défaut, toutes gravités confondues.
+- Non vérifié : `/verify-otp` sans état de navigation (la page redirige et ne rend rien) et la navigation par
+  titres avec un lecteur d'écran réel.
+
 ## 29. Affichage mobile à 320 px et zones tactiles — 8 décembre 2026
 
 **Défaut.** Mesure Playwright (preview, API et PostgreSQL locaux, mobile tactile 320×640) de 19 pages publiques
@@ -1420,6 +1462,6 @@ et de chaque onglet des quatre espaces.
 - Mesure Playwright après correction, à 320 et 390 px : aucun débordement horizontal sur l'ensemble des écrans.
 - Zone tactile vérifiée dans Chromium à 320 px (`elementFromPoint` à 4 px de chaque côté du dessin, inscription
   patient et triage), et un toucher à 4 px du bord coche bien la case. Capture des disponibilités à 320 px.
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 201 tests ok, `npm run lint` ok,
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 201 tests ok (208 après fusion du §28), `npm run lint` ok,
   `npm run build` ok, `npx playwright test --project chromium` ok. WebKit n'a pas été lancé localement ; il est
   couvert par la CI.
