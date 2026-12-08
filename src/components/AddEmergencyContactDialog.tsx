@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER } from '@/lib/benin-phone';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { api } from '@/lib/api';
@@ -85,7 +86,9 @@ export function AddEmergencyContactDialog({ userId }: AddEmergencyContactDialogP
               value={formData.phone}
               onChange={(value) => setFormData({ ...formData, phone: value })}
               countryCode="+229"
-              localNumberLength={8}
+              localNumberLength={BENIN_PHONE_LENGTH}
+              validationPattern={BENIN_PHONE_PATTERN}
+              placeholder={BENIN_PHONE_PLACEHOLDER}
             />
           </div>
           <div>
@@ -98,7 +101,7 @@ export function AddEmergencyContactDialog({ userId }: AddEmergencyContactDialogP
             />
           </div>
           <div className="flex gap-2">
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={!BENIN_PHONE_PATTERN.test(formData.phone) || loading}>
               {loading ? 'Ajout...' : 'Ajouter'}
             </Button>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

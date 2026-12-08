@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER } from "@/lib/benin-phone";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -340,8 +341,8 @@ export default function PractitionerSignup() {
     // Téléphone
     if (!phone) {
       errors.phone = "Téléphone requis";
-    } else if (!/^\+?[0-9]{8,15}$/.test(phone.replace(/\s/g, ''))) {
-      errors.phone = "Numéro de téléphone invalide (format: +229XXXXXXXX)";
+    } else if (!BENIN_PHONE_PATTERN.test(phone.replace(/\s/g, ''))) {
+      errors.phone = BENIN_PHONE_ERROR;
     }
     
     // Email
@@ -821,7 +822,7 @@ export default function PractitionerSignup() {
           errorDetails = ["Veuillez vérifier votre connexion internet et réessayer."];
         } else if (errorMessage.includes('phone') || errorMessage.includes('téléphone')) {
           userMessage = "Numéro de téléphone invalide ou déjà utilisé";
-          errorDetails = ["Vérifiez votre numéro de téléphone. Format attendu: +229XXXXXXXX"];
+          errorDetails = ["Vérifiez votre numéro de téléphone. Format attendu : +229 01 XX XX XX XX"];
           
           setFieldErrors(prev => ({
             ...prev,
@@ -1072,7 +1073,9 @@ export default function PractitionerSignup() {
                           value={formData.phone}
                           onChange={(value) => handleInputChange('phone', value)}
                           countryCode="+229"
-                          localNumberLength={8}
+                          localNumberLength={BENIN_PHONE_LENGTH}
+                          validationPattern={BENIN_PHONE_PATTERN}
+                          placeholder={BENIN_PHONE_PLACEHOLDER}
                           error={fieldErrors.phone}
                         />
                         {isCheckingPhone && (

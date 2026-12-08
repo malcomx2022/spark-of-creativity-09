@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER, toBeninTenDigits } from '@/lib/benin-phone';
 import { Label } from '@/components/ui/label';
 import { useUpdateEmergencyContact } from '@/hooks/useProfile';
 
@@ -33,7 +34,7 @@ export function EditEmergencyContactDialog({ contact, userId, open, onOpenChange
     if (contact) {
       setFormData({
         name: contact.name || '',
-        phone: contact.phone || '',
+        phone: toBeninTenDigits(contact.phone),
         relationship: contact.relationship || '',
       });
     }
@@ -75,7 +76,9 @@ export function EditEmergencyContactDialog({ contact, userId, open, onOpenChange
               value={formData.phone}
               onChange={(value) => setFormData({ ...formData, phone: value })}
               countryCode="+229"
-              localNumberLength={8}
+              localNumberLength={BENIN_PHONE_LENGTH}
+              validationPattern={BENIN_PHONE_PATTERN}
+              placeholder={BENIN_PHONE_PLACEHOLDER}
             />
           </div>
           <div>
@@ -88,7 +91,7 @@ export function EditEmergencyContactDialog({ contact, userId, open, onOpenChange
             />
           </div>
           <div className="flex gap-2">
-            <Button type="submit" disabled={updateContact.isPending}>
+            <Button type="submit" disabled={!BENIN_PHONE_PATTERN.test(formData.phone) || updateContact.isPending}>
               {updateContact.isPending ? 'Enregistrement...' : 'Enregistrer'}
             </Button>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

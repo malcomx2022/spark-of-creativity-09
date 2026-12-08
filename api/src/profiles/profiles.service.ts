@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { normalizePhoneNumber } from '../auth/phone.util';
+import { normalizeAccountPhone } from '../auth/phone.util';
 import { withDateOnly } from '../common/utils/date-only';
 import { DatabaseService } from '../database/database.service';
 import type { Profile, ProfileUpdate } from '../database/types';
@@ -21,7 +21,7 @@ export class ProfilesService {
   async updateOwn(userId: string, dto: UpdateProfileDto): Promise<Profile> {
     const patch: ProfileUpdate = {
       ...(dto.fullName !== undefined ? { full_name: dto.fullName } : {}),
-      ...(dto.phone !== undefined ? { phone: normalizePhoneNumber(dto.phone) } : {}),
+      ...(dto.phone !== undefined ? { phone: normalizeAccountPhone(dto.phone) } : {}),
       ...(dto.gender !== undefined ? { gender: dto.gender } : {}),
       ...(dto.dateOfBirth !== undefined ? { date_of_birth: dto.dateOfBirth } : {}),
       ...(dto.avatarUrl !== undefined ? { avatar_url: dto.avatarUrl } : {}),

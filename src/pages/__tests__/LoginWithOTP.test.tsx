@@ -48,7 +48,7 @@ vi.mock('@/lib/api', () => ({
 
 const { mockSendOTP, mockVerifyOTP, mockNavigate, mockGetSession, mockGetUser, mockMe } = mocks;
 
-const user = { id: 'user-1', email: 'u@test.com', phone: '+22912345678', emailVerified: true, phoneVerified: true, metadata: {}, createdAt: '' };
+const user = { id: 'user-1', email: 'u@test.com', phone: '+2290112345678', emailVerified: true, phoneVerified: true, metadata: {}, createdAt: '' };
 
 describe('LoginWithOTP navigation', () => {
   beforeEach(() => {
@@ -74,7 +74,8 @@ describe('LoginWithOTP navigation', () => {
 
     const phoneInput = await screen.findByLabelText(/numéro de téléphone/i);
     await ue.clear(phoneInput);
-    await ue.type(phoneInput, '+22912345678');
+    // Plan béninois à 10 chiffres : la saisie locale commence par 01.
+    await ue.type(phoneInput, '0112345678');
 
     await ue.click(screen.getByRole('button', { name: /envoyer le code/i }));
 

@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
-import { normalizePhoneNumber } from '../auth/phone.util';
+import { normalizeAccountPhone, phoneLookupVariants } from '../auth/phone.util';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { DB, Practitioner, PractitionerUpdate } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
@@ -50,8 +50,8 @@ export class PractitionersService {
   // Inscription atomique (ex create-practitioner-account)
   // ---------------------------------------------------------------------------
   async register(userId: string, dto: RegisterPractitionerDto) {
-    const phone = normalizePhoneNumber(dto.practitioner.phone);
-    const profilePhone = normalizePhoneNumber(dto.profile.phone);
+    const phone = normalizeAccountPhone(dto.practitioner.phone);
+    const profilePhone = normalizeAccountPhone(dto.profile.phone);
 
     // Décodage + validation (type, taille 5 Mo, magic bytes) avant toute écriture.
     const decoded = new Map<DocumentKey, { contentType: string; body: Buffer }>();
@@ -66,7 +66,7 @@ export class PractitionersService {
     );
     if (existing) return { success: true, alreadyExists: true, practitioner: existing };
     const phoneTaken = await this.database.runAs(SERVICE_CONTEXT, (trx) =>
-      trx.selectFrom('practitioners').select('id').where('phone', '=', phone).where('user_id', '!=', userId).executeTakeFirst(),
+      trx.selectFrom('practitioners').select('id').where('phone', 'in', phoneLookupVariants(phone)).where('user_id', '!=', userId).executeTakeFirst(),
     );
     if (phoneTaken) throw new ConflictException('Ce numéro de téléphone est déjà utilisé par un autre praticien');
 
@@ -147,7 +147,7 @@ export class PractitionersService {
   }
 
   private async upsertProfile(trx: Transaction<DB>, userId: string, p: { fullName: string; phone: string; gender: 'homme' | 'femme' | 'autre' | 'non_specifie' | null; dateOfBirth: string | null }) {
-    const conflict = await trx.selectFrom('profiles').select('id').where('phone', '=', p.phone).where('id', '!=', userId).executeTakeFirst();
+    const conflict = await trx.selectFrom('profiles').select('id').where('phone', 'in', phoneLookupVariants(p.phone)).where('id', '!=', userId).executeTakeFirst();
     if (conflict) throw new ConflictException('Ce numéro de téléphone est déjà utilisé par un autre compte');
     await trx
       .insertInto('profiles')

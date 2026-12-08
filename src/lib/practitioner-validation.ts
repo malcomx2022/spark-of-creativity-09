@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BENIN_PHONE_ERROR, BENIN_PHONE_PATTERN } from "@/lib/benin-phone";
 
 // Schéma de validation pour l'inscription praticien
 export const practitionerSignupSchema = z.object({
@@ -35,7 +36,7 @@ export const practitionerSignupSchema = z.object({
   
   phone: z.string()
     .trim()
-    .regex(/^\+?[0-9]{8,15}$/, "Numéro de téléphone invalide (format: +229XXXXXXXX)"),
+    .regex(BENIN_PHONE_PATTERN, BENIN_PHONE_ERROR),
   
   email: z.string()
     .trim()

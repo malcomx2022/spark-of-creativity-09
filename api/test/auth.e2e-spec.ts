@@ -19,7 +19,9 @@ process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://domicares_a
 const unique = Date.now().toString(36);
 const email = `e2e-${unique}@domicares.test`;
 const password = 'Motdepasse#2026';
-const phone = `+2299${String(Date.now()).slice(-7)}`;
+const phone = `+229019${String(Date.now()).slice(-7)}`;
+/** Même ligne au format antérieur au 30/11/2024 (8 chiffres, sans le préfixe 01). */
+const legacyPhone = `+229${phone.slice(6)}`;
 
 describe('Auth (e2e)', () => {
   let app: NestFastifyApplication;
@@ -179,10 +181,34 @@ describe('Auth (e2e)', () => {
     expect(ok.json().user.phoneVerified).toBe(true);
   });
 
-  it('OTP : numéro inconnu → nouveau compte + profil créé par trigger', async () => {
-    const newPhone = `+2296${String(Date.now()).slice(-7)}`;
-    await app.inject({ method: 'POST', url: '/api/auth/otp/send', payload: { phoneNumber: newPhone } });
-    const res = await app.inject({ method: 'POST', url: '/api/auth/otp/verify', payload: { phoneNumber: newPhone, code: FakeOtpProvider.CODE } });
+  it('OTP : un compte enregistré à 8 chiffres est retrouvé avec le numéro à 10 chiffres', async () => {
+    await db.runAs({ role: 'service_role' }, async (trx) => {
+      await trx.updateTable('users').set({ phone: legacyPhone }).where('id', '=', userId).execute();
+      await trx.updateTable('profiles').set({ phone: legacyPhone }).where('id', '=', userId).execute();
+    });
+    const ok = await app.inject({ method: 'POST', url: '/api/auth/otp/verify', payload: { phoneNumber: phone, code: FakeOtpProvider.CODE } });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().user.id).toBe(userId);
+    expect(ok.json().isNewUser).toBe(false);
+    // Le compte prend le format à 10 chiffres ; le profil garde sa valeur (correspondance à la recherche).
+    expect(ok.json().user.phone).toBe(phone);
+
+    // Une inscription avec la même ligne, sous l'autre format, est refusée.
+    const dup = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: { email: `dup-${email}`, password, fullName: 'Doublon', phone, userType: 'patient' },
+    });
+    expect(dup.statusCode).toBe(409);
+    await db.runAs({ role: 'service_role' }, (trx) => trx.updateTable('profiles').set({ phone }).where('id', '=', userId).execute());
+  });
+
+  it('OTP : numéro inconnu → nouveau compte + profil créé par trigger (numéro à 8 chiffres converti)', async () => {
+    const typed = `+2296${String(Date.now()).slice(-7)}`;
+    const newPhone = `+22901${typed.slice(4)}`;
+    await app.inject({ method: 'POST', url: '/api/auth/otp/send', payload: { phoneNumber: typed } });
+    expect(app.get(FakeOtpProvider).sent.at(-1)?.phone).toBe(newPhone);
+    const res = await app.inject({ method: 'POST', url: '/api/auth/otp/verify', payload: { phoneNumber: typed, code: FakeOtpProvider.CODE } });
     expect(res.statusCode).toBe(200);
     expect(res.json().isNewUser).toBe(true);
     const profile = await db.db.selectFrom('profiles').selectAll().where('id', '=', res.json().user.id).executeTakeFirst();
