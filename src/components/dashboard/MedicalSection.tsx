@@ -536,6 +536,7 @@ export function MedicalSection() {
                 </Label>
                 <Input
                   id="doctor_name"
+                  autoComplete="off"
                   value={formData.primary_doctor_name}
                   onChange={(e) => setFormData({ ...formData, primary_doctor_name: e.target.value })}
                   placeholder="Dr. Jean Dupont"
@@ -549,6 +550,7 @@ export function MedicalSection() {
                 <div className="flex gap-2">
                   <Input
                     id="doctor_email"
+                    autoComplete="off"
                     type="email"
                     value={formData.primary_doctor_email}
                     onChange={(e) => setFormData({ ...formData, primary_doctor_email: e.target.value })}
@@ -579,6 +581,7 @@ export function MedicalSection() {
                 <div className="flex gap-2">
                   <Input
                     id="doctor_phone"
+                    autoComplete="off"
                     type="tel"
                     value={formData.primary_doctor_phone}
                     onChange={(e) => setFormData({ ...formData, primary_doctor_phone: e.target.value })}

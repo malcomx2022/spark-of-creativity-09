@@ -1490,6 +1490,7 @@ export function PaymentDialog({
                   <Label htmlFor="payer-name">Nom complet du payeur *</Label>
                   <Input
                     id="payer-name"
+                    autoComplete="name"
                     type="text"
                     placeholder="Ex: Jean Dupont"
                     value={payerName}
@@ -1505,6 +1506,7 @@ export function PaymentDialog({
                   <Label htmlFor="payer-email">Email du payeur (optionnel)</Label>
                   <Input
                     id="payer-email"
+                    autoComplete="email"
                     type="email"
                     placeholder="Ex: jean@example.com"
                     value={payerEmail}
