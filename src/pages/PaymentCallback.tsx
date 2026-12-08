@@ -171,20 +171,20 @@ export default function PaymentCallback({ initialDelayMs = 2000, pollIntervalMs 
           {status === 'loading' && (
             <>
               <div className="mx-auto mb-4">
-                <Loader2 className="h-16 w-16 animate-spin text-primary" />
+                <Loader2 aria-hidden="true" className="h-16 w-16 animate-spin text-primary" />
               </div>
               <CardTitle as="h1">Vérification du paiement</CardTitle>
-              <CardDescription>Veuillez patienter pendant que nous vérifions votre paiement...</CardDescription>
+              <CardDescription role="status">Veuillez patienter pendant que nous vérifions votre paiement...</CardDescription>
             </>
           )}
 
           {status === 'pending' && !timedOut && (
             <>
               <div className="mx-auto mb-4">
-                <Loader2 className="h-16 w-16 animate-spin text-primary" />
+                <Loader2 aria-hidden="true" className="h-16 w-16 animate-spin text-primary" />
               </div>
               <CardTitle as="h1">Paiement en attente de confirmation</CardTitle>
-              <CardDescription>
+              <CardDescription role="status">
                 Validez le paiement sur votre téléphone si ce n'est pas déjà fait. Cette page se met à jour automatiquement dès que
                 FedaPay confirme la transaction.
               </CardDescription>

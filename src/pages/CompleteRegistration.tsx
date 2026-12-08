@@ -163,8 +163,8 @@ export default function CompleteRegistration() {
 
           <CardContent className="space-y-6">
             {status === 'checking' && (
-              <div className="flex flex-col items-center gap-4 py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <div role="status" className="flex flex-col items-center gap-4 py-8">
+                <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-primary" />
                 <p className="text-muted-foreground">Vérification de votre inscription...</p>
               </div>
             )}
@@ -222,8 +222,8 @@ export default function CompleteRegistration() {
             )}
 
             {status === 'processing' && (
-              <div className="flex flex-col items-center gap-4 py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <div role="status" className="flex flex-col items-center gap-4 py-8">
+                <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-primary" />
                 <p className="text-muted-foreground">Finalisation de votre inscription...</p>
                 <p className="text-xs text-muted-foreground">Cela peut prendre quelques instants</p>
               </div>

@@ -402,8 +402,8 @@ export default function PractitionerSearch() {
               ) : isLoadingPractitioners ? (
                 <Card>
                   <CardContent className="p-6">
-                    <div className="flex flex-col items-center gap-3">
-                      <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                    <div role="status" className="flex flex-col items-center gap-3">
+                      <Loader2 aria-hidden="true" className="h-12 w-12 animate-spin text-primary" />
                       <p className="text-sm text-muted-foreground">Chargement des praticiens...</p>
                     </div>
                   </CardContent>
@@ -515,8 +515,9 @@ export default function PractitionerSearch() {
               <CardContent>
                 <div className="h-[500px]">
                   {isLoadingMapbox ? (
-                    <div className="flex items-center justify-center h-full">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <div role="status" className="flex items-center justify-center h-full">
+                      <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-primary" />
+                      <span className="sr-only">Chargement de la carte…</span>
                     </div>
                   ) : !mapboxToken ? (
                     <div className="flex items-center justify-center h-full text-muted-foreground">

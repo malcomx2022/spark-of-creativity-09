@@ -102,8 +102,9 @@ export default function AdminDashboard() {
       <div className="min-h-screen bg-gradient-to-br from-destructive/10 to-destructive/5">
         <Header />
         <main className="container mx-auto p-4 mt-20">
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <div role="status" className="flex items-center justify-center py-8">
+            <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-primary" />
+            <span className="sr-only">Chargement de l’espace administrateur…</span>
           </div>
         </main>
       </div>

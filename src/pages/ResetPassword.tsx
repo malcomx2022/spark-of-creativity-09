@@ -110,8 +110,8 @@ export default function ResetPassword() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+        <div role="status" className="text-center">
+          <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin mx-auto text-primary" />
           <p className="mt-2 text-muted-foreground">Vérification du lien...</p>
         </div>
       </div>

@@ -91,8 +91,8 @@ export default function SessionsTab({
       </div>
 
       {isLoadingSessions ? (
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+        <div role="status" className="text-center py-12">
+          <div aria-hidden="true" className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground">Chargement des séances...</p>
         </div>
       ) : sortedSessions && sortedSessions.length > 0 ? (

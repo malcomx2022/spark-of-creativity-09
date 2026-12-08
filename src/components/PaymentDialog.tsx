@@ -1284,8 +1284,9 @@ export function PaymentDialog({
         return (
           <div className="space-y-4">
             <div className="flex flex-col items-center justify-center py-6 space-y-3">
-              <Loader2 className="h-12 w-12 animate-spin text-primary" />
-              <p className="text-lg font-semibold">Redirection vers FedaPay</p>
+              <Loader2 aria-hidden="true" className="h-12 w-12 animate-spin text-primary" />
+              {/* Annonce unique : le compteur de vérification, mis à jour à chaque interrogation, reste hors de la zone. */}
+              <p role="status" className="text-lg font-semibold">Redirection vers FedaPay</p>
               <p className="text-sm text-muted-foreground text-center">
                 Une requête USSD est envoyée sur votre téléphone : saisissez votre code PIN Mobile Money pour valider la transaction.
               </p>
@@ -1582,8 +1583,8 @@ export function PaymentDialog({
 
         {/* ✅ CORRECTION P2-7: Indicateur de chargement pendant vérification */}
         {isCheckingExistingPayment && (
-          <div className="flex items-center justify-center py-4 gap-2 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
+          <div role="status" className="flex items-center justify-center py-4 gap-2 text-muted-foreground">
+            <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
             <span className="text-sm">Vérification en cours...</span>
           </div>
         )}

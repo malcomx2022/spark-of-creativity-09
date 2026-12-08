@@ -129,8 +129,8 @@ export function ApiManagementSection() {
 
   if (isLoading) {
     return (
-      <div className="text-center py-8">
-        <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2" />
+      <div role="status" className="text-center py-8">
+        <RefreshCw aria-hidden="true" className="h-8 w-8 animate-spin mx-auto mb-2" />
         <p>Chargement de la configuration...</p>
       </div>
     );

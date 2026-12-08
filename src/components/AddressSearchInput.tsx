@@ -317,7 +317,7 @@ export function AddressSearchInput({
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
               {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
               ) : (
                 <MapPin className="h-4 w-4" />
               )}
@@ -334,8 +334,8 @@ export function AddressSearchInput({
           <Command shouldFilter={false}>
             <CommandList>
               {loading && (
-                <div className="flex items-center justify-center p-4">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                <div role="status" className="flex items-center justify-center p-4">
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                   <span className="ml-2 text-sm text-muted-foreground">Recherche en cours...</span>
                 </div>
               )}

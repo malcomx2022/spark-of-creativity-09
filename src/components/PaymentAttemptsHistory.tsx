@@ -21,8 +21,9 @@ export function PaymentAttemptsHistory({ appointmentId }: PaymentAttemptsHistory
           <CardTitle className="text-sm">Historique des tentatives</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-center py-4">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <div role="status" className="flex items-center justify-center py-4">
+            <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin text-muted-foreground" />
+            <span className="sr-only">Chargement de l’historique des tentatives…</span>
           </div>
         </CardContent>
       </Card>
@@ -42,7 +43,7 @@ export function PaymentAttemptsHistory({ appointmentId }: PaymentAttemptsHistory
       case 'timeout':
         return <Clock className="h-4 w-4 text-warning" />;
       case 'pending':
-        return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
+        return <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-muted-foreground" />;
     }
   };
 

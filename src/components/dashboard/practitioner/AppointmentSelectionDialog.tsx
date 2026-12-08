@@ -78,8 +78,9 @@ export const AppointmentSelectionDialog = ({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          <div role="status" className="flex items-center justify-center py-8">
+            <div aria-hidden="true" className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <span className="sr-only">Chargement des consultations…</span>
           </div>
         ) : completedAppointments.length === 0 ? (
           <Alert>
