@@ -1858,6 +1858,48 @@ du bouton change déjà. La logique de paiement n'est pas modifiée.
   `scroll-padding` est pris en charge par Safari depuis la version 14.1. Le comportement de la tabulation dans
   Safari sur iPhone, avec clavier physique, n'a pas été vérifié sur appareil.
 
+## 39. Déconnexion pour inactivité commune aux onglets — 8 décembre 2026
+
+**Constat.** `useIdleTimeout` (monté par `ProtectedRoute`) déconnectait après 15 minutes sans activité **dans
+l'onglet**. Or la session est partagée par tous les onglets (`localStorage`, `lib/api/session.ts`) :
+- un onglet DomiCares laissé ouvert appelait `auth.signOut()` au bout de 15 minutes et déconnectait aussi l'onglet
+  où l'utilisateur travaillait, avec perte de la saisie en cours (formulaire de rendez-vous, rapport, message) ;
+- l'avertissement s'affichait seulement dans l'onglet oublié, 10 secondes, sans moyen de prolonger la session
+  (WCAG 2.2.1, réglage du délai).
+
+**Correction.**
+- `lib/idle-activity.ts` : chaque onglet publie l'heure de sa dernière activité dans `domicares.last-activity`
+  (au plus une écriture toutes les 5 s pour `mousemove` et `scroll`) ; `lastActivity()` retient la plus récente,
+  tous onglets confondus.
+- `hooks/useIdleTimeout.tsx` : un seul minuteur, recalculé depuis cette valeur. L'événement `storage` le
+  recalcule dans les autres onglets ; un avertissement affiché disparaît dès qu'un onglet redevient actif.
+- L'avertissement reste affiché jusqu'à l'échéance (60 s) et propose « Rester connecté », qui prolonge la session
+  de tous les onglets.
+- Inchangés : délais (15 min, avertissement 1 min avant), nettoyage à la déconnexion (cache, `user_type`,
+  `practitioner_id`), message « Session expirée », retour à l'accueil, valeur renvoyée `{ showWarning, resetTimer }`.
+- Stockage indisponible : l'onglet ne compte que sa propre activité, comme avant.
+
+À l'échéance, chaque onglet ouvert appelle `/auth/logout` ; le second appel porte sur une session déjà fermée,
+comme auparavant lorsque plusieurs onglets expiraient.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/IdleTimeout.test.tsx` : 5 tests (horloge simulée).
+  - Activité dans un autre onglet : pas de déconnexion à 15 min, déconnexion 15 min après la dernière activité.
+  - Sans activité : avertissement d'une minute avec « Rester connecté » à 14 min, déconnexion à 15 min.
+  - « Rester connecté » publie l'activité et retire l'avertissement.
+  - L'avertissement disparaît quand un autre onglet redevient actif.
+  - Écriture partagée limitée à une toutes les 5 s, sans perdre l'activité locale.
+  - Sur le code antérieur, les 5 tests échouent.
+- `KeyboardActions.test.tsx` : `ToastAction` (bouton Radix) ajouté aux commandes clavier reconnues.
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux, deux onglets du même patient, horloge simulée :
+  - ancien code : l'onglet inactif déconnecte les deux onglets alors que l'utilisateur travaille dans l'autre ;
+  - nouveau code : aucune déconnexion après 20 min d'activité dans le second onglet ; avertissement dans les deux
+    onglets après 14 min sans activité ; « Rester connecté » dans l'un retire l'avertissement des deux ;
+    déconnexion des deux onglets 15 min après la dernière activité.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 273 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Non vérifié : Safari iOS sur appareil (onglets suspendus en arrière-plan, minuteurs ralentis).
+
 ## 43. Finalité des champs de données personnelles (autocomplete) — 8 décembre 2026
 
 **Constat.** La plupart des formulaires (inscription, connexion, profil, téléphone de paiement) déclaraient déjà leur

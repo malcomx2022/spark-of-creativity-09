@@ -79,7 +79,7 @@ const sourceFiles = () => (readdirSync('src', { recursive: true }) as string[])
   .filter((file) => file.endsWith('.tsx') && !file.includes('__tests__') && !file.startsWith(join('components', 'ui')));
 
 /** Éléments natifs ou composants qui sont déjà des commandes clavier. */
-const INTERACTIVE = /^(a|button|input|select|textarea|label|summary|Button|Link|NavLink|Input|Textarea|Checkbox|Switch|RadioGroupItem|TabsTrigger|DropdownMenuItem|SelectItem|AlertDialogAction|AlertDialogCancel)$/;
+const INTERACTIVE = /^(a|button|input|select|textarea|label|summary|Button|Link|NavLink|Input|Textarea|Checkbox|Switch|RadioGroupItem|TabsTrigger|DropdownMenuItem|SelectItem|AlertDialogAction|AlertDialogCancel|ToastAction)$/;
 
 it('aucun élément non interactif ne porte un clic sans équivalent clavier', () => {
   const offenders: string[] = [];
