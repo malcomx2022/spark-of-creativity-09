@@ -680,7 +680,7 @@ export function PaymentsSection() {
              <div className="space-y-2">
                <Label htmlFor="phone">Numéro de téléphone</Label>
                <Input
-                 id="phone"
+                 id="phone" autoComplete="tel"
                  type="tel"
                  placeholder="Ex: 0123456789"
                  value={phoneNumber}
