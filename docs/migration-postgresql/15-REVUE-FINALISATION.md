@@ -1227,3 +1227,11 @@ focus conservé, `aria-invalid`, texte seul ignoré sans l'option). Chromium : a
 bordure rouge, focus sur le champ ; adresse libre → `POST /auth/register` avec
 `pendingOnboarding.address = { label: "Domicile", address: "Cotonou carré 1027 Djidjè" }`.
 Front : `npm test` 177 tests, typecheck, lint et build ok.
+
+**Même écran : antécédent « Autre », 08/12.** Cocher « Autre » enregistrait le mot « Autre » dans
+`chronicDiseases`, sans indication exploitable pour le praticien. Correction : la case fait apparaître
+« Précisez l'antécédent * » (200 caractères au plus), exigé tant qu'elle est cochée ; `lib/medical-history.ts`
+remplace « Autre » par « Autre : <précision> » dans la liste envoyée (format et route API inchangés).
+Tests : `lib/__tests__/medical-history.test.ts`. Chromium (preview, API simulée) : sans précision, message
+et focus sur le champ, aucun envoi ; avec « Drépanocytose », `pendingOnboarding.medicalHistory =
+["Asthme", "Autre : Drépanocytose"]`. Front : `npm test` 180 tests, typecheck, lint et build ok.
