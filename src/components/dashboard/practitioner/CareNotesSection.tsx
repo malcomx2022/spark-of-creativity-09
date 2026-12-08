@@ -23,6 +23,7 @@ import { fr } from 'date-fns/locale';
 import { api, isApiError, errorMessage } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import { CareNotesConfirmDialog } from './CareNotesConfirmDialog';
+import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
 
 /** Fiche praticien de l'utilisateur connecté (GET /practitioners/me). */
 interface PractitionerMe {
@@ -218,10 +219,10 @@ export default function CareNotesSection() {
               completedAppointments.slice(0, notesLimit).map((apt) => (
                 <div
                   key={apt.id}
-                  className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${
+                  {...pressableProps(() => handleSelectAppointment(apt.id), { pressed: selectedAppointmentId === apt.id })}
+                  className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${PRESSABLE_FOCUS} ${
                     selectedAppointmentId === apt.id ? 'bg-primary/5 border-primary' : ''
                   }`}
-                  onClick={() => handleSelectAppointment(apt.id)}
                 >
                   <div>
                     <p className="font-medium">{apt.patientName}</p>

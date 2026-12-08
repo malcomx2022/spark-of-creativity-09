@@ -32,6 +32,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, auth, errorMessage } from '@/lib/api';
 import { completePatientOnboardingFromMetadata } from '@/lib/patient-onboarding';
 import { formatAmount } from '@/lib/payment-config';
+import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
 import { getPersistedPaymentState, clearPersistedPaymentState } from '@/lib/payment-storage';
 
 /** Colonnes de `GET /payments` utilisées par le tableau de bord. */
@@ -578,12 +579,9 @@ export default function PatientDashboard() {
         {/* ✅ CORRECTION P2-8: Grille de navigation sur desktop avec aria-labels */}
         <nav className="hidden lg:grid lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8" aria-label="Sections de mon espace">
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("appointments"))}
             aria-label="Accéder aux rendez-vous"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("appointments")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("appointments")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Rendez-vous</CardTitle>
@@ -595,12 +593,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("group-sessions"))}
             aria-label="Accéder aux séances de groupe"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("group-sessions")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("group-sessions")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Séances de groupe</CardTitle>
@@ -612,12 +607,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("triage"))}
             aria-label="Accéder à l'évaluation santé"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("triage")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("triage")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Évaluation santé</CardTitle>
@@ -629,12 +621,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("reports"))}
             aria-label="Accéder aux rapports de consultation"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("reports")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("reports")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Rapports</CardTitle>
@@ -647,12 +636,9 @@ export default function PatientDashboard() {
 
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("messages"))}
             aria-label="Accéder aux messages"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("messages")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("messages")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Messages</CardTitle>
@@ -664,12 +650,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("profile"))}
             aria-label="Accéder au profil"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("profile")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("profile")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Mon profil</CardTitle>
@@ -681,12 +664,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("medical"))}
             aria-label="Accéder au dossier médical"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("medical")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("medical")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Dossier médical</CardTitle>
@@ -698,12 +678,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("payments"))}
             aria-label="Accéder aux paiements"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("payments")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("payments")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Paiements</CardTitle>
@@ -715,12 +692,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("notifications"))}
             aria-label="Accéder aux notifications"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("notifications")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("notifications")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Notifications</CardTitle>
@@ -732,12 +706,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("reviews"))}
             aria-label="Accéder aux avis"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("reviews")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("reviews")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Avis</CardTitle>
@@ -749,12 +720,9 @@ export default function PatientDashboard() {
           </Card>
 
           <Card
-            role="button"
-            tabIndex={0}
+            {...pressableProps(() => setActiveTab("support"))}
             aria-label="Accéder au support"
-            className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            onClick={() => setActiveTab("support")}
-            onKeyDown={(e) => e.key === 'Enter' && setActiveTab("support")}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Support</CardTitle>

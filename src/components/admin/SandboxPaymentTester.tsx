@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CheckCircle2, XCircle, Ban, Loader2 } from 'lucide-react';
+import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
 import { useQuery } from '@tanstack/react-query';
 
 interface PendingPayment {
@@ -125,12 +126,12 @@ export function SandboxPaymentTester() {
             {pendingPayments && pendingPayments.length > 0 ? (
               <div className="space-y-2">
                 {pendingPayments.map((payment) => (
-                  <div 
+                  <div
                     key={payment.id}
-                    className={`p-3 border rounded-md cursor-pointer hover:bg-muted/50 transition-colors ${
+                    {...pressableProps(() => setPaymentId(payment.id), { pressed: paymentId === payment.id })}
+                    className={`p-3 border rounded-md cursor-pointer hover:bg-muted/50 transition-colors ${PRESSABLE_FOCUS} ${
                       paymentId === payment.id ? 'bg-muted border-primary' : ''
                     }`}
-                    onClick={() => setPaymentId(payment.id)}
                   >
                     <div className="flex justify-between items-start">
                       <div className="space-y-1">
