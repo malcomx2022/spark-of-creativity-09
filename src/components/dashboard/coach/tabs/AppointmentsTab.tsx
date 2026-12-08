@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { CardDescription, Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AppointmentCard } from "@/components/AppointmentCard";
+import { PractitionerStatusControl } from "@/components/PractitionerStatusControl";
 import { Calendar } from "lucide-react";
 
 interface AppointmentsTabProps {
@@ -85,11 +86,19 @@ export default function AppointmentsTab({
           <h3 className="text-lg font-semibold">Confirmés</h3>
           <div className="grid gap-4">
             {categorizedAppointments.confirmed.map((appointment) => (
-              <AppointmentCard
-                key={appointment.id}
-                appointment={appointment}
-                userRole="practitioner"
-              />
+              <div key={appointment.id} className="space-y-3">
+                <AppointmentCard
+                  appointment={appointment}
+                  userRole="practitioner"
+                />
+                <PractitionerStatusControl
+                  appointmentId={appointment.id}
+                  currentStatus={appointment.practitionerStatus ?? 'assigned'}
+                  patientName={appointment.patientName}
+                  patientAddress={appointment.address}
+                  appointmentTime={appointment.time}
+                />
+              </div>
             ))}
           </div>
         </div>

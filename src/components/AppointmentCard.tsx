@@ -229,7 +229,7 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
               💳 Payer maintenant
             </Button>
           )}
-          {userRole === 'practitioner' && appointment.status === 'confirmed' && onComplete && (
+          {userRole === 'practitioner' && (appointment.status === 'confirmed' || appointment.status === 'in-progress') && onComplete && (
             <Button onClick={() => onComplete(appointment.id)} size="sm" variant="secondary" className="flex-1">
               Terminer
             </Button>

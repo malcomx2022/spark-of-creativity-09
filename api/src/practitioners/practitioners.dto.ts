@@ -88,7 +88,8 @@ export const availableQuerySchema = z.object({
   longitude: z.coerce.number().min(-180).max(180),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format AAAA-MM-JJ'),
   time: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Format HH:MM'),
-  radiusKm: z.coerce.number().min(1).max(200).default(10),
+  // Rayon entier : un rayon décimal permettrait de mesurer la distance exacte par dichotomie.
+  radiusKm: z.coerce.number().int().min(1).max(200).default(10),
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 export type AvailableQuery = z.infer<typeof availableQuerySchema>;

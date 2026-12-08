@@ -36,6 +36,14 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+/**
+ * Distance publiée au demi-kilomètre (minimum 0,5 km) : une distance au mètre près, demandée depuis
+ * plusieurs points, permettrait de retrouver par triangulation l'adresse enregistrée du praticien.
+ */
+export function publicDistanceKm(km: number): number {
+  return Math.max(0.5, Math.round(km * 2) / 2);
+}
+
 @Injectable()
 export class PractitionersService {
   private readonly logger = new Logger(PractitionersService.name);
@@ -220,7 +228,7 @@ export class PractitionersService {
           ? !!exception.is_available
           : slots.some((s) => s.practitioner_id === p.id && String(s.start_time).slice(0, 5) <= time && String(s.end_time).slice(0, 5) > time);
         const { latitude: _lat, longitude: _lng, ...pub } = p;
-        return { ...withRating(pub), distanceKm: Number(p.distanceKm.toFixed(2)), isAvailableAt, hasException: !!exception };
+        return { ...withRating(pub), distanceKm: publicDistanceKm(p.distanceKm), isAvailableAt, hasException: !!exception };
       });
       const first = results.find((r) => r.isAvailableAt) ?? null;
       return { found: !!first, practitioner: first, practitioners: results.slice(0, q.limit) };

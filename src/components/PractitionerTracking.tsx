@@ -1,75 +1,77 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { formatDistanceToNow } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MapPin, MessageSquare, Navigation, Clock, CheckCircle2 } from 'lucide-react';
-import { api, onTableChange, subscribeAppointment } from '@/lib/api';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import { CheckCircle2, Loader2, MapPin, MessageSquare, Navigation } from 'lucide-react';
+import { api, onTableChange, subscribeAppointment } from '@/lib/api';
+import type { PractitionerTrackingStatus } from '@/types/appointment';
+
+const PractitionerTrackingMap = lazy(() => import('./PractitionerTrackingMap'));
 
 const ENV_MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
 
 interface PublicConfig {
   mapboxToken: string | null;
-  features: Record<string, boolean>;
 }
 
-/** Colonnes de suivi de `GET /appointments/:id`. */
+/** Colonnes de suivi de `GET /appointments/:id` (position renvoyée seulement pendant le trajet). */
 interface TrackedAppointment {
   practitioner_status?: string | null;
-  practitioner_latitude?: number | null;
-  practitioner_longitude?: number | null;
+  practitioner_latitude?: number | string | null;
+  practitioner_longitude?: number | string | null;
+  practitioner_last_location_update?: string | null;
 }
 
-interface PractitionerTrackingProps {
+export interface PractitionerTrackingProps {
   appointmentId: string;
   practitionerName: string;
-  practitionerImage?: string;
   patientAddress: string;
-  patientLat?: number;
-  patientLng?: number;
+  /** Statut connu par la liste, affiché avant la première lecture. */
+  initialStatus?: PractitionerTrackingStatus;
   onOpenMessaging?: () => void;
 }
 
-type TrackingStatus = 'assigned' | 'preparing' | 'en_route' | 'arrived' | 'in_progress';
-
-const STATUS_LABELS: Record<TrackingStatus, string> = {
-  assigned: 'Assigné',
+const TRACKING_LABELS: Record<PractitionerTrackingStatus, string> = {
+  assigned: 'Rendez-vous confirmé',
   preparing: 'Se prépare',
   en_route: 'En route',
   arrived: 'Arrivé',
   in_progress: 'Consultation en cours',
 };
 
-const STATUS_COLORS: Record<TrackingStatus, string> = {
+const STATUS_COLORS: Record<PractitionerTrackingStatus, string> = {
   assigned: 'bg-gray-500',
   preparing: 'bg-blue-500',
   en_route: 'bg-amber-500',
-  arrived: 'bg-green-500',
+  arrived: 'bg-green-600',
   in_progress: 'bg-primary',
 };
 
-const isTrackingStatus = (value: unknown): value is TrackingStatus => typeof value === 'string' && value in STATUS_LABELS;
+const STATUS_MESSAGES: Record<PractitionerTrackingStatus, string> = {
+  assigned: 'Vous serez prévenu dès que le praticien se mettra en route.',
+  preparing: 'Le praticien se prépare pour votre rendez-vous.',
+  en_route: 'Le praticien est en route vers votre adresse.',
+  arrived: 'Le praticien est arrivé à votre adresse.',
+  in_progress: 'La consultation est en cours.',
+};
 
-export function PractitionerTracking({
-  appointmentId,
-  practitionerName,
-  practitionerImage,
-  patientAddress,
-  patientLat,
-  patientLng,
-  onOpenMessaging,
-}: PractitionerTrackingProps) {
-  const [status, setStatus] = useState<TrackingStatus>('assigned');
-  const [practitionerLocation, setPractitionerLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [eta] = useState<string | null>(null);
-  const [map, setMap] = useState<mapboxgl.Map | null>(null);
-  const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
+const isTrackingStatus = (value: unknown): value is PractitionerTrackingStatus => typeof value === 'string' && value in TRACKING_LABELS;
 
-  // Jeton Mapbox : variable d'environnement en priorité, sinon configuration publique de l'API
+function coordinate(value: number | string | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** Suivi du praticien côté patient : statut en temps réel et, pendant le trajet, sa position. */
+export function PractitionerTracking({ appointmentId, practitionerName, patientAddress, initialStatus = 'assigned', onOpenMessaging }: PractitionerTrackingProps) {
+  const [status, setStatus] = useState<PractitionerTrackingStatus>(initialStatus);
+  const [location, setLocation] = useState<{ lat: number; lng: number; updatedAt: string | null } | null>(null);
+
   const { data: publicConfig } = useQuery({
     queryKey: ['public-config'],
     queryFn: () => api.get<PublicConfig>('/config/public', { auth: false }),
@@ -78,172 +80,85 @@ export function PractitionerTracking({
   });
   const mapboxToken = ENV_MAPBOX_TOKEN || publicConfig?.mapboxToken || null;
 
-  // Relire le rendez-vous (statut et position du praticien)
   const refreshTracking = useCallback(async () => {
     try {
       const appointment = await api.get<TrackedAppointment>(`/appointments/${appointmentId}`);
-      if (isTrackingStatus(appointment.practitioner_status)) {
-        setStatus(appointment.practitioner_status);
-      }
-      if (appointment.practitioner_latitude && appointment.practitioner_longitude) {
-        setPractitionerLocation({
-          lat: Number(appointment.practitioner_latitude),
-          lng: Number(appointment.practitioner_longitude),
-        });
-      }
-    } catch (error) {
-      console.error('Erreur chargement du suivi du praticien:', error);
+      if (isTrackingStatus(appointment.practitioner_status)) setStatus(appointment.practitioner_status);
+      const lat = coordinate(appointment.practitioner_latitude);
+      const lng = coordinate(appointment.practitioner_longitude);
+      setLocation(lat !== null && lng !== null ? { lat, lng, updatedAt: appointment.practitioner_last_location_update ?? null } : null);
+    } catch {
+      // Le statut affiché reste le dernier connu ; la prochaine notification relancera la lecture.
     }
   }, [appointmentId]);
 
-  // Écouter les mises à jour en temps réel (room du rendez-vous, puis relecture)
   useEffect(() => {
-    refreshTracking();
-
+    void refreshTracking();
     const unsubscribeRoom = subscribeAppointment(appointmentId);
     const offChanges = onTableChange('appointments', (event) => {
-      if (event.id === appointmentId || event.appointment_id === appointmentId) {
-        refreshTracking();
-      }
+      if (event.id === appointmentId || event.appointment_id === appointmentId) void refreshTracking();
     });
-
     return () => {
       offChanges();
       unsubscribeRoom();
     };
   }, [appointmentId, refreshTracking]);
 
-  // Initialiser la carte
-  useEffect(() => {
-    if (!mapContainer || !mapboxToken || !patientLat || !patientLng) return;
-
-    mapboxgl.accessToken = mapboxToken;
-
-    const newMap = new mapboxgl.Map({
-      container: mapContainer,
-      style: 'mapbox://styles/mapbox/streets-v12',
-      center: [patientLng, patientLat],
-      zoom: 13,
-    });
-
-    // Ajouter marqueur patient
-    new mapboxgl.Marker({ color: '#4F46E5' })
-      .setLngLat([patientLng, patientLat])
-      .setPopup(new mapboxgl.Popup().setHTML(`<strong>Votre adresse</strong><p>${patientAddress}</p>`))
-      .addTo(newMap);
-
-    setMap(newMap);
-
-    return () => {
-      newMap.remove();
-    };
-  }, [mapContainer, mapboxToken, patientLat, patientLng, patientAddress]);
-
-  // Mettre à jour la position du praticien sur la carte
-  useEffect(() => {
-    if (!map || !practitionerLocation) return;
-
-    // Supprimer l'ancien marqueur s'il existe
-    const existingMarker = document.querySelector('.practitioner-marker');
-    if (existingMarker) existingMarker.remove();
-
-    // Ajouter nouveau marqueur praticien
-    const el = document.createElement('div');
-    el.className = 'practitioner-marker';
-    el.style.width = '40px';
-    el.style.height = '40px';
-    el.style.borderRadius = '50%';
-    el.style.backgroundColor = '#10b981';
-    el.style.border = '3px solid white';
-    el.style.boxShadow = '0 2px 4px rgba(0,0,0,0.3)';
-
-    new mapboxgl.Marker(el)
-      .setLngLat([practitionerLocation.lng, practitionerLocation.lat])
-      .setPopup(new mapboxgl.Popup().setHTML(`<strong>${practitionerName}</strong><p>${STATUS_LABELS[status]}</p>`))
-      .addTo(map);
-
-    // Ajuster la carte pour montrer les deux marqueurs
-    if (patientLat && patientLng) {
-      const bounds = new mapboxgl.LngLatBounds();
-      bounds.extend([patientLng, patientLat]);
-      bounds.extend([practitionerLocation.lng, practitionerLocation.lat]);
-      map.fitBounds(bounds, { padding: 50 });
-    }
-  }, [map, practitionerLocation, practitionerName, status, patientLat, patientLng]);
-
-  const initials = practitionerName
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
+  const sharing = (status === 'en_route' || status === 'arrived') && location !== null;
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg">Suivi du praticien</CardTitle>
-            <Badge className={STATUS_COLORS[status]}>
-              {STATUS_LABELS[status]}
-            </Badge>
+    <Card aria-live="polite">
+      <CardHeader className="pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Navigation className="h-4 w-4 text-primary" aria-hidden="true" />
+              Suivi de votre praticien
+            </CardTitle>
+            <CardDescription className="break-words">{practitionerName}</CardDescription>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarImage src={practitionerImage} alt={practitionerName} />
-              <AvatarFallback>{initials}</AvatarFallback>
-            </Avatar>
-            <div className="flex-1">
-              <p className="font-medium">{practitionerName}</p>
-              <Button
-                variant="link"
-                className="h-auto p-0 text-sm"
-                onClick={onOpenMessaging}
-              >
-                <MessageSquare className="mr-1 h-3 w-3" />
-                Envoyer un message
-              </Button>
-            </div>
+          <Badge className={`${STATUS_COLORS[status]} text-white`}>{TRACKING_LABELS[status]}</Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {status === 'arrived' ? (
+          <Alert className="border-green-500 bg-green-50 text-green-800">
+            <CheckCircle2 className="h-4 w-4 text-green-600" />
+            <AlertDescription>{STATUS_MESSAGES.arrived}</AlertDescription>
+          </Alert>
+        ) : (
+          <p className="text-sm text-muted-foreground">{STATUS_MESSAGES[status]}</p>
+        )}
+
+        <div className="flex items-start gap-2 text-sm">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="min-w-0 break-words text-muted-foreground">{patientAddress}</span>
+        </div>
+
+        {sharing && (
+          <div className="space-y-2">
+            {mapboxToken ? (
+              <Suspense fallback={<div className="flex h-[300px] items-center justify-center rounded-lg bg-muted"><Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Chargement de la carte" /></div>}>
+                <PractitionerTrackingMap mapboxToken={mapboxToken} latitude={location.lat} longitude={location.lng} practitionerName={practitionerName} statusLabel={TRACKING_LABELS[status]} />
+              </Suspense>
+            ) : (
+              <p className="text-sm text-muted-foreground">Carte indisponible pour le moment.</p>
+            )}
+            {location.updatedAt && (
+              <p className="text-xs text-muted-foreground">
+                Position mise à jour {formatDistanceToNow(new Date(location.updatedAt), { addSuffix: true, locale: fr })}
+              </p>
+            )}
           </div>
+        )}
 
-          {status === 'en_route' && eta && (
-            <Alert>
-              <Clock className="h-4 w-4" />
-              <AlertDescription>
-                Arrivée estimée dans <strong>{eta}</strong>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {status === 'arrived' && (
-            <Alert className="border-green-500 bg-green-50">
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">
-                Le praticien est arrivé à votre adresse
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <div className="flex items-start gap-2 text-sm">
-            <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-            <span className="text-muted-foreground">{patientAddress}</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Carte */}
-      {patientLat && patientLng && (
-        <Card>
-          <CardContent className="p-0">
-            <div
-              ref={setMapContainer}
-              className="h-[400px] w-full rounded-lg"
-            />
-          </CardContent>
-        </Card>
-      )}
-    </div>
+        {onOpenMessaging && (
+          <Button variant="outline" size="sm" className="whitespace-normal" onClick={onOpenMessaging}>
+            <MessageSquare className="mr-2 h-4 w-4" aria-hidden="true" />
+            Écrire au praticien
+          </Button>
+        )}
+      </CardContent>
+    </Card>
   );
 }

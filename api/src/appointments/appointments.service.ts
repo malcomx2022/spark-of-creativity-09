@@ -7,7 +7,7 @@ import { SmsService } from '../notifications/sms.service';
 import { PaymentsService } from '../payments/payments.service';
 import { haversineKm } from '../practitioners/practitioners.service';
 import type { CreateAppointmentDto, ListAppointmentsQuery, PractitionerStatusDto, RespondDto } from './appointments.dto';
-import { appointmentResponse } from './appointment-response';
+import { appointmentResponse, CLEARED_PRACTITIONER_LOCATION, practitionerStatusRank } from './appointment-response';
 
 const DEFAULT_NON_COACH_AMOUNT = 15_000;
 const DEFAULT_COACH_AMOUNT = 10_000;
@@ -262,12 +262,20 @@ export class AppointmentsService {
       const { appointment, isPractitioner } = await this.load(trx, userId, id);
       if (!isPractitioner) throw new ForbiddenException('Réservé au praticien du rendez-vous');
       if (!['confirmed', 'in-progress'].includes(appointment.status)) throw new ConflictException(`Le rendez-vous doit être confirmé (statut : ${appointment.status})`);
+      const current = practitionerStatusRank(appointment.practitioner_status);
+      const next = practitionerStatusRank(dto.status);
+      // Pas de retour en arrière (ex. « en route » après le début de la consultation).
+      if (next < current) throw new ConflictException(`Statut déjà dépassé (statut actuel : ${appointment.practitioner_status})`);
       const patch: AppointmentUpdate = { practitioner_status: dto.status, updated_at: new Date() };
-      if (dto.latitude !== undefined && dto.longitude !== undefined) Object.assign(patch, { practitioner_latitude: dto.latitude, practitioner_longitude: dto.longitude, practitioner_last_location_update: new Date() });
+      const sharesLocation = dto.status === 'en_route' || dto.status === 'arrived';
+      if (sharesLocation && dto.latitude !== undefined && dto.longitude !== undefined) Object.assign(patch, { practitioner_latitude: dto.latitude, practitioner_longitude: dto.longitude, practitioner_last_location_update: new Date() });
+      if (!sharesLocation) Object.assign(patch, CLEARED_PRACTITIONER_LOCATION);
       if (dto.status === 'en_route' || dto.status === 'arrived') patch.visit_status = dto.status;
       if (dto.status === 'in_progress') Object.assign(patch, { status: 'in-progress', visit_status: 'in_progress', consultation_started_at: appointment.consultation_started_at ?? new Date() });
       const updated = await trx.updateTable('appointments').set(patch).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
-      if (dto.status === 'arrived') await this.inApp.notifyUser(trx, appointment.patient_id, { title: 'Praticien arrivé', message: `${appointment.practitioner_name} est arrivé(e).`, type: 'appointment', link: '/dashboard/patient' });
+      // Une seule notification : les mises à jour de position répètent le même statut.
+      if (dto.status === 'arrived' && appointment.practitioner_status !== 'arrived') await this.inApp.notifyUser(trx, appointment.patient_id, { title: 'Praticien arrivé', message: `${appointment.practitioner_name} est arrivé(e).`, type: 'appointment', link: '/dashboard/patient' });
+      if (dto.status === 'en_route' && appointment.practitioner_status !== 'en_route') await this.inApp.notifyUser(trx, appointment.patient_id, { title: 'Praticien en route', message: `${appointment.practitioner_name} est en route vers votre adresse.`, type: 'appointment', link: '/dashboard/patient?tab=appointments' });
       return appointmentResponse(updated, userId);
     });
   }
@@ -280,7 +288,7 @@ export class AppointmentsService {
       if (!['in-progress', 'confirmed'].includes(appointment.status)) throw new ConflictException(`Consultation non démarrée (statut : ${appointment.status})`);
       const updated = await trx
         .updateTable('appointments')
-        .set({ status: 'awaiting_confirmation', visit_status: 'completed', consultation_ended_at: new Date(), confirmation_requested_at: new Date(), internal_notes: ['CONSULTATION_TERMINEE', notes, appointment.internal_notes].filter(Boolean).join('\n'), updated_at: new Date() })
+        .set({ ...CLEARED_PRACTITIONER_LOCATION, status: 'awaiting_confirmation', visit_status: 'completed', consultation_ended_at: new Date(), confirmation_requested_at: new Date(), internal_notes: ['CONSULTATION_TERMINEE', notes, appointment.internal_notes].filter(Boolean).join('\n'), updated_at: new Date() })
         .where('id', '=', id).returningAll().executeTakeFirstOrThrow();
       await this.inApp.notifyUser(trx, appointment.patient_id, { title: 'Consultation terminée', message: `Merci de confirmer la consultation avec ${appointment.practitioner_name}. Sans réponse sous 24 h, elle sera confirmée automatiquement.`, type: 'appointment', link: '/dashboard/patient' });
       return appointmentResponse(updated, userId);
@@ -293,7 +301,7 @@ export class AppointmentsService {
       const { appointment, isPatient } = await this.load(trx, userId, id);
       if (!isPatient) throw new ForbiddenException('Réservé au patient du rendez-vous');
       if (appointment.status !== 'awaiting_confirmation') throw new ConflictException(`Aucune confirmation attendue (statut : ${appointment.status})`);
-      const updated = await trx.updateTable('appointments').set({ status: 'completed', patient_confirmed_at: new Date(), updated_at: new Date() }).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
+      const updated = await trx.updateTable('appointments').set({ ...CLEARED_PRACTITIONER_LOCATION, status: 'completed', patient_confirmed_at: new Date(), updated_at: new Date() }).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
       return appointmentResponse(updated, userId);
     });
   }
@@ -306,7 +314,7 @@ export class AppointmentsService {
       const openPayment = await trx.selectFrom('payments').select(['id', 'status']).where('appointment_id', '=', id).where('status', 'in', ['initiated', 'pending', 'authorized']).executeTakeFirst();
       if (openPayment) await this.payments.cancelPending(userId, openPayment.id).catch((e) => this.logger.warn(`Annulation paiement ${openPayment.id} : ${e}`));
       const paid = await trx.selectFrom('payments').select('id').where('appointment_id', '=', id).where('status', '=', 'paid').executeTakeFirst();
-      const updated = await trx.updateTable('appointments').set({ status: 'cancelled', visit_status: 'cancelled', internal_notes: [reason ? `CANCELLED: ${reason}` : null, appointment.internal_notes].filter(Boolean).join('\n') || null, updated_at: new Date() }).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
+      const updated = await trx.updateTable('appointments').set({ ...CLEARED_PRACTITIONER_LOCATION, status: 'cancelled', visit_status: 'cancelled', internal_notes: [reason ? `CANCELLED: ${reason}` : null, appointment.internal_notes].filter(Boolean).join('\n') || null, updated_at: new Date() }).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
       const other = isPatient ? (await trx.selectFrom('practitioners').select('user_id').where('id', '=', appointment.practitioner_id).executeTakeFirst())?.user_id : appointment.patient_id;
       if (other) await this.inApp.notifyUser(trx, other, { title: 'Rendez-vous annulé', message: `Le rendez-vous du ${appointment.date} à ${appointment.time} a été annulé.${paid ? ' Un remboursement sera traité par le support.' : ''}`, type: 'appointment' });
       return { ...appointmentResponse(updated, userId), refundRequired: !!paid };

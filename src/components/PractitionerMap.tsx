@@ -8,6 +8,7 @@ import { MapPin, Navigation, Locate, Maximize, Star, Stethoscope, Dumbbell, Acti
 import { SearchLocation } from './SearchLocation';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { calculateDistance, formatDistance } from '@/lib/geolocation';
+import { practitionerPopupContent, textPopupContent } from '@/lib/map-popup';
 import { toast } from '@/hooks/use-toast';
 
 interface PractitionerMapProps {
@@ -169,9 +170,7 @@ export default function PractitionerMap({
       
       const userMarker = new mapboxgl.Marker({ element: userEl })
         .setLngLat([currentUserLoc.longitude, currentUserLoc.latitude])
-        .setPopup(new mapboxgl.Popup({ offset: 25 }).setHTML(
-          '<div class="p-3 font-semibold"><span class="text-lg">📍</span> Votre position</div>'
-        ))
+        .setPopup(new mapboxgl.Popup({ offset: 25 }).setDOMContent(textPopupContent('📍 Votre position')))
         .addTo(map.current);
       markersRef.current.push(userMarker);
     }
@@ -223,37 +222,14 @@ export default function PractitionerMap({
         el.style.filter = 'brightness(1)';
       });
 
-      // Create popup content
-      const rating = practitioner.rating || 0;
-      const stars = '⭐'.repeat(Math.round(rating));
-      const practitionerLabel = practitioner.practitioner_type === 'coach_sportif' 
-        ? '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-700">🏋️ Coach Sportif</span>'
-        : '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">⚕️ Praticien</span>';
-      
-      const popupContent = `
-        <div class="p-3 min-w-[220px]">
-          ${practitioner.image ? `<img src="${practitioner.image}" alt="${practitioner.name}" class="w-full h-24 object-cover rounded-lg mb-2"/>` : ''}
-          <div class="mb-2">${practitionerLabel}</div>
-          <div class="font-semibold text-base">${practitioner.name}</div>
-          <div class="text-sm text-gray-600">${practitioner.specialty}</div>
-          <div class="flex items-center gap-1 mt-1">
-            <span class="text-xs">${stars}</span>
-            <span class="text-xs text-gray-500">(${rating.toFixed(1)})</span>
-          </div>
-          ${distance ? `<div class="text-xs text-gray-500 mt-1">📍 ${formatDistance(distance)}</div>` : ''}
-          <button 
-            class="mt-2 w-full bg-primary text-white px-3 py-1.5 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
-            onclick="window.selectPractitioner('${practitioner.id}')"
-          >
-            Voir le profil
-          </button>
-        </div>
-      `;
-
-      const popup = new mapboxgl.Popup({ 
+      const selectFromPopup = () => {
+        setSelectedPractitioner(practitioner);
+        onPractitionerSelect?.(practitioner);
+      };
+      const popup = new mapboxgl.Popup({
         offset: 25,
         className: 'practitioner-popup'
-      }).setHTML(popupContent);
+      }).setDOMContent(practitionerPopupContent(practitioner, distance, selectFromPopup));
 
       const marker = new mapboxgl.Marker({ element: el })
         .setLngLat([practitioner.longitude, practitioner.latitude])
@@ -266,17 +242,6 @@ export default function PractitionerMap({
 
       markersRef.current.push(marker);
     });
-
-    // Setup global handler for practitioner selection from popup
-    (window as Window & { selectPractitioner?: (id: string) => void }).selectPractitioner = (id: string) => {
-      const practitioner = practitioners.find(p => p.id === id);
-      if (practitioner) {
-        setSelectedPractitioner(practitioner);
-        if (onPractitionerSelect) {
-          onPractitionerSelect(practitioner);
-        }
-      }
-    };
 
     // Implement clustering if more than 50 practitioners
     if (practitioners.length > 50 && map.current.getSource('practitioners') === undefined) {
@@ -370,9 +335,7 @@ export default function PractitionerMap({
     // Add temporary marker
     const tempMarker = new mapboxgl.Marker({ color: '#ef4444', scale: 1.1 })
       .setLngLat([location.lng, location.lat])
-      .setPopup(new mapboxgl.Popup({ offset: 25 }).setHTML(
-        `<div class="p-2"><strong>${location.address}</strong></div>`
-      ))
+      .setPopup(new mapboxgl.Popup({ offset: 25 }).setDOMContent(textPopupContent(location.address)))
       .addTo(map.current);
     
     setTimeout(() => tempMarker.remove(), 5000);
