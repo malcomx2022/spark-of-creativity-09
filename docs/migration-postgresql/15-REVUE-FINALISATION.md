@@ -1275,3 +1275,21 @@ le code antérieur. Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm tes
 ok, `npm run build` ok. Chromium après correction : aucun élément imbriqué sur les trois écrans de connexion,
 un seul « Créer une séance de groupe », aucun défilement horizontal sur les onglets signalés (notifications
 patient, revenus et notifications coach, Finance, API, Audit, Webhooks, Recherches).
+
+## 24. Afficher le mot de passe sur tous les champs — 8 décembre 2026
+
+**Défaut.** Après l'inscription patient (§22), six champs mot de passe restaient sans bouton afficher/masquer :
+connexion patient, praticien et administrateur, et les deux champs de l'inscription praticien. La
+réinitialisation avait le sien, codé dans la page, sans nom accessible (bouton annoncé sans libellé).
+
+**Correction.** Ces champs et les deux de `ResetPassword` utilisent `components/ui/password-input.tsx`
+(libellé « Afficher/Masquer le mot de passe », `aria-pressed`, bouton 44×44 px qui ne soumet pas le formulaire).
+`autoComplete="current-password"` aux connexions, `"new-password"` à l'inscription et à la réinitialisation.
+Aucun changement de route, de validation ni d'API.
+
+**Contrôles** (08/12/2026, Node 22). `pages/__tests__/PasswordToggle.test.tsx` : 3 tests (connexions patient,
+praticien, admin), en échec sur le code antérieur. Front : `npx tsc --noEmit -p tsconfig.app.json` ok,
+`npm test` 190 tests ok, `npm run lint` ok, `npm run build` ok. Chromium (preview) en 390 et 1280 px : bouton
+présent et fonctionnel sur les trois connexions et les deux champs de l'inscription praticien, 44 px,
+aucun débordement horizontal. Réinitialisation non rejouée en navigateur (exige un jeton valide de l'API) :
+couverte par le typecheck et le rendu commun du composant.

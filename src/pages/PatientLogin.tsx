@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Heart } from "lucide-react";
 import { useState } from "react";
@@ -170,9 +171,9 @@ export default function PatientLogin() {
 
                 <div className="space-y-2">
                   <Label htmlFor="password">Mot de passe *</Label>
-                  <Input
+                  <PasswordInput
                     id="password"
-                    type="password"
+                    autoComplete="current-password"
                     placeholder="Votre mot de passe"
                     value={formData.password}
                     onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
