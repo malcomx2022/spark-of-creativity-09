@@ -1,3 +1,4 @@
+import { scrollBehavior } from '@/lib/motion';
 import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -570,7 +571,7 @@ export default function PractitionerSignup() {
           setTimeout(() => {
             const emailInput = document.getElementById('email');
             if (emailInput) {
-              emailInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              emailInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
               emailInput.focus();
             }
           }, 100);
@@ -579,7 +580,7 @@ export default function PractitionerSignup() {
           userDescription = error.message;
           errorField = 'phone';
           setFieldErrors(prev => ({ ...prev, phone: error?.message ?? "Numéro de téléphone invalide" }));
-          setTimeout(() => document.getElementById('phone')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+          setTimeout(() => document.getElementById('phone')?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' }), 100);
         } else if (errorMsg.includes('password') || errorMsg.includes('mot de passe')) {
           userMessage = "Mot de passe invalide";
           userDescription = "Le mot de passe doit contenir au moins 8 caractères avec lettres et chiffres.";
@@ -788,7 +789,7 @@ export default function PractitionerSignup() {
             setTimeout(() => {
               const phoneInput = document.getElementById('phone');
               if (phoneInput) {
-                phoneInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                phoneInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
                 phoneInput.focus();
               }
             }, 100);
@@ -805,7 +806,7 @@ export default function PractitionerSignup() {
             setTimeout(() => {
               const emailInput = document.getElementById('email');
               if (emailInput) {
-                emailInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                emailInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
                 emailInput.focus();
               }
             }, 100);
@@ -835,7 +836,7 @@ export default function PractitionerSignup() {
           setTimeout(() => {
             const phoneInput = document.getElementById('phone');
             if (phoneInput) {
-              phoneInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              phoneInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
               phoneInput.focus();
             }
           }, 100);
@@ -852,7 +853,7 @@ export default function PractitionerSignup() {
           setTimeout(() => {
             const emailInput = document.getElementById('email');
             if (emailInput) {
-              emailInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              emailInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
               emailInput.focus();
             }
           }, 100);

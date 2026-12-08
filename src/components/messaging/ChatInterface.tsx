@@ -1,3 +1,4 @@
+import { scrollBehavior } from '@/lib/motion';
 import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: scrollBehavior() });
   }, [messages]);
 
   // Mark messages as read when conversation is opened (and when unread messages arrive while it is open)

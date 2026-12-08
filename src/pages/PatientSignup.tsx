@@ -1,3 +1,4 @@
+import { scrollBehavior } from '@/lib/motion';
 import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -189,7 +190,7 @@ export default function PatientSignup() {
         // Scroll vers la première erreur
         const firstErrorField = document.getElementById(error.issues[0].path[0]?.toString() || '');
         if (firstErrorField) {
-          firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstErrorField.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
           firstErrorField.focus();
         }
 
