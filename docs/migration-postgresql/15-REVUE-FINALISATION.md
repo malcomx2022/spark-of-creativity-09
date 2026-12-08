@@ -2062,4 +2062,47 @@ contrôle `expectedCurrentStatus`.
   - Avant : « Approuver » ouvre 2 fenêtres, 2 voiles, 2 `#approve-comment`.
   - Après : 1 fenêtre, 1 voile, 1 champ ; Échap ferme.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 280 tests ok, `npm run lint` ok, `npm run build` ok,
+
+## 45. Remboursements et tickets de support : une saisie propre à chaque ligne — 8 décembre 2026
+
+**Constat.** Le §44 a conduit à vérifier les autres fenêtres déclarées dans des listes d'administration. Le motif du
+§44 (une ouverture partagée entre les lignes) ne se retrouve nulle part ailleurs. Deux fenêtres gardent toutefois un
+état partagé entre les lignes.
+- *Remboursements* (`RefundsSection`, parcours financier) :
+  - la fenêtre ne réinitialisait que le montant ; le motif, le canal et la référence d'un paiement abandonné
+    restaient préremplis à l'ouverture d'un autre paiement. Un remboursement « Déjà effectué » pouvait ainsi être
+    enregistré sur un paiement avec la référence FedaPay d'un autre ;
+  - après un remboursement partiel réussi, la fenêtre restait ouverte et vide (le paiement reste dans la liste) ;
+  - les libellés « Montant Maximum », « Raison » et « Référence FedaPay » n'étaient pas reliés à leur champ (nom
+    accessible tiré du texte indicatif), et la fenêtre ne disait pas quel paiement elle traitait.
+- *Support* (`SupportSection`) : après « Mettre à jour », la fenêtre restait ouverte avec la réponse effacée.
+
+**Correction.**
+- Les deux fenêtres sont contrôlées par la ligne choisie (`open={selected?.id === ligne.id}`).
+  - Une ouverture remplit le formulaire depuis cette ligne : montant du paiement, motif vide, canal FedaPay, référence
+    vide ; pour un ticket, son statut et sa réponse.
+  - Une mise à jour réussie ferme la fenêtre ; une fermeture est ignorée pendant l'envoi.
+  - En cas d'erreur, la fenêtre reste ouverte avec la saisie.
+- Remboursement :
+  - libellés reliés (`refund-amount`, `refund-reason`, `refund-provider-reference`) ;
+  - description « patient, montant » dans la fenêtre.
+- Ne changent pas : l'appel `POST /admin/finance/refunds` et son contenu, `PATCH /admin/support/tickets/:id`, les
+  contrôles de montant et de référence. Les montants et droits restent décidés par l'API.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/AdminRowDialogs.test.tsx` (nouveau), 3 tests, API simulée :
+  - remboursement : un motif saisi pour un paiement puis abandonné n'apparaît pas dans la fenêtre d'un autre paiement,
+    dont le montant est repris ;
+  - remboursement : une seule requête, pour le paiement choisi, puis la fenêtre se ferme ;
+  - support : la mise à jour porte sur le ticket choisi, puis la fenêtre se ferme.
+  - Sur le code antérieur, les 3 tests échouent. Pour isoler l'état partagé des libellés manquants, ils ont aussi été
+    rejoués sur le code antérieur avec les seuls libellés ajoutés : le motif d'Awa réapparaît pour Ines, et la fenêtre
+    reste ouverte.
+- Preview Chromium à 1280 px, API (`FEDAPAY_PROVIDER=fake`) et PostgreSQL 16 locaux. Deux paiements et deux tickets
+  de test ont été créés temporairement dans la base de recette locale, puis supprimés. Aucun remboursement n'a été
+  soumis dans le navigateur, pour ne pas créer d'écritures comptables ; l'envoi est couvert par le test ci-dessus.
+  - Avant : le 2ᵉ paiement s'ouvre avec le motif « Motif saisi pour le premier paiement » ; la fenêtre du ticket reste
+    ouverte, réponse vide.
+  - Après : motif vide, montant 8000 ; plus aucune fenêtre ouverte après « Mettre à jour ».
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 294 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.

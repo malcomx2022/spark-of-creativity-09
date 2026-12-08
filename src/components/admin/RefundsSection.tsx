@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
@@ -56,6 +56,16 @@ export function RefundsSection() {
   const [providerReference, setProviderReference] = useState("");
   const [confirmRef, setConfirmRef] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
+
+  // Chaque paiement ouvre sa propre fenêtre avec un formulaire vierge : le motif, le canal ou la référence
+  // saisis pour un autre paiement ne doivent jamais être repris (document 15 §45).
+  const openRefund = (payment: RefundablePayment) => {
+    setSelectedPayment(payment);
+    setRefundAmount(payment.amount.toString());
+    setRefundReason("");
+    setChannel('fedapay');
+    setProviderReference("");
+  };
 
   // Fetch paid payments eligible for refund
   const { data: payments, isLoading } = useQuery({
@@ -208,15 +218,17 @@ export function RefundsSection() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Dialog>
+                      <Dialog
+                        open={selectedPayment?.id === payment.id}
+                        onOpenChange={(open) => {
+                          if (open) openRefund(payment);
+                          else if (!refundMutation.isPending) setSelectedPayment(null);
+                        }}
+                      >
                         <DialogTrigger asChild>
                           <Button aria-label={`Rembourser ${payment.patient_name || 'Patient inconnu'}, ${payment.amount.toLocaleString()} XOF`}
                             size="sm"
                             variant="outline"
-                            onClick={() => {
-                              setSelectedPayment(payment);
-                              setRefundAmount(payment.amount.toString());
-                            }}
                           >
                             <RefreshCcw className="h-4 w-4 mr-1" />
                             Rembourser
@@ -225,13 +237,17 @@ export function RefundsSection() {
                         <DialogContent>
                           <DialogHeader>
                             <DialogTitle>Traiter un Remboursement</DialogTitle>
+                            <DialogDescription>
+                              {payment.patient_name || 'Patient inconnu'}, {payment.amount.toLocaleString()} XOF
+                            </DialogDescription>
                           </DialogHeader>
                           <div className="space-y-4 py-4">
                             <div className="space-y-2">
-                              <label className="text-sm font-medium">
+                              <label htmlFor="refund-amount" className="text-sm font-medium">
                                 Montant Maximum: {payment.amount.toLocaleString()} XOF
                               </label>
                               <Input
+                                id="refund-amount"
                                 type="number"
                                 placeholder="Montant du remboursement"
                                 value={refundAmount}
@@ -240,8 +256,9 @@ export function RefundsSection() {
                               />
                             </div>
                             <div className="space-y-2">
-                              <label className="text-sm font-medium">Raison</label>
+                              <label htmlFor="refund-reason" className="text-sm font-medium">Raison</label>
                               <Textarea
+                                id="refund-reason"
                                 placeholder="Raison du remboursement..."
                                 value={refundReason}
                                 onChange={(e) => setRefundReason(e.target.value)}
@@ -267,8 +284,9 @@ export function RefundsSection() {
                             </div>
                             {channel === 'manual' && (
                               <div className="space-y-2">
-                                <label className="text-sm font-medium">Référence FedaPay du remboursement</label>
+                                <label htmlFor="refund-provider-reference" className="text-sm font-medium">Référence FedaPay du remboursement</label>
                                 <Input
+                                  id="refund-provider-reference"
                                   placeholder="Ex. : 123456 ou référence du virement"
                                   value={providerReference}
                                   onChange={(e) => setProviderReference(e.target.value)}
