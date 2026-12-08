@@ -53,5 +53,5 @@ it('PaymentReceiptDialog : un seul bouton de fermeture', () => {
   // Seules actions attendues : le ✕ intégré à DialogContent et le téléchargement du PDF
   // (l'ancien ✕ ajouté dans l'en-tête, sans nom accessible, faisait doublon).
   expect(screen.getAllByRole('button', { name: /close|fermer/i })).toHaveLength(1);
-  expect(screen.getAllByRole('button').map((button) => button.textContent?.trim())).toEqual(['Télécharger le reçu (PDF)', 'Close']);
+  expect(screen.getAllByRole('button').map((button) => button.textContent?.trim())).toEqual(['Télécharger le reçu (PDF)', 'Fermer']);
 });

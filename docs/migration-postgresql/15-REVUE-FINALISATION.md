@@ -1466,6 +1466,56 @@ et de chaque onglet des quatre espaces.
   `npm run build` ok, `npx playwright test --project chromium` ok. WebKit n'a pas été lancé localement ; il est
   couvert par la CI.
 
+## 30. Navigation au clavier : retour du focus, menu mobile et annulation — 8 décembre 2026
+
+**Défaut.** Parcours au clavier (Tab, Entrée, Échap) dans Chromium à 1280 et 390 px, sur preview, API et PostgreSQL
+locaux : 15 pages publiques et les quatre espaces. Chaque arrêt de tabulation affiche un anneau de focus. En revanche :
+- *Focus perdu à la fermeture* des fenêtres « Payer maintenant » et « Contacter » : Échap les ferme, mais le focus
+  tombe sur `<body>` et l'utilisateur repart du haut de la page. Radix rend le focus au `DialogTrigger` ; ces fenêtres
+  sont ouvertes par un état et n'en ont pas. Même cause pour toute `Dialog`, `AlertDialog` ou `Sheet` pilotée par état.
+- *Menu mobile* : le panneau se déclarait `role="dialog"` `aria-modal="true"` sans piéger le focus. Échap ne le
+  fermait pas, et les lecteurs d'écran annonçaient une fenêtre modale inexistante.
+- *Annulation immédiate* : « Annuler » sur une carte de rendez-vous, ou dans « Paiement requis », annulait le rendez-vous
+  sans confirmation. Entrée sur un bouton focalisé suffisait. L'annulation est définitive et l'autre partie est
+  notifiée, alors qu'« Accepter » et « Refuser » demandaient déjà confirmation.
+- Bouton de fermeture des fenêtres et panneaux nommé « Close » (anglais).
+
+**Écarté après vérification.**
+- La fenêtre coach « Créer une séance » demandait deux Échap. À l'ouverture, le champ adresse émet en local le toast
+  « Configuration manquante » (clé de géocodage absente), et ce toast, dernière couche Radix, consomme le premier
+  Échap. Ce n'est pas un défaut de la fenêtre.
+- Le « bouton sans nom » de la fenêtre de paiement est le radio MTN, nommé par son `<Label htmlFor>`.
+- La croix des toasts n'était « masquée » que pendant sa transition d'opacité (`focus:opacity-100`).
+
+**Correction.**
+- `hooks/useReturnFocus.ts`, branché dans `DialogContent`, `AlertDialogContent` et `SheetContent`.
+  - Il mémorise l'élément actif à l'ouverture et le refocalise à la fermeture s'il est encore dans la page.
+  - Sinon, le comportement Radix d'origine s'applique, et un `onCloseAutoFocus` fourni par l'appelant reste prioritaire.
+  - Avec un déclencheur Radix, l'élément refocalisé est le même qu'avant.
+- `Header` : le menu mobile redevient un panneau déroulant (bouton `aria-expanded`, navigation nommée). Échap le
+  referme et rend le focus au bouton. Un Échap déjà consommé par une couche Radix (`defaultPrevented`) est ignoré.
+- Annulation de rendez-vous : confirmation `AlertDialog`, sur le modèle d'« Accepter » et « Refuser ».
+  - Elle nomme l'autre partie, la date et l'heure.
+  - Ses boutons sont « Garder le rendez-vous », qui reçoit le focus, et « Annuler le rendez-vous ».
+  - Elle s'applique dans `AppointmentCard` (patient et praticien) et dans la liste « Paiement requis » d'`AppointmentsTab`.
+  - L'appel API `POST /appointments/:id/cancel` est inchangé.
+- Boutons de fermeture de `Dialog` et `Sheet` : « Fermer ».
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/KeyboardFocus.test.tsx` : 5 tests, tous en échec sur le code antérieur.
+  - Retour du focus pour `Dialog` et `AlertDialog` ouvertes par état.
+  - Nom « Fermer ».
+  - Confirmation avant annulation : Entrée n'annule plus, et « Garder » rend le focus à « Annuler ».
+  - Menu mobile : pas de rôle `dialog`, Échap le ferme et rend le focus.
+- `NoNestedButtons.test.tsx` est mis à jour pour le nom « Fermer ».
+- Sonde Playwright sur la recette locale après correction :
+  - « Payer maintenant » et « Contacter » rendent le focus à leur bouton.
+  - « Annuler » ouvre la confirmation, focus sur « Garder le rendez-vous », puis le rend à « Annuler ».
+  - À 390 px, le menu mobile se ferme par Échap et le focus revient sur « Ouvrir le menu ».
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 213 tests ok (218 après fusion de #167), `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Aucune recette Safari sur appareil physique pour ce lot.
+
 ## 31. Titre d'onglet propre à chaque page — 8 décembre 2026
 
 **Défaut.** Seules l'accueil et la page 404 fixaient leur titre (`<Helmet>`). Les 30 autres routes, dont les quatre
@@ -1494,5 +1544,5 @@ espaces, gardaient le titre générique d'`index.html`, ou celui de la dernière
   - `/patient-login`, `/signup/practitioner`, `/search-coaches`, `/payment/callback/pay_1` : titres attendus ;
   - adresse inconnue : « Page introuvable | DomiCares » ;
   - `/dashboard/patient` sans session redirige vers `/login` : « Connexion par SMS | DomiCares ».
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 216 tests ok, `npm run lint` ok, `npm run build` ok,
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 216 tests ok (221 après fusion du §30), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.

@@ -16,6 +16,7 @@ import { formatAmount } from '@/lib/payment-config';
 import { getPersistedPaymentState, clearPersistedPaymentState, PersistedPaymentState } from '@/lib/payment-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 /** Colonnes de `GET /payments` utilisées par l'onglet. */
 interface PaymentSummary {
@@ -37,6 +38,8 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
 
   const [orphanedPayment, setOrphanedPayment] = useState<PersistedPaymentState | null>(null);
   const [isRecoveringPayment, setIsRecoveringPayment] = useState(false);
+  // Document 15 §30 : rendez-vous dont l'annulation attend une confirmation explicite.
+  const [cancelTarget, setCancelTarget] = useState<{ id: string; practitionerName: string; date: string; time: string } | null>(null);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(0);
@@ -457,7 +460,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleCancel(appointment.id)}
+                    onClick={() => setCancelTarget({ id: appointment.id, practitionerName: appointment.practitionerName, date: appointment.date, time: appointment.time })}
                   >
                     Annuler
                   </Button>
@@ -467,6 +470,32 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
           </CardContent>
         </Card>
       )}
+
+      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Annuler ce rendez-vous ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Rendez-vous avec <strong>{cancelTarget?.practitionerName}</strong> le{' '}
+              <strong>{cancelTarget ? new Date(cancelTarget.date).toLocaleDateString('fr-FR') : ''}</strong> à <strong>{cancelTarget?.time}</strong>.
+              <br /><br />
+              Le praticien sera prévenu. Cette action est irréversible.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Garder le rendez-vous</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (cancelTarget) void handleCancel(cancelTarget.id);
+                setCancelTarget(null);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Annuler le rendez-vous
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
