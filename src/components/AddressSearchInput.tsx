@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
@@ -6,6 +6,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { MapPin, Building2, Home, Loader2, Clock } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 import { api } from '@/lib/api';
 
 export interface LocationData {
@@ -54,7 +55,7 @@ const PLACE_ICONS: Record<string, React.ReactNode> = {
 };
 
 export function AddressSearchInput({
-  id,
+  id: idProp,
   label = 'Adresse',
   value,
   onChange,
@@ -64,6 +65,9 @@ export function AddressSearchInput({
   error,
   allowFreeText = false,
 }: AddressSearchInputProps) {
+  // Sans identifiant fourni, le libellé n'était relié à aucun champ (document 15 §32).
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
   const [searchValue, setSearchValue] = useState(value);
@@ -302,7 +306,7 @@ export function AddressSearchInput({
                 setSearchValue(e.target.value);
                 if (allowFreeText) onChange({ address: e.target.value });
               }}
-              aria-invalid={error ? true : undefined}
+              {...fieldErrorProps(id, error)}
               onFocus={() => setOpen(true)}
               onClick={() => setOpen(true)}
               required={required}
@@ -385,7 +389,7 @@ export function AddressSearchInput({
         </PopoverContent>
       </Popover>
       {error && (
-        <p className="text-xs text-destructive mt-1">{error}</p>
+        <p id={fieldErrorId(id)} className="text-xs text-destructive mt-1">{error}</p>
       )}
       {searchValue.length > 0 && searchValue.length < 3 && (
         <p className="text-xs text-muted-foreground mt-1">

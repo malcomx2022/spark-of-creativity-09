@@ -1546,3 +1546,44 @@ espaces, gardaient le titre générique d'`index.html`, ou celui de la dernière
   - `/dashboard/patient` sans session redirige vers `/login` : « Connexion par SMS | DomiCares ».
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 216 tests ok (221 après fusion du §30), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
+## 32. Messages d'erreur reliés à leur champ — 8 décembre 2026
+
+**Défaut.** Dans les formulaires à validation applicative, les messages d'erreur n'étaient pas reliés à leur champ.
+Formulaires concernés : inscriptions patient et praticien, création de séance coach, coordonnées bancaires, pièce
+jointe, adresse. Le message s'affichait sous le champ (`<p class="text-destructive">`) sans `aria-describedby`.
+- Sur le champ, un lecteur d'écran annonçait le libellé sans l'erreur ; la bordure rouge restait la seule indication
+  (WCAG 1.3.1, 3.3.1).
+- `aria-invalid` manquait sur la plupart des champs.
+- Le numéro de téléphone affichait son aide de format, ou son erreur, dans un `<span>` non relié.
+- Le champ d'adresse sans identifiant fourni (séance coach) n'était pas relié à son libellé.
+- Ce même libellé affichait « Lieu * * » : l'astérisque était écrit dans le libellé et ajouté par `required`.
+
+**Correction.**
+- `lib/field-error.ts` :
+  - `fieldErrorProps(id, erreur)` pose `aria-invalid` et `aria-describedby` sur le champ, seulement en cas d'erreur ;
+  - `fieldErrorId(id)` donne l'identifiant du message.
+- Champs reliés à leur message :
+  - inscription patient : 12 champs, dont sexe, téléphones et case des conditions ;
+  - inscription praticien : 16 champs ; le groupe « Types de séances » devient `role="group"` nommé et décrit ;
+  - séance coach : 10 champs ; le lieu passe son erreur à `AddressSearchInput` au lieu d'un message à part ;
+  - coordonnées bancaires : 3 champs.
+- Composants partagés :
+  - `AddressSearchInput` : identifiant généré par `useId` s'il n'est pas fourni (libellé enfin relié) ; erreur reliée.
+  - `FileUploadInput` : erreur reliée au champ fichier.
+  - `PhoneInput` : l'aide de format, ou l'erreur qui la remplace, décrit le champ et s'ajoute à un `aria-describedby`
+    fourni par l'appelant sans l'écraser. `aria-invalid` est posé en cas d'erreur.
+- Séance coach : libellé « Lieu » ; l'astérisque vient de `required`.
+- Règles de validation, textes et mise en page inchangés, en dehors de cet astérisque.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/FieldErrors.test.tsx` : 5 tests, tous en échec sur le code antérieur.
+  - Balayage des sources : aucun message `{…Errors.champ}` sans identifiant relié.
+  - Description accessible calculée (`toHaveAccessibleDescription`) : formulaire de séance, adresse, téléphone avec
+    description externe conservée, pièce jointe.
+  - Libellé « Lieu * » à un seul astérisque.
+- Preview Chromium à 390 px, inscription patient envoyée vide (validation native désactivée pour atteindre la validation
+  applicative) : les 11 champs en erreur sont `aria-invalid` et décrits par leur message, et le focus va au prénom.
+- Front, après fusion de `main` (#171) : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 243 tests ok,
+  `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé
+  localement ; il est couvert par la CI.

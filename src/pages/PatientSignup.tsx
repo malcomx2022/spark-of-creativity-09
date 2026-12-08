@@ -1,3 +1,4 @@
+import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -452,7 +453,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="firstName">Prénom *</Label>
                       <Input
-                        id="firstName"
+                        id="firstName" {...fieldErrorProps('firstName', validationErrors.firstName)}
                         placeholder="Votre prénom"
                         value={formData.firstName}
                         onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
@@ -460,14 +461,14 @@ export default function PatientSignup() {
                         className={validationErrors.firstName ? "border-destructive" : ""}
                       />
                       {validationErrors.firstName && (
-                        <p className="text-sm text-destructive">{validationErrors.firstName}</p>
+                        <p id={fieldErrorId('firstName')} className="text-sm text-destructive">{validationErrors.firstName}</p>
                       )}
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="lastName">Nom de famille *</Label>
                       <Input
-                        id="lastName"
+                        id="lastName" {...fieldErrorProps('lastName', validationErrors.lastName)}
                         placeholder="Votre nom"
                         value={formData.lastName}
                         onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
@@ -475,7 +476,7 @@ export default function PatientSignup() {
                         className={validationErrors.lastName ? "border-destructive" : ""}
                       />
                       {validationErrors.lastName && (
-                        <p className="text-sm text-destructive">{validationErrors.lastName}</p>
+                        <p id={fieldErrorId('lastName')} className="text-sm text-destructive">{validationErrors.lastName}</p>
                       )}
                     </div>
                   </div>
@@ -484,7 +485,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="dateOfBirth">Date de naissance *</Label>
                       <Input
-                        id="dateOfBirth"
+                        id="dateOfBirth" {...fieldErrorProps('dateOfBirth', validationErrors.dateOfBirth)}
                         type="date"
                         value={formData.dateOfBirth}
                         onChange={(e) => setFormData(prev => ({ ...prev, dateOfBirth: e.target.value }))}
@@ -492,7 +493,7 @@ export default function PatientSignup() {
                         className={validationErrors.dateOfBirth ? "border-destructive" : ""}
                       />
                       {validationErrors.dateOfBirth && (
-                        <p className="text-sm text-destructive">{validationErrors.dateOfBirth}</p>
+                        <p id={fieldErrorId('dateOfBirth')} className="text-sm text-destructive">{validationErrors.dateOfBirth}</p>
                       )}
                     </div>
                     
@@ -503,7 +504,7 @@ export default function PatientSignup() {
                         onValueChange={(value) => setFormData(prev => ({ ...prev, gender: value }))}
                         required
                       >
-                        <SelectTrigger id="gender" aria-invalid={!!validationErrors.gender} className={validationErrors.gender ? "border-destructive" : ""}>
+                        <SelectTrigger id="gender" {...fieldErrorProps('gender', validationErrors.gender)} className={validationErrors.gender ? "border-destructive" : ""}>
                           <SelectValue placeholder="Sélectionnez" />
                         </SelectTrigger>
                         <SelectContent>
@@ -512,7 +513,7 @@ export default function PatientSignup() {
                         </SelectContent>
                       </Select>
                       {validationErrors.gender && (
-                        <p className="text-sm text-destructive">{validationErrors.gender}</p>
+                        <p id={fieldErrorId('gender')} className="text-sm text-destructive">{validationErrors.gender}</p>
                       )}
                     </div>
                   </div>
@@ -532,7 +533,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="phone">Téléphone *</Label>
                       <PhoneInput
-                        id="phone"
+                        id="phone" {...fieldErrorProps('phone', validationErrors.phone)}
                         value={formData.phone}
                         onChange={(value) => setFormData(prev => ({ ...prev, phone: value }))}
                         countryCode="+229"
@@ -543,14 +544,14 @@ export default function PatientSignup() {
                       />
                       <p className="text-xs text-muted-foreground">Numéro béninois à 10 chiffres, commençant par 01 (ex. +229 01 97 00 00 00).</p>
                       {validationErrors.phone && (
-                        <p className="text-sm text-destructive">{validationErrors.phone}</p>
+                        <p id={fieldErrorId('phone')} className="text-sm text-destructive">{validationErrors.phone}</p>
                       )}
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="email">Email *</Label>
                       <Input
-                        id="email"
+                        id="email" {...fieldErrorProps('email', validationErrors.email)}
                         type="email"
                         placeholder="votre@email.com"
                         value={formData.email}
@@ -559,7 +560,7 @@ export default function PatientSignup() {
                         className={validationErrors.email ? "border-destructive" : ""}
                       />
                       {validationErrors.email && (
-                        <p className="text-sm text-destructive">{validationErrors.email}</p>
+                        <p id={fieldErrorId('email')} className="text-sm text-destructive">{validationErrors.email}</p>
                       )}
                     </div>
                   </div>
@@ -576,7 +577,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="password">Mot de passe *</Label>
                       <PasswordInput
-                        id="password"
+                        id="password" {...fieldErrorProps('password', validationErrors.password)}
                         autoComplete="new-password"
                         placeholder="Min. 8 caractères"
                         value={formData.password}
@@ -585,14 +586,14 @@ export default function PatientSignup() {
                         className={validationErrors.password ? "border-destructive" : ""}
                       />
                       {validationErrors.password && (
-                        <p className="text-sm text-destructive">{validationErrors.password}</p>
+                        <p id={fieldErrorId('password')} className="text-sm text-destructive">{validationErrors.password}</p>
                       )}
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="confirmPassword">Confirmer le mot de passe *</Label>
                       <PasswordInput
-                        id="confirmPassword"
+                        id="confirmPassword" {...fieldErrorProps('confirmPassword', validationErrors.confirmPassword)}
                         autoComplete="new-password"
                         placeholder="Répétez le mot de passe"
                         value={formData.confirmPassword}
@@ -601,7 +602,7 @@ export default function PatientSignup() {
                         className={validationErrors.confirmPassword ? "border-destructive" : ""}
                       />
                       {validationErrors.confirmPassword && (
-                        <p className="text-sm text-destructive">{validationErrors.confirmPassword}</p>
+                        <p id={fieldErrorId('confirmPassword')} className="text-sm text-destructive">{validationErrors.confirmPassword}</p>
                       )}
                     </div>
                   </div>
@@ -628,16 +629,15 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="otherMedicalHistory">Précisez l'antécédent *</Label>
                       <Input
-                        id="otherMedicalHistory"
+                        id="otherMedicalHistory" {...fieldErrorProps('otherMedicalHistory', validationErrors.otherMedicalHistory)}
                         placeholder="Ex. drépanocytose, épilepsie…"
                         value={formData.otherMedicalHistory}
                         maxLength={OTHER_MEDICAL_HISTORY_MAX}
                         onChange={(e) => setFormData(prev => ({ ...prev, otherMedicalHistory: e.target.value }))}
-                        aria-invalid={validationErrors.otherMedicalHistory ? true : undefined}
                         className={validationErrors.otherMedicalHistory ? "border-destructive" : ""}
                       />
                       {validationErrors.otherMedicalHistory && (
-                        <p className="text-sm text-destructive">{validationErrors.otherMedicalHistory}</p>
+                        <p id={fieldErrorId('otherMedicalHistory')} className="text-sm text-destructive">{validationErrors.otherMedicalHistory}</p>
                       )}
                     </div>
                   )}
@@ -650,7 +650,7 @@ export default function PatientSignup() {
                     <div className="space-y-2">
                       <Label htmlFor="emergencyContactName">Nom du contact *</Label>
                       <Input
-                        id="emergencyContactName"
+                        id="emergencyContactName" {...fieldErrorProps('emergencyContactName', validationErrors.emergencyContactName)}
                         placeholder="Nom du contact d'urgence"
                         value={formData.emergencyContactName}
                         onChange={(e) => setFormData(prev => ({ ...prev, emergencyContactName: e.target.value }))}
@@ -658,14 +658,14 @@ export default function PatientSignup() {
                         className={validationErrors.emergencyContactName ? "border-destructive" : ""}
                       />
                       {validationErrors.emergencyContactName && (
-                        <p className="text-sm text-destructive">{validationErrors.emergencyContactName}</p>
+                        <p id={fieldErrorId('emergencyContactName')} className="text-sm text-destructive">{validationErrors.emergencyContactName}</p>
                       )}
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="emergencyContactPhone">Téléphone du contact *</Label>
                       <PhoneInput
-                        id="emergencyContactPhone"
+                        id="emergencyContactPhone" {...fieldErrorProps('emergencyContactPhone', validationErrors.emergencyContactPhone)}
                         value={formData.emergencyContactPhone}
                         onChange={(value) => setFormData(prev => ({ ...prev, emergencyContactPhone: value }))}
                         countryCode="+229"
@@ -676,7 +676,7 @@ export default function PatientSignup() {
                       />
                       <p className="text-xs text-muted-foreground">Numéro béninois à 10 chiffres, commençant par 01.</p>
                       {validationErrors.emergencyContactPhone && (
-                        <p className="text-sm text-destructive">{validationErrors.emergencyContactPhone}</p>
+                        <p id={fieldErrorId('emergencyContactPhone')} className="text-sm text-destructive">{validationErrors.emergencyContactPhone}</p>
                       )}
                     </div>
                   </div>
@@ -686,7 +686,7 @@ export default function PatientSignup() {
                 <div className="space-y-2">
                   <div className="flex items-start space-x-2">
                     <Checkbox
-                      id="terms"
+                      id="terms" {...fieldErrorProps('terms', validationErrors.acceptTerms)}
                       checked={formData.acceptTerms}
                       onCheckedChange={(checked) => setFormData(prev => ({ ...prev, acceptTerms: checked as boolean }))}
                       className="mt-1"
@@ -719,7 +719,7 @@ export default function PatientSignup() {
                     </Label>
                   </div>
                   {validationErrors.acceptTerms && (
-                    <p className="text-sm text-destructive">{validationErrors.acceptTerms}</p>
+                    <p id={fieldErrorId('terms')} className="text-sm text-destructive">{validationErrors.acceptTerms}</p>
                   )}
                 </div>
 

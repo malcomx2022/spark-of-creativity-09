@@ -1,3 +1,4 @@
+import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 import { z } from "zod";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -740,13 +741,13 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
               </TooltipProvider>
             </div>
             <Input
-              id="accountHolder"
+              id="accountHolder" {...fieldErrorProps('accountHolder', formContext.errors.accountHolderName)}
               value={formContext.data.accountHolderName}
               onChange={(event) => handleFieldChange("accountHolderName", event.target.value)}
               placeholder="Nom complet du titulaire"
             />
             {formContext.errors.accountHolderName && (
-              <p className="text-sm text-destructive">{formContext.errors.accountHolderName}</p>
+              <p id={fieldErrorId('accountHolder')} className="text-sm text-destructive">{formContext.errors.accountHolderName}</p>
             )}
           </div>
 
@@ -766,12 +767,12 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
                 </TooltipProvider>
               </div>
               <Input
-                id="bankName"
+                id="bankName" {...fieldErrorProps('bankName', formContext.errors.bankName)}
                 value={formContext.data.bankName}
                 onChange={(event) => handleFieldChange("bankName", event.target.value)}
                 placeholder="Nom de la banque"
               />
-              {formContext.errors.bankName && <p className="text-sm text-destructive">{formContext.errors.bankName}</p>}
+              {formContext.errors.bankName && <p id={fieldErrorId('bankName')} className="text-sm text-destructive">{formContext.errors.bankName}</p>}
             </div>
           ) : (
             <div className="space-y-2">
@@ -806,13 +807,13 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
           <div className="space-y-2">
             <Label htmlFor="bankAccount">Numéro de compte / IBAN</Label>
             <Input
-              id="bankAccount"
+              id="bankAccount" {...fieldErrorProps('bankAccount', formContext.errors.bankAccountNumber)}
               value={formContext.data.bankAccountNumber}
               onChange={(event) => handleFieldChange("bankAccountNumber", event.target.value)}
               placeholder="Numéro de compte bancaire"
             />
             {formContext.errors.bankAccountNumber && (
-              <p className="text-sm text-destructive">{formContext.errors.bankAccountNumber}</p>
+              <p id={fieldErrorId('bankAccount')} className="text-sm text-destructive">{formContext.errors.bankAccountNumber}</p>
             )}
           </div>
         )}

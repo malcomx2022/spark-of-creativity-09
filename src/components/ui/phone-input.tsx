@@ -27,6 +27,9 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
     error,
     ...props 
   }, ref) => {
+    // Document 15 §32 : l'aide de format, ou l'erreur qui la remplace, est reliée au champ.
+    const hintId = React.useId();
+    const describedBy = [props["aria-describedby"], hintId].filter(Boolean).join(" ");
     const lengths = localNumberLengths?.length ? [...localNumberLengths].sort((a, b) => a - b) : [localNumberLength];
     const maxLength = lengths[lengths.length - 1];
 
@@ -78,10 +81,12 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             )}
             placeholder={`${"0".repeat(lengths[0])}`}
             {...props}
+            aria-invalid={error ? true : props["aria-invalid"]}
+            aria-describedby={describedBy}
           />
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className={cn(
+          <span id={hintId} className={cn(
             "text-muted-foreground",
             error && "text-destructive"
           )}>

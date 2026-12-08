@@ -1,3 +1,4 @@
+import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -92,7 +93,7 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
       <div className="col-span-2 space-y-2">
         <Label htmlFor="session_name">Nom de la séance *</Label>
         <Input
-          id="session_name"
+          id="session_name" {...fieldErrorProps('session_name', fieldErrors.session_name)}
           placeholder="Ex: Yoga matinal, Cardio intensif..."
           value={formData.session_name}
           onChange={(e) => updateField('session_name', e.target.value)}
@@ -101,7 +102,7 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           required
         />
         {fieldErrors.session_name && (
-          <p className="text-xs text-destructive">{fieldErrors.session_name}</p>
+          <p id={fieldErrorId('session_name')} className="text-xs text-destructive">{fieldErrors.session_name}</p>
         )}
       </div>
 
@@ -111,7 +112,7 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           value={formData.session_type}
           onValueChange={(value) => updateField('session_type', value)}
         >
-          <SelectTrigger id="session_type" className={cn(fieldErrors.session_type && "border-destructive")}>
+          <SelectTrigger id="session_type" {...fieldErrorProps('session_type', fieldErrors.session_type)} className={cn(fieldErrors.session_type && "border-destructive")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -121,14 +122,14 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           </SelectContent>
         </Select>
         {fieldErrors.session_type && (
-          <p className="text-xs text-destructive">{fieldErrors.session_type}</p>
+          <p id={fieldErrorId('session_type')} className="text-xs text-destructive">{fieldErrors.session_type}</p>
         )}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="price_per_person">Prix par personne (FCFA) *</Label>
         <Input
-          id="price_per_person"
+          id="price_per_person" {...fieldErrorProps('price_per_person', fieldErrors.price_per_person)}
           type="number"
           min={MIN_SESSION_PRICE}
           max={MAX_SESSION_PRICE}
@@ -142,14 +143,14 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           Min: {MIN_SESSION_PRICE.toLocaleString()} FCFA
         </p>
         {fieldErrors.price_per_person && (
-          <p className="text-xs text-destructive">{fieldErrors.price_per_person}</p>
+          <p id={fieldErrorId('price_per_person')} className="text-xs text-destructive">{fieldErrors.price_per_person}</p>
         )}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="max_participants">Participants maximum *</Label>
         <Input
-          id="max_participants"
+          id="max_participants" {...fieldErrorProps('max_participants', fieldErrors.max_participants)}
           type="number"
           min={MIN_PARTICIPANTS}
           max={MAX_PARTICIPANTS}
@@ -159,14 +160,14 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           required
         />
         {fieldErrors.max_participants && (
-          <p className="text-xs text-destructive">{fieldErrors.max_participants}</p>
+          <p id={fieldErrorId('max_participants')} className="text-xs text-destructive">{fieldErrors.max_participants}</p>
         )}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="min_participants">Participants minimum *</Label>
         <Input
-          id="min_participants"
+          id="min_participants" {...fieldErrorProps('min_participants', fieldErrors.min_participants)}
           type="number"
           min={MIN_PARTICIPANTS}
           max={formData.max_participants}
@@ -176,14 +177,14 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           required
         />
         {fieldErrors.min_participants && (
-          <p className="text-xs text-destructive">{fieldErrors.min_participants}</p>
+          <p id={fieldErrorId('min_participants')} className="text-xs text-destructive">{fieldErrors.min_participants}</p>
         )}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="scheduled_date">Date *</Label>
         <Input
-          id="scheduled_date"
+          id="scheduled_date" {...fieldErrorProps('scheduled_date', fieldErrors.scheduled_date)}
           type="date"
           min={today}
           value={formData.scheduled_date}
@@ -192,14 +193,14 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           required
         />
         {fieldErrors.scheduled_date && (
-          <p className="text-xs text-destructive">{fieldErrors.scheduled_date}</p>
+          <p id={fieldErrorId('scheduled_date')} className="text-xs text-destructive">{fieldErrors.scheduled_date}</p>
         )}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="start_time">Heure de début *</Label>
         <Input
-          id="start_time"
+          id="start_time" {...fieldErrorProps('start_time', fieldErrors.start_time)}
           type="time"
           value={formData.start_time}
           onChange={(e) => updateField('start_time', e.target.value)}
@@ -207,14 +208,14 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           required
         />
         {fieldErrors.start_time && (
-          <p className="text-xs text-destructive">{fieldErrors.start_time}</p>
+          <p id={fieldErrorId('start_time')} className="text-xs text-destructive">{fieldErrors.start_time}</p>
         )}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="end_time">Heure de fin *</Label>
         <Input
-          id="end_time"
+          id="end_time" {...fieldErrorProps('end_time', fieldErrors.end_time)}
           type="time"
           value={formData.end_time}
           onChange={(e) => updateField('end_time', e.target.value)}
@@ -222,13 +223,13 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           required
         />
         {fieldErrors.end_time && (
-          <p className="text-xs text-destructive">{fieldErrors.end_time}</p>
+          <p id={fieldErrorId('end_time')} className="text-xs text-destructive">{fieldErrors.end_time}</p>
         )}
       </div>
 
       <div className="col-span-2 space-y-2">
         <AddressSearchInput
-          label="Lieu *"
+          label="Lieu"
           value={formData.location}
           onChange={(locationData) => {
             const fullAddress = locationData.city 
@@ -238,16 +239,15 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           }}
           placeholder="Rechercher un lieu (ex: Parc de Hann, Plage de Ngor...)"
           required
+          id="location"
+          error={fieldErrors.location}
         />
-        {fieldErrors.location && (
-          <p className="text-xs text-destructive">{fieldErrors.location}</p>
-        )}
       </div>
 
       <div className="col-span-2 space-y-2">
         <Label htmlFor="description">Description</Label>
         <Textarea
-          id="description"
+          id="description" {...fieldErrorProps('description', fieldErrors.description)}
           placeholder="Décrivez la séance, les objectifs, le matériel nécessaire..."
           value={formData.description}
           onChange={(e) => updateField('description', e.target.value)}
@@ -259,7 +259,7 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           {formData.description.length}/2000 caractères
         </p>
         {fieldErrors.description && (
-          <p className="text-xs text-destructive">{fieldErrors.description}</p>
+          <p id={fieldErrorId('description')} className="text-xs text-destructive">{fieldErrors.description}</p>
         )}
       </div>
     </div>
