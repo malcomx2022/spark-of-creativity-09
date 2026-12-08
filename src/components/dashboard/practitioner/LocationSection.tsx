@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { api } from '@/lib/api';
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AddressSearchInput } from '@/components/AddressSearchInput';
 
@@ -23,6 +24,7 @@ interface LocationSectionProps {
 
 export function LocationSection({ practitionerId, practitionerData }: LocationSectionProps) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
@@ -34,13 +36,16 @@ export function LocationSection({ practitionerId, practitionerData }: LocationSe
     longitude: practitionerData?.longitude || null,
   });
 
+  // Hors édition, le formulaire suit les données enregistrées ; pendant l'édition, un rechargement ne remplace pas
+  // la saisie (document 15 §47).
   useEffect(() => {
+    if (isEditing) return;
     setFormData({
       address: practitionerData?.address || '',
       latitude: practitionerData?.latitude || null,
       longitude: practitionerData?.longitude || null,
     });
-  }, [practitionerData]);
+  }, [practitionerData, isEditing]);
 
   // Vérifier si la localisation est configurée
   const isLocationConfigured = useMemo(() => {
@@ -189,6 +194,8 @@ export function LocationSection({ practitionerId, practitionerData }: LocationSe
         latitude: formData.latitude,
         longitude: formData.longitude,
       });
+      // Carte et indicateurs affichent les données enregistrées dès la fin de l'édition.
+      await queryClient.invalidateQueries({ queryKey: ['practitioner', practitionerData?.user_id] });
 
       toast({
         title: 'Localisation mise à jour',
