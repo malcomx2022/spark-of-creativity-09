@@ -1,3 +1,4 @@
+import { LoadingState } from '@/components/LoadingState';
 import { getOwnPractitionerProfile } from "@/lib/api/practitioner-profile";
 import { useDashboardTab } from '@/hooks/useDashboardTab';
 import { useState, useMemo, lazy, Suspense } from 'react';
@@ -613,7 +614,7 @@ export default function PractitionerDashboard() {
           </TabsContent>
 
           <TabsContent value="profile">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <div className="space-y-6">
                 <ProfessionalProfileSection
                   practitionerId={practitioner.id}
@@ -629,7 +630,7 @@ export default function PractitionerDashboard() {
           </TabsContent>
 
           <TabsContent value="availability">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <AvailabilitySection
                 practitionerId={practitioner.id}
                 practitionerData={practitioner}
@@ -638,7 +639,7 @@ export default function PractitionerDashboard() {
           </TabsContent>
 
           <TabsContent value="payment-info">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <PaymentInfoSection
                 practitionerId={practitioner.id}
                 practitionerName={practitioner.name}
@@ -647,45 +648,45 @@ export default function PractitionerDashboard() {
           </TabsContent>
 
           <TabsContent value="payouts" className="space-y-6">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <PayoutsSection practitionerId={practitioner.id} />
             </Suspense>
           </TabsContent>
 
 
           <TabsContent value="reports">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <ConsultationReportSection practitionerId={practitionerId || ''} />
             </Suspense>
           </TabsContent>
 
           <TabsContent value="reviews">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <ReviewsSection practitionerId={practitioner.id} />
             </Suspense>
           </TabsContent>
 
           <TabsContent value="messages">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <PractitionerMessagesSection />
             </Suspense>
           </TabsContent>
 
           <TabsContent value="notifications">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <NotificationsSection />
             </Suspense>
           </TabsContent>
 
           <TabsContent value="support">
-            <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <SupportSection />
             </Suspense>
           </TabsContent>
 
           {academyEnabled && (
             <TabsContent value="academy">
-              <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-4 w-4 animate-spin" /></div>}>
+              <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
                 <AcademySection />
               </Suspense>
             </TabsContent>

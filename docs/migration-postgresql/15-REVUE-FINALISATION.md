@@ -1670,6 +1670,40 @@ Partout ailleurs, les animations continuaient :
   - avec `reduce` : image de l'accueil à une itération de 0,01 ms, indicateur de chargement en rotation continue,
     menu Radix qui s'ouvre et se ferme par Échap ;
   - avec `no-preference` : image flottante inchangée (6 s en boucle).
+
+## 35. Zones de chargement annoncées — 8 décembre 2026
+
+**Défaut.** L'application ne comptait que 4 zones `role="status"` / `aria-live`. Les chargements n'étaient donc pas
+signalés aux lecteurs d'écran (WCAG 4.1.3, messages d'état) :
+- les 42 écrans de chargement des onglets des quatre espaces et de la carte de suivi (`<Suspense fallback>`) ;
+  30 d'entre eux n'affichaient qu'une icône tournante, sans texte ;
+- le squelette de page affiché entre deux routes : des barres grises, sans texte ni rôle.
+Une personne aveugle n'entendait rien entre l'activation d'un onglet et l'arrivée de son contenu.
+
+**Correction.**
+- `components/LoadingState.tsx` : zone `role="status"` avec icône décorative (`aria-hidden`) et texte.
+  - Le texte est visible quand l'écran en affichait un (espace patient : « Chargement des rendez-vous... », etc.).
+  - Sinon il est réservé aux lecteurs d'écran (« Chargement de la section… », « Chargement de la carte »).
+- Les 42 écrans de chargement l'utilisent avec leurs classes d'origine : taille et couleur de l'icône et marges sont
+  conservées, et `text-current` garde la couleur héritée quand l'icône n'en précisait pas.
+- `PageLoadingSkeleton` (`App.tsx`) : `role="status"`, texte « Chargement de la page… » réservé aux lecteurs d'écran,
+  barres `aria-hidden`.
+- Aucun changement visuel.
+
+**Hors lot.** Environ 58 indicateurs placés dans les listes, fenêtres et écrans de paiement sont inchangés et feront
+l'objet d'un lot distinct. Les 55 indicateurs placés dans des boutons n'ont pas besoin de changer : le libellé du
+bouton change déjà (« Création... »).
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/LoadingState.test.tsx` : 4 tests, tous en échec sur le code antérieur.
+  - Rôle, texte et icône masquée.
+  - Texte réservé aux lecteurs d'écran.
+  - Balayage : aucun `Suspense` avec icône tournante sans zone `status`.
+  - Squelette de page.
+- Preview Chromium, chargement du module « Services » retardé de 2,5 s : l'arbre d'accessibilité expose
+  `status: Chargement de la page…`, remplacé ensuite par la page. Avant la correction, il n'exposait rien.
+- L'annonce effective d'une zone insérée avec son texte varie selon les lecteurs d'écran. Aucun essai n'a été fait
+  avec NVDA, VoiceOver ou TalkBack.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 247 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
 

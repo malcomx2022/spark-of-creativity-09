@@ -1,3 +1,4 @@
+import { LoadingState } from '@/components/LoadingState';
 import { getOwnPractitionerProfile } from "@/lib/api/practitioner-profile";
 import { useDashboardTab } from '@/hooks/useDashboardTab';
 import { PractitionerMessagesSection } from '@/components/dashboard/practitioner/PractitionerMessagesSection';
@@ -395,9 +396,7 @@ export default function CoachDashboard() {
             <TabsContent value="messages"><PractitionerMessagesSection /></TabsContent>
             <TabsContent value="sessions">
               <Suspense fallback={
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
+                <LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-8 w-8 text-primary" />
               }>
                 <SessionsTab 
                   coach={coach}
@@ -411,9 +410,7 @@ export default function CoachDashboard() {
 
             <TabsContent value="appointments">
               <Suspense fallback={
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
+                <LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-8 w-8 text-primary" />
               }>
                 <AppointmentsTab
                   appointments={appointments}
@@ -427,9 +424,7 @@ export default function CoachDashboard() {
 
             <TabsContent value="revenue">
               <Suspense fallback={
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
+                <LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-8 w-8 text-primary" />
               }>
                 <div className="space-y-6">
                   <PaymentInfoSection practitionerId={coach.id} practitionerName={coach.name} />
@@ -440,9 +435,7 @@ export default function CoachDashboard() {
 
             <TabsContent value="availability">
               <Suspense fallback={
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
+                <LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-8 w-8 text-primary" />
               }>
                 <AvailabilityTab practitionerId={coach.id} practitionerData={coach} />
               </Suspense>
@@ -450,9 +443,7 @@ export default function CoachDashboard() {
 
             <TabsContent value="profile">
               <Suspense fallback={
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
+                <LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-8 w-8 text-primary" />
               }>
                 <ProfileTab practitionerId={coach.id} practitionerData={coach} />
               </Suspense>
@@ -460,9 +451,7 @@ export default function CoachDashboard() {
 
             <TabsContent value="notifications">
               <Suspense fallback={
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
+                <LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-8 w-8 text-primary" />
               }>
                 <NotificationsTab />
               </Suspense>
@@ -470,9 +459,7 @@ export default function CoachDashboard() {
 
             <TabsContent value="support">
               <Suspense fallback={
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
+                <LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-8 w-8 text-primary" />
               }>
                 <SupportTab />
               </Suspense>
