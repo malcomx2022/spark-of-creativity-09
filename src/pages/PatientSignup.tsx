@@ -509,7 +509,7 @@ export default function PatientSignup() {
                   </div>
 
                   <AddressSearchInput
-                    label="Adresse complète *"
+                    label="Adresse complète"
                     value={formData.address}
                     onChange={(location) => setFormData(prev => ({ ...prev, address: location.address }))}
                     placeholder="Rechercher votre adresse au Bénin..."
