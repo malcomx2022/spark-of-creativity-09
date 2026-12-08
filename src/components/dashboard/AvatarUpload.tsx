@@ -99,7 +99,7 @@ export function AvatarUpload({
         </Avatar>
         
         {editable && (
-          <Button
+          <Button aria-label="Changer la photo de profil"
             type="button"
             size="icon"
             variant="secondary"

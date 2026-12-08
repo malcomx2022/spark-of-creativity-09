@@ -599,7 +599,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
                   </span>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button
+                      <Button aria-label="Copier le solde disponible"
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"

@@ -139,7 +139,7 @@ export function FileUploadInput({
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
-              <Button
+              <Button aria-label="Retirer le fichier"
                 type="button"
                 variant="ghost"
                 size="icon"

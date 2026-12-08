@@ -194,6 +194,7 @@ export function PractitionerMessagesSection() {
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
+              aria-label="Rechercher un patient ou message"
               placeholder="Rechercher un patient ou message..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

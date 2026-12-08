@@ -242,7 +242,7 @@ export function AuditLogs() {
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="icon" onClick={() => refetch()}>
+              <Button aria-label="Actualiser le journal d'audit" variant="outline" size="icon" onClick={() => refetch()}>
                 <RefreshCw className="h-4 w-4" />
               </Button>
               <Button variant="outline" onClick={exportToCSV}>
@@ -258,6 +258,7 @@ export function AuditLogs() {
             <div className="flex-1 min-w-[200px] relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
+                aria-label="Rechercher (3 caractères minimum)"
                 placeholder="Rechercher (min. 3 car.)..."
                 value={searchInput}
                 onChange={(e) => { setSearchInput(e.target.value); setPage(1); }}
@@ -265,7 +266,7 @@ export function AuditLogs() {
               />
             </div>
             <Select value={filterEntity} onValueChange={(v) => { setFilterEntity(v); setPage(1); }}>
-              <SelectTrigger className="w-[160px]">
+              <SelectTrigger aria-label="Filtrer par type d'entité" className="w-[160px]">
                 <SelectValue placeholder="Type d'entité" />
               </SelectTrigger>
               <SelectContent>
@@ -276,7 +277,7 @@ export function AuditLogs() {
               </SelectContent>
             </Select>
             <Select value={filterAction} onValueChange={(v) => { setFilterAction(v); setPage(1); }}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Filtrer par action" className="w-[180px]">
                 <SelectValue placeholder="Action" />
               </SelectTrigger>
               <SelectContent>
@@ -291,7 +292,7 @@ export function AuditLogs() {
           {/* Filters Row 2: Admin + Dates */}
           <div className="flex flex-wrap gap-4 mb-4">
             <Select value={filterAdmin} onValueChange={(v) => { setFilterAdmin(v); setPage(1); }}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Filtrer par administrateur" className="w-[180px]">
                 <SelectValue placeholder="Admin" />
               </SelectTrigger>
               <SelectContent>
@@ -305,6 +306,7 @@ export function AuditLogs() {
               <span className="text-sm text-muted-foreground">Du</span>
               <Input
                 type="date"
+                aria-label="Date de début"
                 value={filterDateFrom}
                 onChange={(e) => { setFilterDateFrom(e.target.value); setPage(1); }}
                 className="w-[150px]"
@@ -312,6 +314,7 @@ export function AuditLogs() {
               <span className="text-sm text-muted-foreground">au</span>
               <Input
                 type="date"
+                aria-label="Date de fin"
                 value={filterDateTo}
                 onChange={(e) => { setFilterDateTo(e.target.value); setPage(1); }}
                 className="w-[150px]"

@@ -682,7 +682,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                       </Button>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button
+                          <Button aria-label="Télécharger le document"
                             size="sm"
                             variant="outline"
                             onClick={() => window.open(doc.url!, '_blank')}
@@ -699,7 +699,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                       {practitionerData?.kyc_status !== 'approved' && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button
+                            <Button aria-label="Remplacer le document"
                               size="sm"
                               variant="secondary"
                               onClick={() => {

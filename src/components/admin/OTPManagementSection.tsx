@@ -376,7 +376,7 @@ export function OTPManagementSection() {
                   </div>
                 </div>
                 <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
-                  <SelectTrigger className="w-[150px]">
+                  <SelectTrigger aria-label="Filtrer par statut" className="w-[150px]">
                     <SelectValue placeholder="Statut" />
                   </SelectTrigger>
                   <SelectContent>
@@ -388,7 +388,7 @@ export function OTPManagementSection() {
                   </SelectContent>
                 </Select>
                 <Select value={channelFilter} onValueChange={(v) => { setChannelFilter(v); setPage(1); }}>
-                  <SelectTrigger className="w-[150px]">
+                  <SelectTrigger aria-label="Filtrer par canal" className="w-[150px]">
                     <SelectValue placeholder="Canal" />
                   </SelectTrigger>
                   <SelectContent>

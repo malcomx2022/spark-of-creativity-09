@@ -507,7 +507,7 @@ export function MedicalSection() {
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Phone className="h-3 w-3" />
                       <span>{formData.primary_doctor_phone}</span>
-                      <Button
+                      <Button aria-label="Copier le téléphone du médecin traitant"
                         type="button"
                         variant="ghost"
                         size="icon"
@@ -556,7 +556,7 @@ export function MedicalSection() {
                     className="flex-1"
                   />
                   {formData.primary_doctor_email && (
-                    <Button
+                    <Button aria-label="Copier l'e-mail du médecin traitant"
                       type="button"
                       variant="outline"
                       size="icon"
@@ -586,7 +586,7 @@ export function MedicalSection() {
                     className="flex-1"
                   />
                   {formData.primary_doctor_phone && (
-                    <Button
+                    <Button aria-label="Copier le téléphone du médecin traitant"
                       type="button"
                       variant="outline"
                       size="icon"

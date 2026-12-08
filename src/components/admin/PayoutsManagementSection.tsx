@@ -225,9 +225,9 @@ export function PayoutsManagementSection() {
         <h3 className="text-lg font-semibold mb-4">Créer un Lot de Versement</h3>
         <div className="flex flex-wrap gap-4 items-end">
           <div className="flex-1 min-w-[200px]">
-            <label className="text-sm font-medium mb-2 block">Méthode de Paiement</label>
+            <label htmlFor="payout-method" className="text-sm font-medium mb-2 block">Méthode de Paiement</label>
             <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-              <SelectTrigger>
+              <SelectTrigger id="payout-method">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -359,7 +359,7 @@ export function PayoutsManagementSection() {
                     <TableCell>{getStatusBadge(batch.status)}</TableCell>
                     <TableCell>
                       <div className="flex gap-2">
-                        <Button
+                        <Button aria-label="Voir le détail du lot"
                           variant="ghost"
                           size="sm"
                           onClick={() => fetchBatchDetails(batch.id)}

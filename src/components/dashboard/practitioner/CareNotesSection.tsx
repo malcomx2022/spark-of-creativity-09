@@ -418,7 +418,7 @@ export default function CareNotesSection() {
                     {note.shared_with_patient && (
                       <Badge variant="secondary">Partagé</Badge>
                     )}
-                    <Button variant="ghost" size="icon">
+                    <Button aria-label="Voir la note de soin" variant="ghost" size="icon">
                       <Eye className="h-4 w-4" />
                     </Button>
                   </div>

@@ -320,7 +320,7 @@ export default function ReconciliationSection() {
                               >
                                 Voir
                               </Button>
-                              <Button
+                              <Button aria-label="Exporter le rapport"
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => exportReport(report)}

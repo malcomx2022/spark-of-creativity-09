@@ -168,6 +168,7 @@ export default function ConfirmEmail() {
                   {isResending ? "Envoi en cours..." : emailSent ? "Email renvoyé" : "Renvoyer l'email de confirmation"}
                 </Button>
 
+                {/* Seul accès à la connexion de l'écran : le lien « Connectez-vous ici » placé dessous menait au même endroit. */}
                 <Button
                   onClick={() => navigateToLogin(navigate)}
                   variant="ghost"
@@ -178,17 +179,6 @@ export default function ConfirmEmail() {
               </div>
             </div>
 
-            <div className="pt-4 border-t">
-              <p className="text-xs text-muted-foreground text-center">
-                Vous avez déjà confirmé votre email ?{" "}
-                <button
-                  onClick={() => navigateToLogin(navigate)}
-                  className="text-primary hover:underline font-medium"
-                >
-                  Connectez-vous ici
-                </button>
-              </p>
-            </div>
           </CardContent>
         </Card>
       </div>

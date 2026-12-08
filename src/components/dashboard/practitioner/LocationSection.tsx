@@ -371,7 +371,7 @@ export function LocationSection({ practitionerId, practitionerData }: LocationSe
                     {formData.address || 'Non définie'}
                   </p>
                   {formData.address && (
-                    <Button
+                    <Button aria-label="Copier l'adresse"
                       variant="ghost"
                       size="sm"
                       onClick={() => handleCopy(formData.address, 'address')}
@@ -399,7 +399,7 @@ export function LocationSection({ practitionerId, practitionerData }: LocationSe
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
-                    <Button
+                    <Button aria-label="Copier les coordonnées GPS"
                       variant="ghost"
                       size="sm"
                       onClick={() => handleCopy(`${formData.latitude}, ${formData.longitude}`, 'coords')}

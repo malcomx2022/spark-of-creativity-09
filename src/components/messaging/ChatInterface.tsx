@@ -364,7 +364,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
                   {formatFileSize(attachment.size)}
                 </p>
               </div>
-              <Button
+              <Button aria-label="Retirer la pièce jointe"
                 variant="ghost"
                 size="icon"
                 onClick={removeAttachment}
@@ -382,7 +382,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
               onChange={handleFileSelect}
               className="hidden"
             />
-            <Button
+            <Button aria-label="Joindre un fichier"
               variant="ghost"
               size="icon"
               onClick={() => fileInputRef.current?.click()}
@@ -392,6 +392,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
               <Paperclip className="h-4 w-4" />
             </Button>
             <Textarea
+              aria-label="Écrivez votre message"
               placeholder="Écrivez votre message..."
               value={message}
               onChange={handleMessageChange}
@@ -399,7 +400,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
               rows={1}
               className="resize-none min-h-[40px] max-h-[120px]"
             />
-            <Button
+            <Button aria-label="Envoyer le message"
               onClick={handleSendMessage}
               disabled={(!message.trim() && !attachment) || sendMessage.isPending}
               size="icon"

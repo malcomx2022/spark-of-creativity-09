@@ -291,7 +291,7 @@ export function AdminManagement() {
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-muted-foreground" />
               <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger aria-label="Filtrer par rôle" className="w-[180px]">
                   <SelectValue placeholder="Filtrer par rôle" />
                 </SelectTrigger>
                 <SelectContent>
@@ -301,7 +301,7 @@ export function AdminManagement() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="icon" onClick={() => refetch()}>
+              <Button aria-label="Actualiser la liste des administrateurs" variant="outline" size="icon" onClick={() => refetch()}>
                 <RefreshCw className="h-4 w-4" />
               </Button>
             </div>

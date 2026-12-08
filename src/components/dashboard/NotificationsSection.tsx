@@ -460,7 +460,7 @@ export function NotificationsSection() {
                                 Nouveau
                               </Badge>
                             )}
-                            <Button
+                            <Button aria-label="Supprimer la notification"
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
@@ -507,7 +507,7 @@ export function NotificationsSection() {
             <div className="flex items-center gap-3">
               <Mail className="h-5 w-5 text-muted-foreground" />
               <div>
-                <Label>Email</Label>
+                <Label htmlFor="notif-email">Email</Label>
                 <p className="text-sm text-muted-foreground">
                   Recevoir les notifications par email
                 </p>
@@ -519,6 +519,7 @@ export function NotificationsSection() {
               </Badge>
               <div className="relative">
                 <Switch
+                  id="notif-email"
                   checked={localPrefs.email}
                   onCheckedChange={(v) => handlePreferenceChange('email', v)}
                   disabled={isUpdating.email}
@@ -534,7 +535,7 @@ export function NotificationsSection() {
             <div className="flex items-center gap-3">
               <Phone className="h-5 w-5 text-muted-foreground" />
               <div>
-                <Label>SMS</Label>
+                <Label htmlFor="notif-sms">SMS</Label>
                 <p className="text-sm text-muted-foreground">
                   Recevoir les notifications par SMS
                 </p>
@@ -546,6 +547,7 @@ export function NotificationsSection() {
               </Badge>
               <div className="relative">
                 <Switch
+                  id="notif-sms"
                   checked={localPrefs.sms}
                   onCheckedChange={(v) => handlePreferenceChange('sms', v)}
                   disabled={isUpdating.sms}
@@ -561,7 +563,7 @@ export function NotificationsSection() {
             <div className="flex items-center gap-3">
               <MessageSquare className="h-5 w-5 text-muted-foreground" />
               <div>
-                <Label>WhatsApp</Label>
+                <Label htmlFor="notif-whatsapp">WhatsApp</Label>
                 <p className="text-sm text-muted-foreground">
                   Recevoir les notifications sur WhatsApp
                 </p>
@@ -573,6 +575,7 @@ export function NotificationsSection() {
               </Badge>
               <div className="relative">
                 <Switch
+                  id="notif-whatsapp"
                   checked={localPrefs.whatsapp}
                   onCheckedChange={(v) => handlePreferenceChange('whatsapp', v)}
                   disabled={isUpdating.whatsapp}
@@ -588,7 +591,7 @@ export function NotificationsSection() {
             <div className="flex items-center gap-3">
               <Smartphone className="h-5 w-5 text-muted-foreground" />
               <div>
-                <Label>Push</Label>
+                <Label htmlFor="notif-push">Push</Label>
                 <p className="text-sm text-muted-foreground">
                   Recevoir les notifications push
                 </p>
@@ -600,6 +603,7 @@ export function NotificationsSection() {
               </Badge>
               <div className="relative">
                 <Switch
+                  id="notif-push"
                   checked={localPrefs.push}
                   onCheckedChange={(v) => handlePreferenceChange('push', v)}
                   disabled={isUpdating.push}

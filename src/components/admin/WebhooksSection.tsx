@@ -265,7 +265,7 @@ export function WebhooksSection() {
                 <RefreshCw className={`h-4 w-4 mr-2 ${autoRefresh ? 'animate-spin' : ''}`} />
                 Auto
               </Button>
-              <Button variant="outline" size="sm" onClick={() => refetch()}>
+              <Button aria-label="Actualiser les webhooks" variant="outline" size="sm" onClick={() => refetch()}>
                 <RefreshCw className="h-4 w-4" />
               </Button>
               <Button variant="outline" size="sm" onClick={handleExport}>
@@ -281,7 +281,7 @@ export function WebhooksSection() {
             <div className="flex flex-wrap items-center gap-2">
               <Filter className="h-4 w-4 text-muted-foreground" />
               <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
-                <SelectTrigger className="w-[150px]">
+                <SelectTrigger aria-label="Filtrer les webhooks par statut" className="w-[150px]">
                   <SelectValue placeholder="Statut" />
                 </SelectTrigger>
                 <SelectContent>
@@ -292,7 +292,7 @@ export function WebhooksSection() {
                 </SelectContent>
               </Select>
               <Select value={eventTypeFilter} onValueChange={(v) => { setEventTypeFilter(v); setPage(1); }}>
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger aria-label="Filtrer par type d'événement" className="w-[200px]">
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -307,6 +307,7 @@ export function WebhooksSection() {
               <span className="text-sm text-muted-foreground">Du</span>
               <Input
                 type="date"
+                aria-label="Date de début"
                 value={dateFrom}
                 onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
                 className="w-[140px]"
@@ -314,6 +315,7 @@ export function WebhooksSection() {
               <span className="text-sm text-muted-foreground">au</span>
               <Input
                 type="date"
+                aria-label="Date de fin"
                 value={dateTo}
                 onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
                 className="w-[140px]"

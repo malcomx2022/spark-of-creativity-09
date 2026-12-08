@@ -485,7 +485,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button
+                        <Button aria-label="Copier le numéro d'agrément"
                           type="button"
                           variant="outline"
                           size="icon"
