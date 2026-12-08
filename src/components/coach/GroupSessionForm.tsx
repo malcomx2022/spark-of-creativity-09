@@ -111,7 +111,7 @@ export function GroupSessionForm({ formData, onChange, fieldErrors = {} }: Group
           value={formData.session_type}
           onValueChange={(value) => updateField('session_type', value)}
         >
-          <SelectTrigger className={cn(fieldErrors.session_type && "border-destructive")}>
+          <SelectTrigger id="session_type" className={cn(fieldErrors.session_type && "border-destructive")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

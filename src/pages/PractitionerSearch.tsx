@@ -341,7 +341,7 @@ export default function PractitionerSearch() {
                     />
                   </div>
                   <Select value={selectedCategory} onValueChange={handleCategoryChange}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Catégorie">
                       <SelectValue placeholder="Catégorie" />
                     </SelectTrigger>
                     <SelectContent>
@@ -356,7 +356,7 @@ export default function PractitionerSearch() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm text-muted-foreground">Rayon :</span>
                   <Select value={searchRadius} onValueChange={setSearchRadius} disabled={!userLocation}>
-                    <SelectTrigger className="w-[120px]">
+                    <SelectTrigger aria-label="Rayon de recherche" className="w-[120px]">
                       <SelectValue placeholder="Rayon" />
                     </SelectTrigger>
                     <SelectContent>

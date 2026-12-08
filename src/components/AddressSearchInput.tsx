@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { MapPin, Building2, Home, Loader2, Clock } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -65,6 +65,7 @@ export function AddressSearchInput({
   allowFreeText = false,
 }: AddressSearchInputProps) {
   const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
   const [searchValue, setSearchValue] = useState(value);
   const [results, setResults] = useState<MapboxFeature[]>([]);
   const [recentSearches, setRecentSearches] = useState<LocationData[]>([]);
@@ -292,8 +293,10 @@ export function AddressSearchInput({
         </Label>
       )}
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <div className="relative">
+        {/* Ancre et non déclencheur : un <div> ne peut pas porter le rôle bouton que Radix donne au
+            déclencheur (attributs ARIA invalides). Le champ ouvre la liste au focus et au clic. */}
+        <PopoverAnchor asChild>
+          <div ref={anchorRef} className="relative">
             <Input
               id={id}
               placeholder={placeholder}
@@ -304,6 +307,7 @@ export function AddressSearchInput({
               }}
               aria-invalid={error ? true : undefined}
               onFocus={() => setOpen(true)}
+              onClick={() => setOpen(true)}
               required={required}
               className={cn(
                 'pr-10',
@@ -318,10 +322,14 @@ export function AddressSearchInput({
               )}
             </div>
           </div>
-        </PopoverTrigger>
+        </PopoverAnchor>
         {/* Le focus reste dans le champ : sans cela, l'ouverture au focus déplace le focus dans la liste
             et les caractères tapés sont perdus. */}
-        <PopoverContent className="w-[400px] p-0" align="start" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <PopoverContent className="w-[400px] p-0" align="start" onOpenAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            if (anchorRef.current?.contains(e.target as Node)) e.preventDefault();
+          }}
+        >
           <Command shouldFilter={false}>
             <CommandList>
               {loading && (

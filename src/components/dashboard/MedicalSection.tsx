@@ -336,7 +336,7 @@ export function MedicalSection() {
                 value={formData.blood_type}
                 onValueChange={(value) => setFormData({ ...formData, blood_type: value as BloodType })}
               >
-                <SelectTrigger>
+                <SelectTrigger id="blood_type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-background">
@@ -484,12 +484,12 @@ export function MedicalSection() {
 
           {doctorSelectionMode === 'platform' && (
             <div className="space-y-3 pt-4 border-t">
-              <Label>Sélectionner un praticien</Label>
+              <Label htmlFor="primary_doctor_id">Sélectionner un praticien</Label>
               <Select
                 value={formData.primary_doctor_id}
                 onValueChange={handlePractitionerSelect}
               >
-                <SelectTrigger>
+                <SelectTrigger id="primary_doctor_id">
                   <SelectValue placeholder="Choisir un praticien..." />
                 </SelectTrigger>
                 <SelectContent className="bg-background">

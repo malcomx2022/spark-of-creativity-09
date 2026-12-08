@@ -99,7 +99,7 @@ export function AddAvailabilityDialog({ practitionerId, trigger }: AddAvailabili
               value={formData.day_of_week.toString()}
               onValueChange={(value) => setFormData({ ...formData, day_of_week: parseInt(value) })}
             >
-              <SelectTrigger>
+              <SelectTrigger id="day">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-background">

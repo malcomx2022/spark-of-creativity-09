@@ -283,7 +283,7 @@ export function PatientConsultationReportsVirtualized({
 
           {/* Filtre par sévérité */}
           <Select value={severityFilter} onValueChange={setSeverityFilter}>
-            <SelectTrigger className="w-[130px] h-9">
+            <SelectTrigger aria-label="Filtrer par sévérité" className="w-[130px] h-9">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue placeholder="Sévérité" />
             </SelectTrigger>
@@ -342,7 +342,7 @@ export function PatientConsultationReportsVirtualized({
             <Stethoscope className="h-4 w-4 text-green-500" />
             <div>
               <p className="text-xs text-muted-foreground">Léger</p>
-              <p className="text-lg font-bold text-green-600">{stats.leger}</p>
+              <p className="text-lg font-bold text-green-700 dark:text-green-500">{stats.leger}</p>
             </div>
           </div>
         </Card>

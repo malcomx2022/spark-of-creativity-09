@@ -244,16 +244,16 @@ export const ConsultationReportSection = ({ practitionerId }: ConsultationReport
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="flex items-center gap-2 text-sm text-yellow-600 mb-1">
+              <div className="flex items-center gap-2 text-sm text-yellow-700 mb-1">
                 <AlertCircle className="h-4 w-4" />
                 Modérés
               </div>
-              <p className="text-2xl font-bold text-yellow-600">{stats.bySeverity.modere}</p>
+              <p className="text-2xl font-bold text-yellow-700">{stats.bySeverity.modere}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="flex items-center gap-2 text-sm text-green-600 mb-1">
+              <div className="flex items-center gap-2 text-sm text-green-700 mb-1">
                 <TrendingUp className="h-4 w-4" />
                 Légers
               </div>
@@ -275,7 +275,7 @@ export const ConsultationReportSection = ({ practitionerId }: ConsultationReport
             />
           </div>
           <Select value={severityFilter} onValueChange={setSeverityFilter}>
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger aria-label="Filtrer par sévérité" className="w-[140px]">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue />
             </SelectTrigger>

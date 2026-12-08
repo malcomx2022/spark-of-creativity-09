@@ -434,7 +434,7 @@ const Index = () => {
                 <p className="text-muted-foreground mb-4">
                   Remise en forme, coaching personnalisé, séances de groupe dynamiques
                 </p>
-                <Button className="w-full bg-green-600 hover:bg-green-700">
+                <Button className="w-full bg-green-700 hover:bg-green-800">
                   <Heart className="mr-2 h-4 w-4" />
                   Trouver un coach
                 </Button>

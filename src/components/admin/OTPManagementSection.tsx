@@ -132,7 +132,7 @@ export function OTPManagementSection() {
       case 'failed':
         return <Badge variant="outline" className="bg-red-500/10 text-red-500">Échoué</Badge>;
       case 'delivered':
-        return <Badge variant="outline" className="bg-green-500/10 text-green-500">Délivré</Badge>;
+        return <Badge variant="outline" className="bg-green-500/10 text-green-700">Délivré</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -141,7 +141,7 @@ export function OTPManagementSection() {
   const getChannelBadge = (channel: string) => {
     const colors = {
       sms: 'bg-primary/10 text-primary',
-      whatsapp: 'bg-green-500/10 text-green-600',
+      whatsapp: 'bg-green-500/10 text-green-700',
       call: 'bg-orange-500/10 text-orange-600',
     };
     return (

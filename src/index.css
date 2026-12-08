@@ -29,7 +29,8 @@ All colors MUST be HSL.
     --popover-foreground: 210 24% 16%;
 
     /* Couleurs médicales principales */
-    --primary: 200 98% 39%;          /* Bleu médical professionnel */
+    /* Contraste AA (≥ 4,5:1, document 15 §27) : même teinte, luminosité réduite (39 % → 34 %). */
+    --primary: 200 98% 34%;          /* Bleu médical professionnel */
     --primary-foreground: 0 0% 100%;
     --primary-light: 200 95% 45%;
     --primary-glow: 200 100% 85%;
@@ -38,7 +39,7 @@ All colors MUST be HSL.
     --secondary-foreground: 156 73% 15%;
 
     /* Couleurs d'urgence */
-    --urgent: 0 84% 60%;             /* Rouge urgence */
+    --urgent: 0 72.2% 50.6%;         /* Rouge urgence (texte blanc ≥ 4,5:1) */
     --urgent-foreground: 0 0% 100%;
     --warning: 45 93% 58%;           /* Orange attention */
     --warning-foreground: 45 100% 15%;
@@ -47,12 +48,12 @@ All colors MUST be HSL.
 
     /* Couleurs UI */
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 215.4 16.3% 43%;  /* ≥ 4,5:1 sur --muted */
 
     --accent: 200 95% 45%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72.2% 50.6%;    /* texte clair ≥ 4,5:1 */
     --destructive-foreground: 210 40% 98%;
 
     --border: 214.3 31.8% 91.4%;

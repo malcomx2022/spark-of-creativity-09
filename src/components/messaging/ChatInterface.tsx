@@ -189,10 +189,10 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
 
   const getStatusColor = (status: string) => {
     const colors = {
-      pending: 'bg-yellow-500/10 text-yellow-600',
-      confirmed: 'bg-blue-500/10 text-blue-600',
-      completed: 'bg-green-500/10 text-green-600',
-      cancelled: 'bg-red-500/10 text-red-600',
+      pending: 'bg-yellow-500/10 text-yellow-700',
+      confirmed: 'bg-blue-500/10 text-blue-700',
+      completed: 'bg-green-500/10 text-green-700',
+      cancelled: 'bg-red-500/10 text-red-700',
     };
     return colors[status as keyof typeof colors] || 'bg-muted text-muted-foreground';
   };
@@ -203,7 +203,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10">
-              <AvatarFallback className="bg-primary/10 text-primary">
+              <AvatarFallback className="bg-primary text-primary-foreground">
                 {getInitials(otherUserName)}
               </AvatarFallback>
             </Avatar>
@@ -308,7 +308,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
                       </p>
                       <div
                         className={`flex items-center gap-1 mt-1 text-xs ${
-                          isOwn ? 'text-primary-foreground/70' : 'text-muted-foreground'
+                          isOwn ? 'text-primary-foreground/90' : 'text-muted-foreground'
                         }`}
                       >
                         <span>{formatTime(msg.created_at)}</span>

@@ -49,3 +49,11 @@ it('sans saisie libre (praticien : coordonnées GPS requises), le texte tapé se
   await userEvent.type(screen.getByRole('textbox'), 'Cotonou centre');
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it('le conteneur du champ ne porte pas les attributs ARIA d’un bouton (ancre, pas déclencheur)', async () => {
+  const { container } = render(<AddressSearchInput id="address" label="Adresse" value="" onChange={vi.fn()} />);
+  expect(container.querySelector('[aria-haspopup], div[type="button"]')).toBeNull();
+  // Le clic dans le champ ouvre toujours la liste (aucune régression d'ouverture).
+  await userEvent.click(screen.getByLabelText('Adresse'));
+  expect(document.querySelector('[data-radix-popper-content-wrapper]')).not.toBeNull();
+});

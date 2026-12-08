@@ -172,7 +172,7 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
                   }
                   required
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="service_type">
                     <SelectValue placeholder="Sélectionnez un type de service" />
                   </SelectTrigger>
                   <SelectContent>

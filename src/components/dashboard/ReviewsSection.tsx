@@ -230,7 +230,7 @@ export function ReviewsSection() {
                     <div key={star} className="flex items-center gap-2 text-xs">
                       <span className="w-3">{star}</span>
                       <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                      <Progress value={percentage} className="h-2 flex-1" />
+                      <Progress value={percentage} className="h-2 flex-1" aria-label={`Part des avis à ${star} étoile${star > 1 ? 's' : ''}`} />
                       <span className="w-6 text-right text-muted-foreground">{count}</span>
                     </div>
                   );
@@ -251,7 +251,7 @@ export function ReviewsSection() {
             </CardTitle>
             <div className="flex items-center gap-2">
               <Select value={ratingFilter} onValueChange={setRatingFilter}>
-                <SelectTrigger className="w-[130px]">
+                <SelectTrigger aria-label="Filtrer par note" className="w-[130px]">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue />
                 </SelectTrigger>

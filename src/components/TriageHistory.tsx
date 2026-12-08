@@ -311,7 +311,7 @@ export function TriageHistory({ open, onOpenChange }: TriageHistoryProps) {
                     return (
                       <div key={level} className="flex items-center gap-2 text-xs">
                         <span className={`w-16 ${config.color}`}>{config.label}</span>
-                        <Progress value={percentage} className="h-2 flex-1" />
+                        <Progress value={percentage} className="h-2 flex-1" aria-label={`Part des triages « ${config.label} »`} />
                         <span className="w-4 text-right text-muted-foreground">{count}</span>
                       </div>
                     );
@@ -325,7 +325,7 @@ export function TriageHistory({ open, onOpenChange }: TriageHistoryProps) {
         {/* Filtres et tri */}
         <div className="flex items-center gap-2 flex-wrap">
           <Select value={urgencyFilter} onValueChange={setUrgencyFilter}>
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger aria-label="Filtrer par niveau d'urgence" className="w-[140px]">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue />
             </SelectTrigger>
