@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER } from "@/lib/benin-phone";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -340,8 +341,8 @@ export default function PractitionerSignup() {
     // Téléphone
     if (!phone) {
       errors.phone = "Téléphone requis";
-    } else if (!/^\+?[0-9]{8,15}$/.test(phone.replace(/\s/g, ''))) {
-      errors.phone = "Numéro de téléphone invalide (format: +229XXXXXXXX)";
+    } else if (!BENIN_PHONE_PATTERN.test(phone.replace(/\s/g, ''))) {
+      errors.phone = BENIN_PHONE_ERROR;
     }
     
     // Email
@@ -821,7 +822,7 @@ export default function PractitionerSignup() {
           errorDetails = ["Veuillez vérifier votre connexion internet et réessayer."];
         } else if (errorMessage.includes('phone') || errorMessage.includes('téléphone')) {
           userMessage = "Numéro de téléphone invalide ou déjà utilisé";
-          errorDetails = ["Vérifiez votre numéro de téléphone. Format attendu: +229XXXXXXXX"];
+          errorDetails = ["Vérifiez votre numéro de téléphone. Format attendu : +229 01 XX XX XX XX"];
           
           setFieldErrors(prev => ({
             ...prev,
@@ -1072,7 +1073,9 @@ export default function PractitionerSignup() {
                           value={formData.phone}
                           onChange={(value) => handleInputChange('phone', value)}
                           countryCode="+229"
-                          localNumberLength={8}
+                          localNumberLength={BENIN_PHONE_LENGTH}
+                          validationPattern={BENIN_PHONE_PATTERN}
+                          placeholder={BENIN_PHONE_PLACEHOLDER}
                           error={fieldErrors.phone}
                         />
                         {isCheckingPhone && (
@@ -1123,7 +1126,7 @@ export default function PractitionerSignup() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="profession" className="text-sm sm:text-base">
-                        Profession <span className="text-destructive">*</span>
+                        Profession *
                       </Label>
                       <Select 
                         value={formData.profession} 
@@ -1145,7 +1148,7 @@ export default function PractitionerSignup() {
 
                     <div className="space-y-2">
                       <Label htmlFor="specialty" className="text-sm sm:text-base">
-                        {isCoachSportif ? 'Spécialité sportive' : 'Spécialité'} <span className="text-destructive">*</span>
+                        {isCoachSportif ? 'Spécialité sportive' : 'Spécialité'} *
                       </Label>
                       {isCoachSportif ? (
                         <Select
@@ -1202,7 +1205,7 @@ export default function PractitionerSignup() {
 
                     <div className="space-y-2">
                       <Label htmlFor="experience" className="text-sm sm:text-base">
-                        Années d'expérience <span className="text-destructive">*</span>
+                        Années d'expérience *
                       </Label>
                       <Input
                         id="experience"
@@ -1244,7 +1247,7 @@ export default function PractitionerSignup() {
                     
                     <div className="space-y-2">
                       <Label className="text-sm sm:text-base">
-                        Types de séances proposées <span className="text-destructive">*</span>
+                        Types de séances proposées *
                       </Label>
                       <div className="flex flex-wrap gap-4">
                         {sessionTypes.map((type) => (
@@ -1273,7 +1276,7 @@ export default function PractitionerSignup() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="interventionZone" className="text-sm sm:text-base">
-                          Zone d'intervention <span className="text-destructive">*</span>
+                          Zone d'intervention *
                         </Label>
                         <Input
                           id="interventionZone"
@@ -1290,7 +1293,7 @@ export default function PractitionerSignup() {
 
                       <div className="space-y-2">
                         <Label htmlFor="interventionRadius" className="text-sm sm:text-base">
-                          Rayon d'intervention (km) <span className="text-destructive">*</span>
+                          Rayon d'intervention (km) *
                         </Label>
                         <Input
                           id="interventionRadius"
@@ -1325,7 +1328,7 @@ export default function PractitionerSignup() {
 
                     <div className="space-y-2">
                       <Label htmlFor="communesServed" className="text-sm sm:text-base">
-                        Communes desservies <span className="text-destructive">*</span>
+                        Communes desservies *
                       </Label>
                       <Textarea
                         id="communesServed"
@@ -1424,7 +1427,7 @@ export default function PractitionerSignup() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="password" className="text-sm sm:text-base">
-                        Mot de passe <span className="text-destructive">*</span>
+                        Mot de passe *
                       </Label>
                       <Input
                         id="password"
@@ -1442,7 +1445,7 @@ export default function PractitionerSignup() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="confirmPassword" className="text-sm sm:text-base">
-                        Confirmer le mot de passe <span className="text-destructive">*</span>
+                        Confirmer le mot de passe *
                       </Label>
                       <Input
                         id="confirmPassword"

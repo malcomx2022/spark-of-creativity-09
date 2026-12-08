@@ -18,7 +18,7 @@ import type { DB, User } from '../database/types';
 import { EmailService } from '../notifications/email.service';
 import { OTP_PROVIDER, type OtpProvider } from '../notifications/otp.provider';
 import type { LoginDto, RegisterDto, SendOtpDto, VerifyOtpDto } from './dto/auth.dto';
-import { isValidE164, normalizePhoneNumber } from './phone.util';
+import { isValidE164, normalizeAccountPhone, phoneLookupVariants } from './phone.util';
 import { RoleResolverService } from './role-resolver.service';
 import { IssuedSession, sha256, TokensService } from './tokens.service';
 import { assertActiveAccount } from './account-status.service';
@@ -77,12 +77,20 @@ export class AuthService {
   // Inscription e-mail / mot de passe (ex supabase.auth.signUp)
   // ---------------------------------------------------------------------------
   async register(dto: RegisterDto, meta: RequestMeta): Promise<{ user: PublicUser; requiresEmailVerification: boolean; session: IssuedSession | null }> {
-    const phone = dto.phone ? normalizePhoneNumber(dto.phone) : null;
-    if (phone && !isValidE164(phone)) throw new BadRequestException('Format de numéro invalide (ex : +22990123456)');
+    const phone = dto.phone ? normalizeAccountPhone(dto.phone) : null;
+    if (phone && !isValidE164(phone)) throw new BadRequestException('Format de numéro invalide (ex : +2290190123456)');
 
     return this.database.runAs(SERVICE_CONTEXT, async (trx) => {
       const existing = await trx.selectFrom('users').select('id').where('email', '=', dto.email).where('deleted_at', 'is', null).executeTakeFirst();
       if (existing) throw new ConflictException('Un compte existe déjà avec cette adresse e-mail');
+      // Un numéro béninois peut être enregistré à 8 chiffres (avant le 30/11/2024) : même ligne, même compte.
+      if (phone) {
+        const variants = phoneLookupVariants(phone);
+        const phoneTaken =
+          (await trx.selectFrom('users').select('id').where('phone', 'in', variants).where('deleted_at', 'is', null).executeTakeFirst()) ??
+          (await trx.selectFrom('profiles').select('id').where('phone', 'in', variants).executeTakeFirst());
+        if (phoneTaken) throw new ConflictException('Ce numéro de téléphone est déjà utilisé par un autre compte');
+      }
 
       // Même structure que options.data du signUp Supabase : lue par handle_new_user_safe()
       // (création du profil) et par le front (pending_onboarding, user_type…).
@@ -337,7 +345,7 @@ export class AuthService {
   // OTP SMS (ex send-otp / verify-otp + signInWithOtp)
   // ---------------------------------------------------------------------------
   async sendOtp(dto: SendOtpDto, meta: RequestMeta): Promise<{ sent: true; remaining?: number }> {
-    const phone = normalizePhoneNumber(dto.phoneNumber);
+    const phone = normalizeAccountPhone(dto.phoneNumber);
     // Chaque écriture est commitée dans sa propre transaction : le journal otp_attempts et le
     // compteur de check_otp_rate_limit() doivent persister même quand la requête échoue.
     const log = (status: string, error?: string, sid?: string | null) =>
@@ -350,7 +358,7 @@ export class AuthService {
 
     if (!isValidE164(phone)) {
       await log('failed', 'Format de numéro invalide');
-      throw new BadRequestException('Format de numéro invalide. Utilisez le format international (ex : +22990123456)');
+      throw new BadRequestException('Format de numéro invalide. Utilisez le format international (ex : +2290190123456)');
     }
     // Fonction SQL héritée : 5 envois / 60 min, blocage 60 min.
     const rate = await this.database.runAs(
@@ -385,21 +393,23 @@ export class AuthService {
    * profil existant → praticien existant → nouveau compte (profil créé par trigger).
    */
   async verifyOtp(dto: VerifyOtpDto, meta: RequestMeta): Promise<SessionResponse & { isNewUser: boolean }> {
-    const phone = normalizePhoneNumber(dto.phoneNumber);
+    const phone = normalizeAccountPhone(dto.phoneNumber);
     if (!isValidE164(phone)) throw new BadRequestException('Format de numéro invalide');
     const status = await this.otp.check(phone, dto.code);
     if (status !== 'approved') throw new UnauthorizedException('Le code est invalide ou a expiré');
 
+    // Comptes antérieurs au plan à 10 chiffres : numéro béninois enregistré à 8 chiffres.
+    const variants = phoneLookupVariants(phone);
     return this.database.runAs(SERVICE_CONTEXT, async (trx) => {
       let userId: string | undefined;
-      const byProfile = await trx.selectFrom('profiles').select('id').where('phone', '=', phone).executeTakeFirst();
+      const byProfile = await trx.selectFrom('profiles').select('id').where('phone', 'in', variants).executeTakeFirst();
       userId = byProfile?.id;
       if (!userId) {
-        const byPractitioner = await trx.selectFrom('practitioners').select('user_id').where('phone', '=', phone).executeTakeFirst();
+        const byPractitioner = await trx.selectFrom('practitioners').select('user_id').where('phone', 'in', variants).executeTakeFirst();
         userId = byPractitioner?.user_id;
       }
       if (!userId) {
-        const byUser = await trx.selectFrom('users').select('id').where('phone', '=', phone).executeTakeFirst();
+        const byUser = await trx.selectFrom('users').select('id').where('phone', 'in', variants).executeTakeFirst();
         userId = byUser?.id;
       }
 

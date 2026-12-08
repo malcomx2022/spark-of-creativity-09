@@ -278,7 +278,7 @@ export function AddressSearchInput({
     <div className={className}>
       {label && (
         <Label className="mb-2 block">
-          {label} {required && <span className="text-destructive">*</span>}
+          {label} {required && '*'}
         </Label>
       )}
       <Popover open={open} onOpenChange={setOpen}>

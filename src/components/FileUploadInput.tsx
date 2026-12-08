@@ -97,7 +97,7 @@ export function FileUploadInput({
   return (
     <div className="space-y-2">
       <label htmlFor={id} className="text-sm sm:text-base font-medium">
-        {label} {required && <span className="text-destructive">*</span>}
+        {label} {required && '*'}
       </label>
       
       <div

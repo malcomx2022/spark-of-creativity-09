@@ -245,7 +245,7 @@ export function AdminManagement() {
               <Input
                 id="phone"
                 type="tel"
-                placeholder="+229 XX XX XX XX"
+                placeholder="+229 01 XX XX XX XX"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />

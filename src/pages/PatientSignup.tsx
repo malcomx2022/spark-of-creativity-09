@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER } from "@/lib/benin-phone";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -57,7 +58,7 @@ const patientSignupSchema = z.object({
     .trim()
     .min(10, "L'adresse doit contenir au moins 10 caractères"),
   phone: z.string()
-    .regex(/^\+[1-9]\d{7,14}$/, "Le numéro doit être au format international (+XXX...)"),
+    .regex(BENIN_PHONE_PATTERN, BENIN_PHONE_ERROR),
   email: z.string()
     .email("Adresse email invalide")
     .max(255, "L'email ne peut pas dépasser 255 caractères"),
@@ -69,7 +70,7 @@ const patientSignupSchema = z.object({
     .trim()
     .min(2, "Le nom du contact doit contenir au moins 2 caractères"),
   emergencyContactPhone: z.string()
-    .regex(/^\+[1-9]\d{7,14}$/, "Le numéro doit être au format international (+XXX...)"),
+    .regex(BENIN_PHONE_PATTERN, BENIN_PHONE_ERROR),
   medicalHistory: z.array(z.string()),
   acceptTerms: z.boolean()
     .refine((val) => val === true, "Vous devez accepter les conditions d'utilisation")
@@ -508,7 +509,7 @@ export default function PatientSignup() {
                   </div>
 
                   <AddressSearchInput
-                    label="Adresse complète *"
+                    label="Adresse complète"
                     value={formData.address}
                     onChange={(location) => setFormData(prev => ({ ...prev, address: location.address }))}
                     placeholder="Rechercher votre adresse au Bénin..."
@@ -527,10 +528,12 @@ export default function PatientSignup() {
                         value={formData.phone}
                         onChange={(value) => setFormData(prev => ({ ...prev, phone: value }))}
                         countryCode="+229"
-                        localNumberLength={8}
+                        localNumberLength={BENIN_PHONE_LENGTH}
+                        validationPattern={BENIN_PHONE_PATTERN}
+                        placeholder={BENIN_PHONE_PLACEHOLDER}
                         className={validationErrors.phone ? "border-destructive" : ""}
                       />
-                      <p className="text-xs text-muted-foreground">Format: +229XXXXXXXX (Bénin), +33XXXXXXXXX (France), etc.</p>
+                      <p className="text-xs text-muted-foreground">Numéro béninois à 10 chiffres, commençant par 01 (ex. +229 01 97 00 00 00).</p>
                       {validationErrors.phone && (
                         <p className="text-sm text-destructive">{validationErrors.phone}</p>
                       )}
@@ -641,10 +644,12 @@ export default function PatientSignup() {
                         value={formData.emergencyContactPhone}
                         onChange={(value) => setFormData(prev => ({ ...prev, emergencyContactPhone: value }))}
                         countryCode="+229"
-                        localNumberLength={8}
+                        localNumberLength={BENIN_PHONE_LENGTH}
+                        validationPattern={BENIN_PHONE_PATTERN}
+                        placeholder={BENIN_PHONE_PLACEHOLDER}
                         className={validationErrors.emergencyContactPhone ? "border-destructive" : ""}
                       />
-                      <p className="text-xs text-muted-foreground">Format international accepté: +229, +33, +1, etc.</p>
+                      <p className="text-xs text-muted-foreground">Numéro béninois à 10 chiffres, commençant par 01.</p>
                       {validationErrors.emergencyContactPhone && (
                         <p className="text-sm text-destructive">{validationErrors.emergencyContactPhone}</p>
                       )}

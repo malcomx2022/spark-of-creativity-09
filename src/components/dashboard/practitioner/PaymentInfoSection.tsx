@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER, toBeninTenDigits } from "@/lib/benin-phone";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -136,16 +137,16 @@ const paymentMethodMetadata: Record<PaymentMethod, PaymentMethodMetadata> = {
     description: "Recevez vos reversements sur votre numéro MTN Mobile Money.",
     icon: Smartphone,
     helper: "Utilisez votre numéro Mobile Money actif au format international.",
-    phoneExample: "+22960000000",
-    phoneRegex: /^\+[1-9][0-9]{7,14}$/,
+    phoneExample: "+2290160000000",
+    phoneRegex: BENIN_PHONE_PATTERN,
   },
   moov: {
     label: "Moov Money",
     description: "Recevez vos reversements sur votre numéro Moov Money.",
     icon: Smartphone,
     helper: "Saisissez un numéro Moov Money valide sans espaces.",
-    phoneExample: "+22995000000",
-    phoneRegex: /^\+[1-9][0-9]{7,14}$/,
+    phoneExample: "+2290195000000",
+    phoneRegex: BENIN_PHONE_PATTERN,
   },
   bank: {
     label: "Compte bancaire",
@@ -162,7 +163,7 @@ const methodIcons: Record<PaymentMethod, ReactNode> = {
 };
 
 const sanitizeAccountNumber = (value: string) => value.replace(/\s+/g, "").toUpperCase();
-const PHONE_NORMALIZATION_OPTIONS = { defaultCountryCode: "+229", localNumberLengths: [8] };
+const PHONE_NORMALIZATION_OPTIONS = { defaultCountryCode: "+229", localNumberLengths: [BENIN_PHONE_LENGTH] };
 
 const isMethodPhoneValid = (value: string, method: PaymentMethod) => {
   const { phoneRegex } = paymentMethodMetadata[method];
@@ -302,7 +303,8 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
       type: "RESET_FORM",
       data: {
         accountHolderName: info?.account_holder_name || practitionerName || "",
-        phoneNumber: info?.phone_number || "",
+        // Numéro enregistré à 8 chiffres : affiché au format à 10 chiffres (préfixe 01).
+        phoneNumber: toBeninTenDigits(info?.phone_number),
         bankName: info?.bank_name || "",
         bankAccountNumber: info?.bank_account_number || "",
       },
@@ -781,7 +783,7 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
                       <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Format international requis (ex: +229...)</p>
+                      <p>Numéro béninois à 10 chiffres (ex : +229 01 ...)</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -791,7 +793,9 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
                 value={formContext.data.phoneNumber}
                 onChange={(value) => handleFieldChange("phoneNumber", value)}
                 countryCode="+229"
-                localNumberLength={8}
+                localNumberLength={BENIN_PHONE_LENGTH}
+                validationPattern={BENIN_PHONE_PATTERN}
+                placeholder={BENIN_PHONE_PLACEHOLDER}
                 error={formContext.errors.phoneNumber}
               />
             </div>
@@ -819,7 +823,7 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
               <Phone className="h-4 w-4" />
               <span>
                 Utilisez un numéro actif au format international. Les espaces et préfixes "00" seront automatiquement adaptés au
-                format +. Exemple : {methodMetadata.phoneExample || "+22960000000"}
+                format +. Exemple : {methodMetadata.phoneExample || "+2290160000000"}
               </span>
             </div>
           </div>

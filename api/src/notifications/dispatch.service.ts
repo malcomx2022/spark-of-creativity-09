@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { isValidE164, normalizePhoneNumber } from '../auth/phone.util';
+import { isValidE164, normalizeAccountPhone } from '../auth/phone.util';
 import { APP_CONFIG, AppConfig } from '../config/config.module';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import { EmailService } from './email.service';
@@ -62,7 +62,7 @@ export class DispatchService {
       } else results.email = { attempted: false, success: false, skipped: true, error: 'missing_email' };
     }
     if (wanted.has('sms')) {
-      const phone = profile?.phone ? normalizePhoneNumber(profile.phone) : null;
+      const phone = profile?.phone ? normalizeAccountPhone(profile.phone) : null;
       if (phone && isValidE164(phone)) results.sms = { attempted: true, success: await this.sms.send(phone, o.message).catch(() => false) };
       else results.sms = { attempted: false, success: false, skipped: true, error: 'invalid_phone' };
     }

@@ -247,7 +247,7 @@ export function ProfileSection() {
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="+229 XX XX XX XX"
+                  placeholder="+229 01 XX XX XX XX"
                 />
               </div>
               <div>

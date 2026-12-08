@@ -154,7 +154,7 @@ export function CompleteConsultationForm({
           {/* Observations cliniques * */}
           <div className="space-y-2">
             <Label htmlFor="findings" className="flex items-center gap-1">
-              Observations cliniques <span className="text-destructive">*</span>
+              Observations cliniques *
             </Label>
             <Textarea
               id="findings"
@@ -169,7 +169,7 @@ export function CompleteConsultationForm({
           {/* Diagnostic principal * */}
           <div className="space-y-2">
             <Label htmlFor="diagnosis" className="flex items-center gap-1">
-              Diagnostic principal <span className="text-destructive">*</span>
+              Diagnostic principal *
             </Label>
             <Textarea
               id="diagnosis"

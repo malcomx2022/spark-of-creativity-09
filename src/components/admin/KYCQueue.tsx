@@ -415,7 +415,7 @@ export function KYCQueue() {
                             <div className="grid gap-3 p-4 border rounded-lg">
                               <div className="flex items-center justify-between">
                                 <Label className="text-base font-semibold">
-                                  Pièce d'identité <span className="text-destructive">*</span>
+                                  Pièce d'identité *
                                 </Label>
                                 {getExpiryBadge(practitioner.id_document_expiry, true, practitioner.id_document_url)}
                               </div>
@@ -433,7 +433,7 @@ export function KYCQueue() {
                                 <div className="grid gap-3 p-4 border rounded-lg">
                                   <div className="flex items-center justify-between">
                                     <Label className="text-base font-semibold">
-                                      Diplôme/Certificat <span className="text-destructive">*</span>
+                                      Diplôme/Certificat *
                                     </Label>
                                     {!practitioner.insurance_document_url && !practitioner.diplomas?.length ? (
                                       <Badge variant="destructive">Non renseigné</Badge>
@@ -467,7 +467,7 @@ export function KYCQueue() {
                                   
                                   <div>
                                     <div className="flex items-center justify-between mb-2">
-                                      <p className="text-sm font-medium">Types de séances proposées <span className="text-destructive">*</span></p>
+                                      <p className="text-sm font-medium">Types de séances proposées *</p>
                                       {!practitioner.session_types || practitioner.session_types.length === 0 ? (
                                         <Badge variant="destructive" className="text-xs">Non renseigné</Badge>
                                       ) : (
@@ -489,7 +489,7 @@ export function KYCQueue() {
 
                                   <div>
                                     <div className="flex items-center justify-between mb-1">
-                                      <p className="text-sm font-medium">Zone d'intervention <span className="text-destructive">*</span></p>
+                                      <p className="text-sm font-medium">Zone d'intervention *</p>
                                       {!practitioner.intervention_zone ? (
                                         <Badge variant="destructive" className="text-xs">Non renseigné</Badge>
                                       ) : (
@@ -505,7 +505,7 @@ export function KYCQueue() {
 
                                   <div>
                                     <div className="flex items-center justify-between mb-1">
-                                      <p className="text-sm font-medium">Rayon d'intervention <span className="text-destructive">*</span></p>
+                                      <p className="text-sm font-medium">Rayon d'intervention *</p>
                                       {!practitioner.intervention_radius ? (
                                         <Badge variant="destructive" className="text-xs">Non renseigné</Badge>
                                       ) : (
@@ -540,7 +540,7 @@ export function KYCQueue() {
                                 <div className="grid gap-3 p-4 border rounded-lg">
                                   <div className="flex items-center justify-between">
                                     <Label className="text-base font-semibold">
-                                      Autorisation d'exercice <span className="text-destructive">*</span>
+                                      Autorisation d'exercice *
                                     </Label>
                                     {getExpiryBadge(practitioner.license_expiry, true, practitioner.license_document_url)}
                                   </div>
@@ -557,7 +557,7 @@ export function KYCQueue() {
                                 <div className="grid gap-3 p-4 border rounded-lg">
                                   <div className="flex items-center justify-between">
                                     <Label className="text-base font-semibold">
-                                      Assurance RCP <span className="text-destructive">*</span>
+                                      Assurance RCP *
                                     </Label>
                                     {getExpiryBadge(practitioner.insurance_expiry, true, practitioner.insurance_document_url)}
                                   </div>
@@ -571,7 +571,7 @@ export function KYCQueue() {
                                 <div className="grid gap-3 p-4 border rounded-lg">
                                   <div className="flex items-center justify-between">
                                     <Label className="text-base font-semibold">
-                                      Spécialité <span className="text-destructive">*</span>
+                                      Spécialité *
                                     </Label>
                                     {!practitioner.specialty ? (
                                       <Badge variant="destructive">Non renseigné</Badge>

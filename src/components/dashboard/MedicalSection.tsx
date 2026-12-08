@@ -582,7 +582,7 @@ export function MedicalSection() {
                     type="tel"
                     value={formData.primary_doctor_phone}
                     onChange={(e) => setFormData({ ...formData, primary_doctor_phone: e.target.value })}
-                    placeholder="+229 XX XX XX XX"
+                    placeholder="+229 01 XX XX XX XX"
                     className="flex-1"
                   />
                   {formData.primary_doctor_phone && (

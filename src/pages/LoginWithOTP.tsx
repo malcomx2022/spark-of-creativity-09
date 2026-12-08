@@ -4,6 +4,7 @@ import Header from '@/components/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER, toBeninTenDigits } from '@/lib/benin-phone';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useOTPAuth } from '@/hooks/useOTPAuth';
@@ -21,7 +22,7 @@ export default function LoginWithOTP() {
   const { sendOTP, verifyOTP, sendingOTP, verifyingOTP, phoneStored } = useOTPAuth();
   
   const [step, setStep] = useState<'phone' | 'code'>('phone');
-  const [phoneNumber, setPhoneNumber] = useState(phoneStored || '');
+  const [phoneNumber, setPhoneNumber] = useState(toBeninTenDigits(phoneStored));
   const [code, setCode] = useState('');
   const [channel, setChannel] = useState<OTPChannel>('sms');
   const [countdown, setCountdown] = useState(0);
@@ -53,10 +54,10 @@ export default function LoginWithOTP() {
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!phoneNumber || phoneNumber.length < 12) {
+    if (!BENIN_PHONE_PATTERN.test(phoneNumber)) {
       toast({
         title: "Numéro invalide",
-        description: "Veuillez entrer un numéro de téléphone valide (format: +229XXXXXXXX)",
+        description: BENIN_PHONE_ERROR,
         variant: "destructive"
       });
       return;
@@ -144,7 +145,9 @@ export default function LoginWithOTP() {
                       value={phoneNumber}
                       onChange={handlePhoneChange}
                       countryCode="+229"
-                      localNumberLength={8}
+                      localNumberLength={BENIN_PHONE_LENGTH}
+                      validationPattern={BENIN_PHONE_PATTERN}
+                      placeholder={BENIN_PHONE_PLACEHOLDER}
                       disabled={sendingOTP}
                     />
                   </div>
@@ -154,7 +157,7 @@ export default function LoginWithOTP() {
                     variant="patient"
                     size="xl"
                     className="w-full"
-                    disabled={sendingOTP || !phoneNumber || phoneNumber.length !== 12}
+                    disabled={sendingOTP || !BENIN_PHONE_PATTERN.test(phoneNumber)}
                   >
                     {sendingOTP ? (
                       <>

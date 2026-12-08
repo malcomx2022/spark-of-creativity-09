@@ -292,7 +292,6 @@ saisie des numéros à 10 chiffres dans les widgets de paiement (11/11, document
 - ~~Hébergeur et taille du VPS de recette (§2.1)~~ : réglé, recette sur le VPS de production (§2.6).
 - Compte Twilio de la recette : le même service Verify que la production, ou un service séparé.
 - Date cible d'ouverture des paiements réels, une fois les prérequis du §5.2 remplis.
-- Numéros à 10 chiffres hors paiement (inscription, connexion OTP, contacts d'urgence, numéro de
-  reversement) : la saisie y reste limitée à 8 chiffres. Les accepter touche l'identité des comptes
-  (numéros enregistrés à 8 chiffres, recherche du compte à la connexion OTP, Twilio) : choisir entre
-  accepter les deux formats avec correspondance, ou migrer les numéros enregistrés (document 15 §21).
+- ~~Numéros à 10 chiffres hors paiement~~ : réglé le 08/12/2026 (demande de l'équipe) : saisie à
+  10 chiffres (`+229 01…`) partout hors widgets de paiement, avec correspondance des numéros
+  enregistrés à 8 chiffres, sans migration des données (document 15 §22).

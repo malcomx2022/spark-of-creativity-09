@@ -23,8 +23,8 @@ const coachEmail = `coach-${tag}@domicares.test`;
 const adminEmail = `admin-${tag}@domicares.test`;
 const patientEmail = `pat-${tag}@domicares.test`;
 const password = 'Motdepasse#2026';
-const practitionerPhone = `+2297${suffix}1`;
-const coachPhone = `+2297${suffix}2`;
+const practitionerPhone = `+229017${suffix}1`;
+const coachPhone = `+229017${suffix}2`;
 
 // Vrais octets (magic bytes) : validation de decodeDataUrl.
 const pdf = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n%fake\n').toString('base64');

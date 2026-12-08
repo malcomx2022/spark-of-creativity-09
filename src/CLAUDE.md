@@ -45,7 +45,7 @@ un rappel FedaPay lit les dernières props via `useLatest` (hooks/useLatest.ts),
 ses déclencheurs. Variants, hooks et contextes vivent hors des fichiers de composants (Fast Refresh).
 Téléphone de paiement : les quatre écrans FedaPay passent `localNumberLengths` et `validationPattern`
 de `lib/fedapay-phone.ts` à `PhoneInput` (8 ou 10 chiffres, motif identique à l'API) ; les autres
-champs téléphone restent à 8 chiffres tant que la décision du document 16 §7 n'est pas prise.
+champs téléphone béninois utilisent `lib/benin-phone.ts` (10 chiffres, préfixe 01, document 15 §22).
 
 - Cible minimale : Safari/iOS 16.4 (Tailwind 4). Conserver `dvh`, les zones sûres,
   les champs mobiles ≥16 px, et la détection iPadOS avec agent utilisateur de Mac.

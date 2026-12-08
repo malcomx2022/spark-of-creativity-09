@@ -1156,3 +1156,59 @@ Playwright ne saisissent pas de numéro de paiement ; ils tournent en CI.
 **Reste.** Paiement sandbox de bout en bout depuis l'interface de la recette avec `+229 01 66 00 00 01`
 (document 16 §4). Hors paiement, accepter aussi les 10 chiffres touche l'identité des comptes (numéros
 enregistrés au format à 8 chiffres, connexion OTP, Twilio) : à décider avant toute modification.
+
+## 22. Numéros béninois à 10 chiffres hors paiement — 8 décembre 2026
+
+**Décision** (équipe, 08/12) : la numérotation béninoise compte 10 chiffres. Plan ARCEP Bénin en vigueur
+depuis le 30 novembre 2024 : l'ancien numéro à 8 chiffres est précédé de `01`
+(`+229 97 00 00 00` → `+229 01 97 00 00 00`). Option retenue parmi celles du document 16 §7 :
+**accepter les deux formats avec correspondance**, sans migration des numéros enregistrés.
+
+**Défaut constaté.** Inscription patient et praticien, connexion OTP, contacts d'urgence et numéro de
+reversement limitaient la saisie à 8 chiffres ; le bouton « Envoyer le code » de la connexion OTP
+exigeait en dur 12 caractères (`+229` + 8 chiffres). Un nouveau numéro ne pouvait donc pas être saisi.
+
+**Correction.**
+
+- Front : `src/lib/benin-phone.ts` (motif `^\+22901\d{8}$`, 10 chiffres, indication `01 XX XX XX XX`,
+  `toBeninTenDigits` pour afficher au nouveau format un numéro enregistré à 8 chiffres). Utilisé par
+  `PatientSignup` (téléphone et contact d'urgence), `PractitionerSignup` et `practitioner-validation`,
+  `LoginWithOTP`, `Add/EditEmergencyContactDialog` (envoi bloqué tant que le numéro est incomplet) et
+  `PaymentInfoSection` (numéro de reversement ; l'API accepte déjà les deux formats). Les quatre widgets de
+  paiement FedaPay sont inchangés (`lib/fedapay-phone.ts`, 8 ou 10 chiffres, numéros sandbox).
+- API : `normalizeAccountPhone` (`auth/phone.util.ts`) convertit un numéro béninois à 8 chiffres au
+  format à 10 chiffres pour l'inscription, l'OTP (envoi Twilio vers le numéro joignable), les profils, les
+  praticiens et les SMS de notification. `normalizePhoneNumber` reste inchangé pour les paiements.
+  `phoneLookupVariants` retrouve un compte enregistré à 8 chiffres : connexion OTP (profil, praticien,
+  utilisateur) et contrôles d'unicité (inscription, praticien, profil). Aucun changement de route, de
+  schéma SQL ni de règle FedaPay.
+
+**Tests.** API : `phone.util.spec.ts` (conversion, autres pays inchangés, variantes) ;
+`auth.e2e-spec.ts` : compte enregistré à 8 chiffres retrouvé par OTP avec le numéro à 10 chiffres, et
+inscription refusée (409) pour la même ligne sous l'autre format ; numéro à 8 chiffres converti à l'envoi
+OTP et à la création du compte. Numéros de test des suites `practitioners` et `appointments-payments` au
+format à 10 chiffres. Front : `benin-phone.test.ts`, cas « compte béninois » de `phone-input.test.tsx`,
+`LoginWithOTP.test.tsx` saisi au format `01…`.
+
+**Preuve de non-vacuité.** Correspondance neutralisée (`phoneLookupVariants` limité au numéro saisi) :
+le test e2e OTP échoue (un nouveau compte est créé, identifiant différent) ; rétablie : 24/24.
+
+**Contrôles** (08/12/2026, Node 22) : front `npx tsc --noEmit -p tsconfig.app.json` ok, `npm run lint`
+0 avertissement, `npm test` **174 tests** (35 fichiers), `npm run build` ok. API `npm run typecheck` ok,
+`npm test -- --runInBand` **186 tests**, `npm run build` ok, `npm run test:e2e` sur PostgreSQL 16 local
+jetable chargé avec les six fichiers de `db/native/` : **173 réussis**, 5 sautés (suite S3, sans MinIO local).
+
+**Reste.** Les numéros déjà enregistrés gardent leur format à 8 chiffres en base (le compte utilisateur
+passe au format à 10 chiffres à sa prochaine connexion OTP). Une migration des données serait une
+évolution SQL séparée (source reproductible et procédure pour la base existante). Recette sur appareil :
+inscription et connexion OTP avec un numéro réel au format `+229 01…`.
+
+
+**Même écran (inscription patient), 08/12.** Libellé « Adresse complète * * » : `PatientSignup` écrivait
+l'astérisque dans le libellé alors que `AddressSearchInput` l'ajoute déjà pour un champ `required`.
+Astérisque retiré du libellé ; test `components/__tests__/AddressSearchInput.test.tsx` (un seul
+astérisque). Couleur harmonisée dans toute l'application (demande de l'équipe) : l'astérisque des
+champs obligatoires prend la couleur du libellé, convention déjà majoritaire (65 occurrences). Les
+25 astérisques rouges sont alignés : `AddressSearchInput`, `FileUploadInput`, `PractitionerSignup`,
+`NewAppointmentDialog`, `CompleteConsultationForm`, `admin/KYCQueue`. Front : `npm test` 175 tests,
+typecheck, lint et build ok ; rendu de `/signup/patient` vérifié par capture Chromium.
