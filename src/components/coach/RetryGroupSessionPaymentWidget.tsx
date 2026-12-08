@@ -347,6 +347,7 @@ export function RetryGroupSessionPaymentWidget({
                 <Label htmlFor="retryPhone">Numéro de téléphone *</Label>
                 <PhoneInput
                   id="retryPhone"
+                  autoComplete="tel"
                   value={phoneNumber}
                   onChange={(value) => setPhoneNumber(value)}
                   countryCode="+229"

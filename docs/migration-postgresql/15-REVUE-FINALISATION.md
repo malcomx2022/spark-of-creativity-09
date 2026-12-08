@@ -1857,3 +1857,35 @@ du bouton change déjà. La logique de paiement n'est pas modifiée.
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   `scroll-padding` est pris en charge par Safari depuis la version 14.1. Le comportement de la tabulation dans
   Safari sur iPhone, avec clavier physique, n'a pas été vérifié sur appareil.
+
+## 43. Finalité des champs de données personnelles (autocomplete) — 8 décembre 2026
+
+**Constat.** La plupart des formulaires (inscription, connexion, profil, téléphone de paiement) déclaraient déjà leur
+jeton `autocomplete`. 23 champs ne le faisaient pas :
+- **nom et e-mail du payeur** dans les écrans FedaPay (`FedaPayWidget`, `PaymentDialog`, paiement de séance de groupe)
+  et téléphone des deux écrans de séance de groupe. Le téléphone du paiement simple avait `tel`, pas le nom ni
+  l'e-mail : le navigateur ne pouvait pas les proposer, et WCAG 1.3.5 n'était pas respecté ;
+- téléphone de versement du praticien ; ville et code postal des adresses de l'utilisateur ;
+- champs qui concernent **une autre personne** (contact d'urgence, médecin traitant, nouvel administrateur). Leurs
+  identifiants (`name`, `phone`, `email`) incitaient le navigateur à y insérer le nom ou le numéro de l'utilisateur.
+
+**Correction.** Seuls des attributs sont ajoutés ; le comportement des formulaires et des paiements ne change pas.
+- Données de l'utilisateur : `name`, `email`, `tel`, `address-level2` (ville), `postal-code`.
+- Données d'un tiers : `autoComplete="off"`.
+- Le champ d'adresse avec suggestions (`AddressSearchInput`) garde son fonctionnement de liste de suggestions.
+- `PhoneInput` transmettait déjà l'attribut au champ : vérifié par un test.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/AutocompleteFields.test.tsx` (nouveau), 3 tests.
+  - Analyse syntaxique (TypeScript) : tout champ e-mail, téléphone ou mot de passe, ou dont l'identifiant évoque un nom,
+    une adresse ou un numéro, déclare `autocomplete`. 37 champs sont contrôlés.
+  - Jetons attendus pour le payeur, l'adresse et le contact d'urgence.
+  - `PhoneInput` rend `autocomplete="tel"`.
+  - Sur le code antérieur, 2 tests échouent et la règle relève les 23 champs.
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux :
+  - fenêtre « Payer maintenant » d'un rendez-vous : `payerName=name`, `payerEmail=email`, `phone=tel` ;
+  - nouveau contact d'urgence : `name=off`, `phone=off` ;
+  - nouvelle adresse : `city=address-level2`, `postal_code=postal-code`.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 274 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Le remplissage automatique de Safari iOS n'a pas été essayé sur appareil.

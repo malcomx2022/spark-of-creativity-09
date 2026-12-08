@@ -115,6 +115,7 @@ export function AddAddressDialog({ userId }: AddAddressDialogProps) {
               <Label htmlFor="city">Ville</Label>
               <Input
                 id="city"
+                autoComplete="address-level2"
                 value={formData.city}
                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                 placeholder="Cotonou"
@@ -124,6 +125,7 @@ export function AddAddressDialog({ userId }: AddAddressDialogProps) {
               <Label htmlFor="postal_code">Code postal</Label>
               <Input
                 id="postal_code"
+                autoComplete="postal-code"
                 value={formData.postal_code}
                 onChange={(e) => setFormData({ ...formData, postal_code: e.target.value })}
                 placeholder="01234"

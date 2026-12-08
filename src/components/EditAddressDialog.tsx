@@ -109,6 +109,7 @@ export function EditAddressDialog({ address, userId, open, onOpenChange }: EditA
               <Label htmlFor="edit-city">Ville</Label>
               <Input
                 id="edit-city"
+                autoComplete="address-level2"
                 value={formData.city}
                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                 placeholder="Cotonou"
@@ -118,6 +119,7 @@ export function EditAddressDialog({ address, userId, open, onOpenChange }: EditA
               <Label htmlFor="edit-postal_code">Code postal</Label>
               <Input
                 id="edit-postal_code"
+                autoComplete="postal-code"
                 value={formData.postal_code}
                 onChange={(e) => setFormData({ ...formData, postal_code: e.target.value })}
                 placeholder="01234"

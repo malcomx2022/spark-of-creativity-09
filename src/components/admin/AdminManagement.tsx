@@ -222,6 +222,7 @@ export function AdminManagement() {
               <Label htmlFor="fullName">Nom complet *</Label>
               <Input
                 id="fullName"
+                autoComplete="off"
                 type="text"
                 placeholder="Jean Dupont"
                 value={fullName}
@@ -233,6 +234,7 @@ export function AdminManagement() {
               <Label htmlFor="email">Email *</Label>
               <Input
                 id="email"
+                autoComplete="off"
                 type="email"
                 placeholder="admin@domicares.com"
                 value={email}
@@ -244,6 +246,7 @@ export function AdminManagement() {
               <Label htmlFor="phone">Téléphone</Label>
               <Input
                 id="phone"
+                autoComplete="off"
                 type="tel"
                 placeholder="+229 01 XX XX XX XX"
                 value={phone}
