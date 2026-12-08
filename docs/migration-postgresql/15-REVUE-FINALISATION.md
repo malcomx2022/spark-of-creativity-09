@@ -1512,6 +1512,6 @@ locaux : 15 pages publiques et les quatre espaces. Chaque arrêt de tabulation a
   - « Payer maintenant » et « Contacter » rendent le focus à leur bouton.
   - « Annuler » ouvre la confirmation, focus sur « Garder le rendez-vous », puis le rend à « Annuler ».
   - À 390 px, le menu mobile se ferme par Échap et le focus revient sur « Ouvrir le menu ».
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 213 tests ok, `npm run lint` ok, `npm run build` ok,
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 213 tests ok (218 après fusion de #167), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   Aucune recette Safari sur appareil physique pour ce lot.
