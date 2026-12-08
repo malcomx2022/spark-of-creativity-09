@@ -320,7 +320,7 @@ export default function ReconciliationSection() {
                               >
                                 Voir
                               </Button>
-                              <Button aria-label="Exporter le rapport"
+                              <Button aria-label={`Exporter le rapport du ${format(new Date(report.created_at), "dd/MM/yyyy HH:mm", { locale: fr })}`}
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => exportReport(report)}

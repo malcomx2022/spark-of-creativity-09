@@ -91,7 +91,7 @@ export function RecentPaymentsTable() {
                       href={payment.fedapay_payment_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label="Ouvrir le paiement sur FedaPay"
+                      aria-label={`Ouvrir sur FedaPay le paiement ${payment.id.slice(0, 8)}`}
                     >
                       <ExternalLink className="h-4 w-4" />
                     </a>

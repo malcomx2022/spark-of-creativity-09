@@ -315,7 +315,7 @@ export function ProfileSection() {
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
-                      <Button aria-label="Copier le téléphone du contact"
+                      <Button aria-label={`Copier le téléphone de ${contact.name}`}
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
@@ -333,7 +333,7 @@ export function ProfileSection() {
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button aria-label="Modifier le contact"
+                    <Button aria-label={`Modifier le contact ${contact.name}`}
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
@@ -341,7 +341,7 @@ export function ProfileSection() {
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button aria-label="Supprimer le contact"
+                    <Button aria-label={`Supprimer le contact ${contact.name}`}
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-destructive hover:text-destructive"
@@ -397,7 +397,7 @@ export function ProfileSection() {
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
-                      <Button aria-label="Copier l'adresse"
+                      <Button aria-label={`Copier l’adresse ${address.label}`}
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6 flex-shrink-0"
@@ -420,7 +420,7 @@ export function ProfileSection() {
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button aria-label="Modifier l'adresse"
+                    <Button aria-label={`Modifier l’adresse ${address.label}`}
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
@@ -428,7 +428,7 @@ export function ProfileSection() {
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button aria-label="Supprimer l'adresse"
+                    <Button aria-label={`Supprimer l’adresse ${address.label}`}
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-destructive hover:text-destructive"

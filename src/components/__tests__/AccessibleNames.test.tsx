@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -132,4 +133,36 @@ it('couleurs du thème clair : texte ≥ 4,5:1 (WCAG AA)', () => {
     ['muted-foreground', 'background'], ['destructive-foreground', 'destructive'], ['urgent-foreground', 'urgent'],
   ];
   for (const [fg, bg] of pairs) expect(contrast(token(fg), token(bg)), `${fg} sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+});
+
+/**
+ * §40 : dans une liste (`.map`), un bouton réduit à une icône porte un nom propre à sa ligne. Sinon un lecteur
+ * d'écran annonce « Supprimer le contact » sur chaque ligne sans dire lequel (WCAG 2.4.6, 2.4.9).
+ */
+it('les boutons d’icône répétés dans une liste nomment leur ligne', () => {
+  const offenders: string[] = [];
+  for (const file of sourceFiles()) {
+    const source = ts.createSourceFile(file, readFileSync(join('src', file), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const visit = (node: ts.Node, inList: boolean) => {
+      const opening = ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null;
+      if (opening && inList && /^(Button|button|a)$/.test(opening.tagName.getText())) {
+        const attributes = opening.attributes.properties.filter(ts.isJsxAttribute);
+        // `asChild` : l'élément enfant (lien) porte le nom et est contrôlé à son tour.
+        const asChild = attributes.some((attribute) => attribute.name.getText() === 'asChild');
+        const name = attributes.find((attribute) => attribute.name.getText() === 'aria-label')
+          ?? attributes.find((attribute) => attribute.name.getText() === 'title');
+        const hasText = ts.isJsxElement(node) && node.children.some((child) => (ts.isJsxText(child) && child.text.trim())
+          || (ts.isJsxExpression(child) && child.expression && !ts.isJsxElement(child.expression)
+            && !ts.isConditionalExpression(child.expression) && !ts.isBinaryExpression(child.expression)));
+        if (!asChild && !hasText && name?.initializer && ts.isStringLiteral(name.initializer)) {
+          offenders.push(`src/${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${name.initializer.text}`);
+        }
+      }
+      const entersList = ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
+        && node.expression.name.text === 'map';
+      ts.forEachChild(node, (child) => visit(child, inList || entersList));
+    };
+    visit(source, false);
+  }
+  expect(offenders).toEqual([]);
 });

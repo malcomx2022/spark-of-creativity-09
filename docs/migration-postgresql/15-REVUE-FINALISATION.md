@@ -1814,3 +1814,39 @@ du bouton change déjà. La logique de paiement n'est pas modifiée.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 262 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   Aucun essai avec un vrai lecteur d'écran (NVDA, VoiceOver, TalkBack).
+
+## 40. Boutons d'icône des listes nommés d'après leur ligne — 8 décembre 2026
+
+**Constat.** Dans les listes, les boutons réduits à une icône portaient le même nom sur chaque ligne :
+« Supprimer le contact », « Modifier l'adresse », « Supprimer ce créneau », « Voir la note de soin », « Voir les
+détails »… Un lecteur d'écran qui liste les boutons ou parcourt la page au clavier annonce la même phrase sans dire
+de quel élément il s'agit (WCAG 2.4.6 et 2.4.9). Le risque est concret pour les suppressions : contact d'urgence,
+adresse, créneau, exception, tarif, notification, évaluation de triage, tentative OTP, question de FAQ.
+
+**Correction.** Pour 31 boutons de 18 écrans, le nom accessible (`aria-label`) commence par le libellé existant
+et précise l'élément visible sur la ligne. Exemples :
+- « Supprimer le contact Awa Mère » ; « Modifier l'adresse Maison » ;
+- « Supprimer le créneau du Lundi de 08:00 à 12:00 » ; « Supprimer l'exception du mardi 5 janvier 2027 » ;
+- « Voir la note de soin de <praticien> du <date> » ; « Voir le rapport de <patient> du <date> » ;
+- « Voir Pièce d'identité », « Télécharger Pièce d'identité », « Remplacer Pièce d'identité » ;
+- administration : version de consentement, lot de virements, rapport de rapprochement, recherche, question de FAQ,
+  événement webhook, paiement FedaPay, tentative OTP.
+
+Le `title` affiché au survol ne change pas. Les boutons à texte (« Approuver », « Payer maintenant ») restent
+inchangés : ils sont placés dans une carte ou une ligne titrée.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/AccessibleNames.test.tsx` : 1 test de plus.
+  - Analyse syntaxique (TypeScript) de tous les sources : dans un `.map`, un bouton ou lien sans texte ne peut pas
+    avoir un `aria-label` ou un `title` constant. Avec `asChild`, c'est le lien enfant qui est contrôlé.
+  - Sur le code antérieur, le test relève 28 boutons (dont 2 trouvés par la règle : copie de l'identifiant de
+    transaction, remplacement d'un document).
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux. Contacts, adresses, créneaux et exceptions ont été ajoutés
+  à la base de recette locale pour l'essai. Un nom distinct par ligne :
+  - patient : profil, 12 boutons sur 2 contacts et 2 adresses ; notifications, 4 boutons ;
+  - praticien : disponibilités, 5 boutons (créneaux, exceptions) ; documents, 4 boutons.
+  - Les rapports de consultation et les écrans d'administration n'avaient pas de données dans cette base : ils sont
+    couverts seulement par la règle statique et la vérification de types.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 269 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+  Aucun essai avec un vrai lecteur d'écran.

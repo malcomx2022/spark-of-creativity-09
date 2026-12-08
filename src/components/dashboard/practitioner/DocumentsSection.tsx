@@ -675,6 +675,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                         size="sm"
                         variant="outline"
                         onClick={() => setViewingDocument({ url: doc.url!, name: doc.label })}
+                        aria-label={`Voir ${doc.label}`}
                         className="flex-1"
                       >
                         <Eye className="h-3 w-3 mr-1" />
@@ -682,7 +683,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                       </Button>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button aria-label="Télécharger le document"
+                          <Button aria-label={`Télécharger ${doc.label}`}
                             size="sm"
                             variant="outline"
                             onClick={() => window.open(doc.url!, '_blank')}
@@ -699,7 +700,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                       {practitionerData?.kyc_status !== 'approved' && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button aria-label="Remplacer le document"
+                            <Button aria-label={`Remplacer ${doc.label}`}
                               size="sm"
                               variant="secondary"
                               onClick={() => {
