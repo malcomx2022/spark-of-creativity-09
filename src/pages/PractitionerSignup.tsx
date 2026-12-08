@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER } from "@/lib/benin-phone";
 import { Label } from "@/components/ui/label";
@@ -1430,9 +1431,9 @@ export default function PractitionerSignup() {
                       <Label htmlFor="password" className="text-sm sm:text-base">
                         Mot de passe *
                       </Label>
-                      <Input
+                      <PasswordInput
                         id="password"
-                        type="password"
+                        autoComplete="new-password"
                         placeholder="Min. 8 caractères"
                         value={formData.password}
                         onChange={(e) => handleInputChange('password', e.target.value)}
@@ -1448,9 +1449,9 @@ export default function PractitionerSignup() {
                       <Label htmlFor="confirmPassword" className="text-sm sm:text-base">
                         Confirmer le mot de passe *
                       </Label>
-                      <Input
+                      <PasswordInput
                         id="confirmPassword"
-                        type="password"
+                        autoComplete="new-password"
                         placeholder="Répétez le mot de passe"
                         value={formData.confirmPassword}
                         onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
