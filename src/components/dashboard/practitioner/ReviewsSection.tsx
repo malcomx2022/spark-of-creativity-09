@@ -211,7 +211,7 @@ export default function ReviewsSection({ practitionerId }: ReviewsSectionProps) 
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-yellow-700 dark:text-yellow-300 flex items-center gap-2">
+                <CardTitle as="p" className="text-sm font-medium text-yellow-700 dark:text-yellow-300 flex items-center gap-2">
                   <Award className="h-4 w-4" />
                   Note moyenne
                   <Tooltip>
@@ -237,7 +237,7 @@ export default function ReviewsSection({ practitionerId }: ReviewsSectionProps) 
 
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                   <Users className="h-4 w-4" />
                   Total d'avis
                 </CardTitle>
@@ -249,7 +249,7 @@ export default function ReviewsSection({ practitionerId }: ReviewsSectionProps) 
 
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <CardTitle as="p" className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                   {trend && trend.isPositive ? (
                     <TrendingUp className="h-4 w-4 text-green-600" />
                   ) : (

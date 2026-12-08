@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
         
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>1. Introduction</CardTitle>
+            <CardTitle as="h2">1. Introduction</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -26,13 +26,13 @@ export default function PrivacyPolicy() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>2. Données Collectées</CardTitle>
+            <CardTitle as="h2">2. Données Collectées</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
               Nous collectons différents types de données :
             </p>
-            <h4 className="font-semibold text-foreground mt-4">Données d'identification</h4>
+            <h3 className="font-semibold text-foreground mt-4">Données d'identification</h3>
             <ul className="list-disc pl-6 space-y-2">
               <li>Nom et prénom</li>
               <li>Adresse email</li>
@@ -41,7 +41,7 @@ export default function PrivacyPolicy() {
               <li>Date de naissance</li>
             </ul>
             
-            <h4 className="font-semibold text-foreground mt-4">Données médicales (pour les patients)</h4>
+            <h3 className="font-semibold text-foreground mt-4">Données médicales (pour les patients)</h3>
             <ul className="list-disc pl-6 space-y-2">
               <li>Antécédents médicaux</li>
               <li>Symptômes et diagnostics</li>
@@ -49,7 +49,7 @@ export default function PrivacyPolicy() {
               <li>Allergies et contre-indications</li>
             </ul>
 
-            <h4 className="font-semibold text-foreground mt-4">Données professionnelles (pour les praticiens)</h4>
+            <h3 className="font-semibold text-foreground mt-4">Données professionnelles (pour les praticiens)</h3>
             <ul className="list-disc pl-6 space-y-2">
               <li>Diplômes et certifications</li>
               <li>Numéro d'inscription à l'ordre professionnel</li>
@@ -57,7 +57,7 @@ export default function PrivacyPolicy() {
               <li>Assurance professionnelle</li>
             </ul>
 
-            <h4 className="font-semibold text-foreground mt-4">Données de navigation</h4>
+            <h3 className="font-semibold text-foreground mt-4">Données de navigation</h3>
             <ul className="list-disc pl-6 space-y-2">
               <li>Adresse IP</li>
               <li>Type de navigateur</li>
@@ -69,7 +69,7 @@ export default function PrivacyPolicy() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>3. Utilisation des Données</CardTitle>
+            <CardTitle as="h2">3. Utilisation des Données</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -89,7 +89,7 @@ export default function PrivacyPolicy() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>4. Partage des Données</CardTitle>
+            <CardTitle as="h2">4. Partage des Données</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -108,7 +108,7 @@ export default function PrivacyPolicy() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>5. Sécurité des Données</CardTitle>
+            <CardTitle as="h2">5. Sécurité des Données</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -130,7 +130,7 @@ export default function PrivacyPolicy() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>6. Conservation des Données</CardTitle>
+            <CardTitle as="h2">6. Conservation des Données</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -147,7 +147,7 @@ export default function PrivacyPolicy() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>7. Vos Droits</CardTitle>
+            <CardTitle as="h2">7. Vos Droits</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -162,14 +162,14 @@ export default function PrivacyPolicy() {
               <li><strong>Droit d'opposition</strong> : vous opposer au traitement de vos données</li>
             </ul>
             <p className="mt-4">
-              Pour exercer ces droits, contactez-nous à : <a href="mailto:privacy@domicares.com" className="text-primary hover:underline">privacy@domicares.com</a>
+              Pour exercer ces droits, contactez-nous à : <a href="mailto:privacy@domicares.com" className="text-primary underline">privacy@domicares.com</a>
             </p>
           </CardContent>
         </Card>
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>8. Cookies</CardTitle>
+            <CardTitle as="h2">8. Cookies</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -188,7 +188,7 @@ export default function PrivacyPolicy() {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>9. Modifications de la Politique</CardTitle>
+            <CardTitle as="h2">9. Modifications de la Politique</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
@@ -200,14 +200,14 @@ export default function PrivacyPolicy() {
 
         <Card>
           <CardHeader>
-            <CardTitle>10. Contact</CardTitle>
+            <CardTitle as="h2">10. Contact</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-muted-foreground">
             <p>
               Pour toute question concernant cette politique de confidentialité ou le traitement de vos données :
             </p>
             <ul className="list-none space-y-2">
-              <li>Email : <a href="mailto:privacy@domicares.com" className="text-primary hover:underline">privacy@domicares.com</a></li>
+              <li>Email : <a href="mailto:privacy@domicares.com" className="text-primary underline">privacy@domicares.com</a></li>
               <li>Téléphone : +225 XX XX XX XX XX</li>
               <li>Adresse : DomiCares, [Adresse complète]</li>
             </ul>

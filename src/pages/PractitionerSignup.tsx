@@ -955,7 +955,7 @@ export default function PractitionerSignup() {
               <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto bg-secondary rounded-full flex items-center justify-center mb-3 sm:mb-4">
                 <Stethoscope className="h-7 w-7 sm:h-8 sm:w-8 text-white" />
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold">Inscription Praticien</CardTitle>
+              <CardTitle as="h1" className="text-xl sm:text-2xl font-bold">Inscription Praticien</CardTitle>
               <CardDescription className="text-sm sm:text-base">
                 Rejoignez notre réseau de professionnels de santé certifiés
               </CardDescription>
@@ -965,10 +965,10 @@ export default function PractitionerSignup() {
               <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
                 {/* Informations personnelles */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center">
+                  <h2 className="text-lg font-semibold flex items-center">
                     <Stethoscope className="h-5 w-5 mr-2 text-secondary" />
                     Informations personnelles
-                  </h3>
+                  </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -1120,10 +1120,10 @@ export default function PractitionerSignup() {
 
                 {/* Informations professionnelles */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center">
+                  <h2 className="text-lg font-semibold flex items-center">
                     <FileText className="h-5 w-5 mr-2 text-secondary" />
                     Informations professionnelles
-                  </h3>
+                  </h2>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -1245,7 +1245,7 @@ export default function PractitionerSignup() {
                 {/* Coach Sportif Specific Fields */}
                 {formData.profession === "Coach sportif" && (
                   <div className="space-y-4 mt-6 p-4 bg-primary/5 rounded-lg border border-primary/20">
-                    <h4 className="font-semibold text-primary">Informations spécifiques Coach Sportif</h4>
+                    <h3 className="font-semibold text-primary">Informations spécifiques Coach Sportif</h3>
                     
                     <div className="space-y-2">
                       <Label className="text-sm sm:text-base">
@@ -1353,10 +1353,10 @@ export default function PractitionerSignup() {
 
                 {/* Documents */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center">
+                  <h2 className="text-lg font-semibold flex items-center">
                     <Upload className="h-5 w-5 mr-2 text-secondary" />
                     Documents requis
-                  </h3>
+                  </h2>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FileUploadInput
@@ -1421,10 +1421,10 @@ export default function PractitionerSignup() {
 
                 {/* Sécurité */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center">
+                  <h2 className="text-lg font-semibold flex items-center">
                     <Shield className="h-5 w-5 mr-2 text-secondary" />
                     Sécurité
-                  </h3>
+                  </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">

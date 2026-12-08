@@ -146,7 +146,7 @@ export default function PatientLogin() {
               <div className="w-16 h-16 mx-auto bg-gradient-to-br from-patient to-patient-light rounded-full flex items-center justify-center mb-4 shadow-glow">
                 <Heart className="h-8 w-8 text-white" />
               </div>
-              <CardTitle className="text-2xl font-bold text-foreground">
+              <CardTitle as="h1" className="text-2xl font-bold text-foreground">
                 Connexion Patient
               </CardTitle>
               <CardDescription>

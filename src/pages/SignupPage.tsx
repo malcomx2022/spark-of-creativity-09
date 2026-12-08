@@ -65,6 +65,7 @@ export default function SignupPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <UserTypeCard
+              titleAs="h2"
               title="Patient"
               description="Accédez aux soins de santé à domicile, prenez rendez-vous et gérez vos consultations"
               icon={User}
@@ -80,6 +81,7 @@ export default function SignupPage() {
             />
 
             <UserTypeCard
+              titleAs="h2"
               title="Praticien"
               description="Rejoignez notre réseau de professionnels de santé certifiés et développez votre activité"
               icon={Stethoscope}
