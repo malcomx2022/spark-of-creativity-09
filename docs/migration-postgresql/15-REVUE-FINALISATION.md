@@ -1207,4 +1207,7 @@ inscription et connexion OTP avec un numéro réel au format `+229 01…`.
 **Même écran (inscription patient), 08/12.** Libellé « Adresse complète * * » : `PatientSignup` écrivait
 l'astérisque dans le libellé alors que `AddressSearchInput` l'ajoute déjà pour un champ `required`.
 Astérisque retiré du libellé ; test `components/__tests__/AddressSearchInput.test.tsx` (un seul
-astérisque). Front : `npm test` 175 tests, typecheck et lint ok.
+astérisque). Couleur harmonisée : `AddressSearchInput` accepte `requiredMarkClassName` (rouge par défaut,
+inchangé pour l'inscription praticien et la demande de rendez-vous) ; l'inscription patient passe `""` pour
+un astérisque de la couleur du libellé, comme ses autres champs. Front : `npm test` 176 tests, typecheck,
+lint et build ok ; rendu vérifié par capture Chromium de `/signup/patient`.
