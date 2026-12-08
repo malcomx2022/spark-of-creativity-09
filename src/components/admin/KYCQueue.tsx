@@ -600,7 +600,7 @@ export function KYCQueue() {
                           Historique
                         </Button>
 
-                        <Dialog open={approveDialogOpen} onOpenChange={(open) => {
+                        <Dialog open={approveDialogOpen && selectedPractitioner?.id === practitioner.id} onOpenChange={(open) => {
                           setApproveDialogOpen(open);
                           if (!open) {
                             setComment("");
@@ -685,7 +685,7 @@ export function KYCQueue() {
                           </DialogContent>
                         </Dialog>
 
-                        <Dialog open={incompleteDialogOpen} onOpenChange={(open) => {
+                        <Dialog open={incompleteDialogOpen && selectedPractitioner?.id === practitioner.id} onOpenChange={(open) => {
                           setIncompleteDialogOpen(open);
                           if (!open) {
                             setComment("");
@@ -744,7 +744,7 @@ export function KYCQueue() {
                           </DialogContent>
                         </Dialog>
 
-                        <Dialog open={rejectDialogOpen} onOpenChange={(open) => {
+                        <Dialog open={rejectDialogOpen && selectedPractitioner?.id === practitioner.id} onOpenChange={(open) => {
                           setRejectDialogOpen(open);
                           if (!open) {
                             setComment("");

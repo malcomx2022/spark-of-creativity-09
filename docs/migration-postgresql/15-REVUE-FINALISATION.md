@@ -1899,3 +1899,32 @@ comme auparavant lorsque plusieurs onglets expiraient.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 273 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   Non vérifié : Safari iOS sur appareil (onglets suspendus en arrière-plan, minuteurs ralentis).
+
+## 44. File KYC : une seule fenêtre de décision par clic — 8 décembre 2026
+
+**Constat.** Dans la file KYC de l'administration (`KYCQueue`), les trois fenêtres de décision (« Approuver »,
+« Incomplet », « Refuser ») sont déclarées dans chaque ligne. Leur ouverture dépendait d'un état partagé
+(`approveDialogOpen`…). Un clic sur la décision d'un dossier ouvrait donc la fenêtre **de toutes les lignes** :
+- avec N dossiers en attente, N fenêtres modales identiques empilées, N voiles ;
+- N champs de commentaire avec le même `id` (`#approve-comment`…), donc des étiquettes ambiguës ;
+- N pièges de focus : un lecteur d'écran annonçait plusieurs boîtes de dialogue.
+
+Le dossier visé restait le bon (`selectedPractitioner`), mais l'écran ne correspondait pas à l'action.
+
+**Correction.** Dans le module propriétaire, chaque fenêtre ne s'ouvre que pour la ligne du dossier sélectionné
+(`open={approveDialogOpen && selectedPractitioner?.id === practitioner.id}`, de même pour « Incomplet » et
+« Refuser »). Ne changent pas : l'état, le contenu des fenêtres, l'appel `POST /admin/kyc/:id/decision` et le
+contrôle `expectedCurrentStatus`.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/KYCQueueDialogs.test.tsx` (nouveau), 4 tests, file de 3 dossiers et API simulée :
+  - « Approuver », « Incomplet » et « Refuser » sur le 2ᵉ dossier : une seule fenêtre, au nom de ce dossier, un seul
+    champ de commentaire ; Échap la ferme ;
+  - la validation du 3ᵉ dossier envoie une seule décision, pour ce dossier, avec `expectedCurrentStatus`.
+  - Sur le code antérieur, les 3 tests d'ouverture échouent.
+- Preview Chromium à 1280 px, API et PostgreSQL 16 locaux. Deux praticiens ont été passés temporairement en
+  `pending` dans la base de recette locale, puis remis à leur état d'origine.
+  - Avant : « Approuver » ouvre 2 fenêtres, 2 voiles, 2 `#approve-comment`.
+  - Après : 1 fenêtre, 1 voile, 1 champ ; Échap ferme.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 280 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
