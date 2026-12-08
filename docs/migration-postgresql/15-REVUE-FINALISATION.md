@@ -1900,6 +1900,38 @@ comme auparavant lorsque plusieurs onglets expiraient.
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
   Non vérifié : Safari iOS sur appareil (onglets suspendus en arrière-plan, minuteurs ralentis).
 
+## 41. Contraste du texte blanc sur les fonds en dégradé — 8 décembre 2026
+
+**Constat.** Le §27 avait relevé `--primary` à 4,5:1, mais pas les fonds en dégradé qui portent du texte blanc. Mesure
+dans Chromium (pire arrêt du dégradé, pages publiques et espaces connectés) : 7 textes sous le seuil WCAG 1.4.3.
+- `.gradient-primary` (bleu → `--primary-light`, 45 %) : 3,23:1. Concerne les boutons « Je suis patient » et
+  « Rechercher un praticien » de l'accueil (variante `medical`) et le bandeau d'appel des Services.
+- `.gradient-hero` (bleu → vert menthe `--secondary`, 74 %) : 1,4:1. Concerne le bloc « Prêt à commencer ? » de
+  l'accueil : titre, texte et bouton « En savoir plus ».
+- Survol du bouton `patient` (`hover:bg-primary-light`, texte blanc) : 3,2:1.
+
+**Correction.** La méthode est celle du §27 : mêmes teintes, luminosité réduite.
+- `--primary-light` : 45 % → 36 % (4,79:1).
+- Nouveaux jetons `--primary-deep` (205 92 % 24 %) et `--secondary-deep` (156 73 % 26 %, 5,9:1).
+- `.gradient-primary` va du bleu primaire vers le bleu profond ; `.gradient-hero` va du bleu primaire vers le vert
+  profond. Le texte blanc à 90 % reste au-dessus de 4,5:1 sur chaque arrêt.
+- Services, bouton « Je suis praticien » : voile `bg-black/10` au lieu de `bg-white/10`. Avec le voile blanc, le texte
+  blanc tombait à 4,4:1, et à 3,7:1 au survol.
+
+Les pastilles d'icônes en dégradé (connexion, contact) sont décoratives et non concernées. Le thème sombre n'est pas
+activé dans l'application ; ses jetons ne changent pas.
+
+**Contrôles** (08/12/2026, Node 22).
+- `components/__tests__/AccessibleNames.test.tsx` : 1 test de plus. Les arrêts de `.gradient-primary` et
+  `.gradient-hero` sont lus dans `index.css` ; le blanc et le blanc à 90 % doivent atteindre 4,5:1 sur chacun, et le
+  blanc sur `--primary-light` aussi. Sur l'ancien CSS, le test échoue : « blanc sur primary-light : 3,22 ».
+- Preview Chromium à 1280 px : mesure de tous les textes sur fond en dégradé de 9 pages publiques et des espaces
+  patient, praticien et administrateur. Avant : 7 textes sous le seuil. Après : aucun. Le seul signalement restant
+  est un faux positif : le titre « à domicile » est lui-même dessiné avec le dégradé (`bg-clip-text`), sur fond blanc.
+- Captures à 390 et 1280 px du bloc « Prêt à commencer ? » et du bandeau des Services : rendu cohérent, texte lisible.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 269 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
 ## 42. Boutons à texte répétés dans les listes nommés d'après leur ligne — 8 décembre 2026
 
 **Constat.** Suite du §40, pour les boutons à texte. Dans les listes, un même libellé revenait à chaque ligne :
