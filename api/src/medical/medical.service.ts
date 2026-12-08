@@ -6,7 +6,7 @@ import { InAppNotificationsService } from '../notifications/in-app-notifications
 import type { AddressDto, CareNoteDto, ConsentDto, ConsultationReportDto, EmergencyContactDto, ListQuery, MedicalProfileDto, TriageAnswers, UpdateCareNoteDto, UpdateConsultationReportDto } from './medical.dto';
 import { calculateTriageScore, TRIAGE_MAX_SCORE } from './triage';
 import { withDateOnly } from '../common/utils/date-only';
-import { appointmentResponse } from '../appointments/appointment-response';
+import { appointmentResponse, CLEARED_PRACTITIONER_LOCATION } from '../appointments/appointment-response';
 
 /** Notes partagées : onglet « reports » du patient (PatientCareNotesSection). */
 export const CARE_NOTE_LINK = '/dashboard/patient?tab=reports';
@@ -333,7 +333,7 @@ export class MedicalService {
         .executeTakeFirstOrThrow();
       if (dto.completeAppointment) {
         // Même transition que AppointmentsService.complete, dans la même transaction que le compte rendu.
-        await trx.updateTable('appointments').set({ status: 'awaiting_confirmation', visit_status: 'completed', consultation_ended_at: new Date(), confirmation_requested_at: new Date(), internal_notes: sql`concat_ws(E'\\n', 'CONSULTATION_TERMINEE', internal_notes)`, updated_at: new Date() }).where('id', '=', a.id).execute();
+        await trx.updateTable('appointments').set({ ...CLEARED_PRACTITIONER_LOCATION, status: 'awaiting_confirmation', visit_status: 'completed', consultation_ended_at: new Date(), confirmation_requested_at: new Date(), internal_notes: sql`concat_ws(E'\\n', 'CONSULTATION_TERMINEE', internal_notes)`, updated_at: new Date() }).where('id', '=', a.id).execute();
         await this.inApp.notifyUser(trx, a.patient_id, { title: 'Consultation terminée', message: `Merci de confirmer la consultation avec ${a.practitioner_name}. Sans réponse sous 24 h, elle sera confirmée automatiquement.`, type: 'appointment', link: '/dashboard/patient' });
       }
       await this.inApp.notifyUser(trx, a.patient_id, { title: 'Compte rendu de consultation disponible', message: `${p.name} a rédigé le compte rendu de votre consultation du ${new Date(String(a.date).slice(0, 10)).toLocaleDateString('fr-FR')}.`, type: 'consultation_report', link: '/dashboard/patient?tab=reports' });

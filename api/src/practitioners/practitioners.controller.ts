@@ -26,7 +26,9 @@ export class PractitionersController {
   }
 
   @Get('available')
-  @ApiOperation({ summary: 'Praticiens disponibles autour d’un point à une date/heure (ex find-available-practitioner)' })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Praticiens disponibles autour d’un point à une date/heure (ex find-available-practitioner) ; distance arrondie au demi-kilomètre' })
   available(@Query(new ZodValidationPipe(availableQuerySchema)) q: AvailableQuery) {
     return this.practitioners.findAvailable(q);
   }

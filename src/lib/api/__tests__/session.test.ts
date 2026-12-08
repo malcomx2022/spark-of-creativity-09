@@ -38,3 +38,31 @@ describe('session rotation', () => {
     expect(session.getSession()).toBeNull();
   });
 });
+
+describe('dernière position GPS liée au compte', () => {
+  beforeEach(() => { vi.resetModules(); localStorage.clear(); sessionStorage.clear(); });
+  const response = (id: string) => ({ accessToken: 'access', refreshToken: 'r', expiresIn: 900, tokenType: 'Bearer', user: { id, email: null, phone: null, emailVerified: true, phoneVerified: false, metadata: {}, createdAt: '' } });
+  const stored = { latitude: 6.37, longitude: 2.39, accuracy: 12, timestamp: Date.now() };
+
+  it('est effacée à la déconnexion, ancienne clé localStorage comprise', async () => {
+    const session = await import('../session');
+    const storage = await import('../../geolocation-storage');
+    session.setSession(response('a'));
+    storage.storePosition(stored);
+    localStorage.setItem('last_geolocation_position', JSON.stringify(stored));
+    session.clearSession();
+    expect(storage.readStoredPosition(60_000)).toBeNull();
+    expect(localStorage.getItem('last_geolocation_position')).toBeNull();
+  });
+
+  it('est effacée au changement de compte, conservée à la rotation du même compte', async () => {
+    const session = await import('../session');
+    const storage = await import('../../geolocation-storage');
+    session.setSession(response('a'));
+    storage.storePosition(stored);
+    session.setSession(response('a'), 'TOKEN_REFRESHED');
+    expect(storage.readStoredPosition(60_000)).toMatchObject({ latitude: 6.37 });
+    session.setSession(response('b'));
+    expect(storage.readStoredPosition(60_000)).toBeNull();
+  });
+});

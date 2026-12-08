@@ -37,6 +37,12 @@ export interface AppointmentRow {
 /** Limite maximale acceptée par `GET /appointments`. */
 const API_LIST_LIMIT = 200;
 
+const TRACKING_STATUSES: readonly PractitionerTrackingStatus[] = ['assigned', 'preparing', 'en_route', 'arrived', 'in_progress'];
+
+function toTrackingStatus(value: string | null | undefined): PractitionerTrackingStatus {
+  return TRACKING_STATUSES.find(status => status === value) ?? 'assigned';
+}
+
 export function toAppointment(row: AppointmentRow): Appointment {
   return {
     id: row.id,
@@ -55,6 +61,7 @@ export function toAppointment(row: AppointmentRow): Appointment {
     notes: row.notes ?? undefined,
     urgencyLevel: row.urgency_level ?? undefined,
     paymentAmount: row.payment_amount ?? null,
+    practitionerStatus: toTrackingStatus(row.practitioner_status),
   };
 }
 

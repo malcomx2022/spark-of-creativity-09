@@ -4,7 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { NewAppointmentDialog } from '@/components/NewAppointmentDialog';
-import GPSTracking from '@/components/GPSTracking';
+import { PractitionerTracking } from '@/components/PractitionerTracking';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/lib/routes';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { usePatientAppointments, useMutateAppointment, useCreateAppointment } from '@/hooks/useAppointments';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -31,6 +33,7 @@ interface AppointmentsTabProps {
 }
 
 export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabProps) {
+  const navigate = useNavigate();
   const { data: user } = useAuthUser();
   const patientId = user?.id;
   const patientName = (user?.metadata?.full_name as string | undefined) || user?.email || 'Patient';
@@ -589,8 +592,14 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
                     onCancel={handleCancel}
                     onPaymentRequired={onPaymentRequired}
                   />
-                  {appointment.status === 'confirmed' && (
-                    <GPSTracking appointment={appointment} />
+                  {(appointment.status === 'confirmed' || appointment.status === 'in-progress') && (
+                    <PractitionerTracking
+                      appointmentId={appointment.id}
+                      practitionerName={appointment.practitionerName}
+                      patientAddress={appointment.address}
+                      initialStatus={appointment.practitionerStatus}
+                      onOpenMessaging={() => navigate(`${ROUTES.DASHBOARD_PATIENT}?tab=messages&appointment=${encodeURIComponent(appointment.id)}`)}
+                    />
                   )}
                 </div>
               ))}

@@ -2,6 +2,7 @@ import { getOwnPractitionerProfile } from "@/lib/api/practitioner-profile";
 import { useDashboardTab } from '@/hooks/useDashboardTab';
 import { useState, useMemo, lazy, Suspense } from 'react';
 import { AppointmentCard } from '@/components/AppointmentCard';
+import { PractitionerStatusControl } from '@/components/PractitionerStatusControl';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -245,7 +246,8 @@ export default function PractitionerDashboard() {
   const categorizedAppointments = useMemo(() => ({
     awaiting: appointments.filter(apt => apt.status === 'awaiting_practitioner'),
     pendingPayment: appointments.filter(apt => apt.status === 'pending_payment'),
-    confirmed: appointments.filter(apt => apt.status === 'confirmed'),
+    // Confirmés et consultations commencées : le praticien doit pouvoir suivre puis terminer la visite.
+    confirmed: appointments.filter(apt => apt.status === 'confirmed' || apt.status === 'in-progress'),
     completed: appointments.filter(apt => apt.status === 'completed'),
   }), [appointments]);
 
@@ -549,13 +551,21 @@ export default function PractitionerDashboard() {
                 ) : (
                   <>
                     {categorizedAppointments.confirmed.slice(0, confirmedLimit).map(appointment => (
-                      <AppointmentCard
-                        key={appointment.id}
-                        appointment={appointment}
-                        userRole="practitioner"
-                        onComplete={() => handleStatusUpdate(appointment.id, 'completed')}
-                        onCancel={() => handleStatusUpdate(appointment.id, 'cancelled')}
-                      />
+                      <div key={appointment.id} className="space-y-3">
+                        <AppointmentCard
+                          appointment={appointment}
+                          userRole="practitioner"
+                          onComplete={() => handleStatusUpdate(appointment.id, 'completed')}
+                          onCancel={() => handleStatusUpdate(appointment.id, 'cancelled')}
+                        />
+                        <PractitionerStatusControl
+                          appointmentId={appointment.id}
+                          currentStatus={appointment.practitionerStatus ?? 'assigned'}
+                          patientName={appointment.patientName}
+                          patientAddress={appointment.address}
+                          appointmentTime={appointment.time}
+                        />
+                      </div>
                     ))}
                     {categorizedAppointments.confirmed.length > confirmedLimit && (
                       <Button

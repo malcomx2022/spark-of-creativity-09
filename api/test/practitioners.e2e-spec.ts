@@ -251,21 +251,26 @@ describe('Practitioners, files, KYC (e2e)', () => {
     const listedForUser = authed.json().find((p: { id: string }) => p.id === practitionerId);
     expect(listedForUser).toMatchObject({ latitude: 6.37, longitude: 2.391 });
 
-    const ok = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=6.37&longitude=2.39&date=2030-01-14&time=09:30&radiusKm=10' });
+    // Recherche par distance : réservée aux comptes connectés, rayon entier, distance au demi-kilomètre.
+    const anonymous = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=6.37&longitude=2.39&date=2030-01-14&time=09:30&radiusKm=10' });
+    expect(anonymous.statusCode).toBe(401);
+    const decimalRadius = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=6.37&longitude=2.39&date=2030-01-14&time=09:30&radiusKm=1.37', headers: auth('patient') });
+    expect(decimalRadius.statusCode).toBe(400);
+    const ok = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=6.37&longitude=2.39&date=2030-01-14&time=09:30&radiusKm=10', headers: auth('patient') });
     expect(ok.statusCode).toBe(200);
     expect(ok.json().found).toBe(true);
     // D'autres praticiens de test peuvent partager les mêmes coordonnées : on vérifie le nôtre.
     const mine = ok.json().practitioners.find((p: { id: string }) => p.id === practitionerId);
     expect(mine).toMatchObject({ isAvailableAt: true, hasException: false });
     expect(typeof mine.rating).toBe('number');
-    expect(mine.distanceKm).toBeLessThan(1);
+    expect(mine.distanceKm).toBe(0.5);
     expect(mine.latitude).toBeUndefined();
 
-    const outsideSlot = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=6.37&longitude=2.39&date=2030-01-14&time=15:00' });
+    const outsideSlot = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=6.37&longitude=2.39&date=2030-01-14&time=15:00', headers: auth('patient') });
     expect(outsideSlot.json().practitioners.find((p: { id: string }) => p.id === practitionerId)).toMatchObject({ isAvailableAt: false });
-    const exceptionDay = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=6.37&longitude=2.39&date=2030-01-07&time=09:30' });
+    const exceptionDay = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=6.37&longitude=2.39&date=2030-01-07&time=09:30', headers: auth('patient') });
     expect(exceptionDay.json().practitioners.find((p: { id: string }) => p.id === practitionerId)).toMatchObject({ isAvailableAt: false, hasException: true });
-    const farAway = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=9.30&longitude=2.31&date=2030-01-14&time=09:30&radiusKm=10' });
+    const farAway = await app.inject({ method: 'GET', url: '/api/practitioners/available?type=medecin&latitude=9.30&longitude=2.31&date=2030-01-14&time=09:30&radiusKm=10', headers: auth('patient') });
     expect(farAway.json().practitioners.length).toBe(0);
   });
 

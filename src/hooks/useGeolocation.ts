@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { readStoredPosition, storePosition } from '@/lib/geolocation-storage';
 
 interface UserPosition {
   latitude: number;
@@ -22,9 +23,9 @@ interface UseGeolocationOptions {
   timeout?: number;
   maximumAge?: number;
   watchPosition?: boolean;
-  maxAcceptableAccuracy?: number; // Maximum accuracy in meters (lower is better)
-  minAcceptableAccuracy?: number; // Minimum accuracy threshold in meters
-  retryAttempts?: number; // Number of retry attempts for better accuracy
+  maxAcceptableAccuracy?: number; // Précision maximale acceptée, en mètres (plus bas = meilleur)
+  minAcceptableAccuracy?: number; // Précision visée : au-delà, une nouvelle mesure est tentée
+  retryAttempts?: number; // Nombre total de mesures pour affiner la position
 }
 
 interface UseGeolocationReturn {
@@ -36,8 +37,8 @@ interface UseGeolocationReturn {
   isRefining: boolean; // Indicates if position is being refined
 }
 
-const STORAGE_KEY = 'last_geolocation_position';
-const MAX_CACHE_AGE = 180000; // 3 minutes (cache plus court pour plus de précision)
+const MAX_CACHE_AGE = 180000; // 3 minutes
+const RETRY_DELAY_MS = 1000;
 
 const ERROR_MESSAGES = {
   PERMISSION_DENIED: '🚫 Permission GPS refusée. Pour utiliser la recherche automatique, vous devez autoriser l\'accès à votre localisation dans les paramètres de votre navigateur. Sinon, passez en mode manuel pour saisir votre adresse.',
@@ -53,215 +54,97 @@ const ERROR_MESSAGES = {
  */
 function evaluateGeolocationQuality(accuracy: number): GeolocationQuality {
   if (accuracy <= 20) {
-    return {
-      level: 'excellent',
-      message: 'Excellente précision GPS (±' + Math.round(accuracy) + 'm)',
-      color: 'text-green-600',
-    };
+    return { level: 'excellent', message: 'Excellente précision GPS (±' + Math.round(accuracy) + 'm)', color: 'text-green-600' };
   } else if (accuracy <= 50) {
-    return {
-      level: 'good',
-      message: 'Bonne précision GPS (±' + Math.round(accuracy) + 'm)',
-      color: 'text-blue-600',
-    };
+    return { level: 'good', message: 'Bonne précision GPS (±' + Math.round(accuracy) + 'm)', color: 'text-blue-600' };
   } else if (accuracy <= 100) {
-    return {
-      level: 'fair',
-      message: 'Précision acceptable (±' + Math.round(accuracy) + 'm)',
-      color: 'text-yellow-600',
-    };
-  } else {
-    return {
-      level: 'poor',
-      message: 'Précision faible (±' + Math.round(accuracy) + 'm)',
-      color: 'text-orange-600',
-    };
+    return { level: 'fair', message: 'Précision acceptable (±' + Math.round(accuracy) + 'm)', color: 'text-yellow-600' };
+  }
+  return { level: 'poor', message: 'Précision faible (±' + Math.round(accuracy) + 'm)', color: 'text-orange-600' };
+}
+
+function errorMessageFor(err: GeolocationPositionError): string {
+  switch (err.code) {
+    case err.PERMISSION_DENIED: return ERROR_MESSAGES.PERMISSION_DENIED;
+    case err.POSITION_UNAVAILABLE: return ERROR_MESSAGES.POSITION_UNAVAILABLE;
+    case err.TIMEOUT: return ERROR_MESSAGES.TIMEOUT;
+    default: return ERROR_MESSAGES.UNKNOWN;
   }
 }
 
+function toUserPosition(geoPosition: GeolocationPosition): UserPosition {
+  return {
+    latitude: geoPosition.coords.latitude,
+    longitude: geoPosition.coords.longitude,
+    accuracy: Math.round(geoPosition.coords.accuracy),
+    timestamp: Date.now(),
+    altitude: geoPosition.coords.altitude,
+    altitudeAccuracy: geoPosition.coords.altitudeAccuracy,
+    heading: geoPosition.coords.heading,
+    speed: geoPosition.coords.speed,
+  };
+}
+
+/**
+ * Position de l'utilisateur. `requestPosition` affine la mesure (jusqu'à `retryAttempts` lectures) ;
+ * `watchPosition` suit l'appareil en acceptant chaque position reçue, sans relance supplémentaire.
+ * La dernière position est gardée 3 minutes dans l'onglet (voir `geolocation-storage.ts`) et
+ * n'est jamais écrite dans la console.
+ */
 export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocationReturn {
   const {
     enableHighAccuracy = true,
-    timeout = 15000, // 15 seconds for high accuracy
-    maximumAge = 0, // Always get fresh position for maximum accuracy
+    timeout = 15000,
+    maximumAge = 0,
     watchPosition = false,
-    maxAcceptableAccuracy = 50, // Accept positions up to 50m accuracy
-    minAcceptableAccuracy = 20, // Try to get at least 20m accuracy
-    retryAttempts = 3, // Retry up to 3 times for better accuracy
+    maxAcceptableAccuracy = 50,
+    minAcceptableAccuracy = 20,
+    retryAttempts = 3,
   } = options;
 
-  const [position, setPosition] = useState<UserPosition | null>(() => {
-    // Load last known position from localStorage
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        // Check if position is recent (less than 3 minutes) and accurate enough
-        const isRecent = Date.now() - parsed.timestamp < MAX_CACHE_AGE;
-        const isAccurate = parsed.accuracy <= maxAcceptableAccuracy;
-        if (isRecent && isAccurate) {
-          console.log('✅ Using cached position:', parsed);
-          return parsed;
-        } else {
-          console.log('⚠️ Cached position expired or inaccurate, will request fresh position');
-        }
-      }
-    } catch (error) {
-      console.error('Error loading stored position:', error);
-    }
-    return null;
+  const [cached] = useState(() => {
+    const stored = readStoredPosition(MAX_CACHE_AGE);
+    return stored && stored.accuracy <= maxAcceptableAccuracy ? stored : null;
   });
-
+  const [position, setPosition] = useState<UserPosition | null>(cached);
+  const [quality, setQuality] = useState<GeolocationQuality | null>(cached ? evaluateGeolocationQuality(cached.accuracy) : null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [quality, setQuality] = useState<GeolocationQuality | null>(() => {
-    // Evaluate quality of cached position if available
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        if (Date.now() - parsed.timestamp < MAX_CACHE_AGE) {
-          return evaluateGeolocationQuality(parsed.accuracy);
-        }
-      } catch (error) {
-        console.error('Error evaluating cached position quality:', error);
-      }
-    }
-    return null;
-  });
   const [isRefining, setIsRefining] = useState(false);
-  
-  // Use refs for values that need to persist across callback invocations
-  const attemptCountRef = useRef(0);
-  const bestPositionRef = useRef<UserPosition | null>(null);
 
-  const savePosition = useCallback((pos: UserPosition) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(pos));
-    } catch (error) {
-      console.error('Error saving position:', error);
-    }
+  // Chaque demande reçoit un numéro : une réponse d'une demande remplacée ou d'un écran fermé est ignorée.
+  const requestIdRef = useRef(0);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  const cancelPending = useCallback(() => {
+    requestIdRef.current += 1;
+    if (retryTimerRef.current !== null) clearTimeout(retryTimerRef.current);
+    retryTimerRef.current = null;
   }, []);
 
-  const handleError = useCallback((err: GeolocationPositionError) => {
-    let errorMessage: string;
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cancelPending();
+    };
+  }, [cancelPending]);
 
-    switch (err.code) {
-      case err.PERMISSION_DENIED:
-        errorMessage = ERROR_MESSAGES.PERMISSION_DENIED;
-        break;
-      case err.POSITION_UNAVAILABLE:
-        errorMessage = ERROR_MESSAGES.POSITION_UNAVAILABLE;
-        break;
-      case err.TIMEOUT:
-        errorMessage = ERROR_MESSAGES.TIMEOUT;
-        break;
-      default:
-        errorMessage = ERROR_MESSAGES.UNKNOWN;
-    }
-
-    setError(errorMessage);
+  const accept = useCallback((next: UserPosition, lowAccuracy: boolean) => {
+    setPosition(next);
+    setQuality(evaluateGeolocationQuality(next.accuracy));
+    setError(lowAccuracy ? ERROR_MESSAGES.LOW_ACCURACY : null);
     setLoading(false);
     setIsRefining(false);
-    attemptCountRef.current = 0;
-    bestPositionRef.current = null;
-    console.error('Geolocation error:', err);
+    storePosition(next);
   }, []);
 
-  const handleSuccess = useCallback((geoPosition: GeolocationPosition) => {
-    const currentAttempt = attemptCountRef.current;
-    
-    const newPosition: UserPosition = {
-      latitude: geoPosition.coords.latitude,
-      longitude: geoPosition.coords.longitude,
-      accuracy: Math.round(geoPosition.coords.accuracy),
-      timestamp: Date.now(),
-      altitude: geoPosition.coords.altitude,
-      altitudeAccuracy: geoPosition.coords.altitudeAccuracy,
-      heading: geoPosition.coords.heading,
-      speed: geoPosition.coords.speed,
-    };
-
-    console.log(`📍 Position obtenue (tentative ${currentAttempt}/${retryAttempts}):`, {
-      accuracy: newPosition.accuracy + 'm',
-      coords: `${newPosition.latitude.toFixed(6)}, ${newPosition.longitude.toFixed(6)}`,
-    });
-
-    // Check if this position is better than the previous best
-    const isBetterPosition = !bestPositionRef.current || newPosition.accuracy < bestPositionRef.current.accuracy;
-    
-    if (isBetterPosition) {
-      bestPositionRef.current = newPosition;
-    }
-
-    const positionToUse = bestPositionRef.current!;
-    const newQuality = evaluateGeolocationQuality(positionToUse.accuracy);
-    
-    // If accuracy is excellent or we've reached max attempts, accept position
-    if (positionToUse.accuracy <= minAcceptableAccuracy || currentAttempt >= retryAttempts) {
-      console.log('✅ Position finale acceptée:', {
-        accuracy: positionToUse.accuracy + 'm',
-        quality: newQuality.level,
-        attempts: currentAttempt,
-      });
-      
-      setPosition(positionToUse);
-      setQuality(newQuality);
-      setError(null);
-      setLoading(false);
-      setIsRefining(false);
-      attemptCountRef.current = 0;
-      bestPositionRef.current = null;
-      savePosition(positionToUse);
-    } 
-    // If accuracy is acceptable but not excellent, and we have attempts left, try again
-    else if (positionToUse.accuracy <= maxAcceptableAccuracy && currentAttempt < retryAttempts) {
-      console.log(`🔄 Position acceptable mais affinage possible (tentative ${currentAttempt + 1}/${retryAttempts})...`);
-      setIsRefining(true);
-      attemptCountRef.current = currentAttempt + 1;
-      
-      // Request another position after a short delay
-      setTimeout(() => {
-        const geoOptions: PositionOptions = {
-          enableHighAccuracy: true,
-          timeout: timeout,
-          maximumAge: 0, // Force fresh position
-        };
-        
-        navigator.geolocation.getCurrentPosition(
-          handleSuccess,
-          (err) => {
-            // If retry fails, use the best position we have
-            if (bestPositionRef.current) {
-              console.log('⚠️ Échec affinement, utilisation meilleure position disponible');
-              setPosition(bestPositionRef.current);
-              setQuality(evaluateGeolocationQuality(bestPositionRef.current.accuracy));
-              savePosition(bestPositionRef.current);
-            } else {
-              handleError(err);
-            }
-            setIsRefining(false);
-            attemptCountRef.current = 0;
-            bestPositionRef.current = null;
-            setLoading(false);
-          },
-          geoOptions
-        );
-      }, 1000); // Wait 1 second between attempts
-    }
-    // Position is not accurate enough and we're out of attempts
-    else if (positionToUse.accuracy > maxAcceptableAccuracy) {
-      console.warn('⚠️ Précision insuffisante après toutes les tentatives:', positionToUse.accuracy + 'm');
-      setPosition(positionToUse);
-      setQuality(newQuality);
-      setError(ERROR_MESSAGES.LOW_ACCURACY);
-      setLoading(false);
-      setIsRefining(false);
-      attemptCountRef.current = 0;
-      bestPositionRef.current = null;
-      savePosition(positionToUse);
-    }
-  }, [savePosition, minAcceptableAccuracy, maxAcceptableAccuracy, retryAttempts, timeout, handleError]);
+  const fail = useCallback((err: GeolocationPositionError) => {
+    setError(errorMessageFor(err));
+    setLoading(false);
+    setIsRefining(false);
+  }, []);
 
   const requestPosition = useCallback(() => {
     if (!('geolocation' in navigator)) {
@@ -269,26 +152,52 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
       return;
     }
 
-    console.log('🎯 Démarrage géolocalisation haute précision...');
+    cancelPending();
+    const requestId = requestIdRef.current;
+    const isCurrent = () => mountedRef.current && requestIdRef.current === requestId;
+    let best: UserPosition | null = null;
+    let attempt = 0;
+
     setLoading(true);
     setError(null);
-    attemptCountRef.current = 1;
-    bestPositionRef.current = null;
+    setIsRefining(false);
 
-    const geoOptions: PositionOptions = {
-      enableHighAccuracy: true, // Force high accuracy
-      timeout,
-      maximumAge: 0, // Force fresh position
+    const geoOptions: PositionOptions = { enableHighAccuracy, timeout, maximumAge };
+
+    const measure = () => {
+      attempt += 1;
+      navigator.geolocation.getCurrentPosition(
+        (geoPosition) => {
+          if (!isCurrent()) return;
+          const next = toUserPosition(geoPosition);
+          if (!best || next.accuracy < best.accuracy) best = next;
+          const done = best.accuracy <= minAcceptableAccuracy || attempt >= retryAttempts || best.accuracy > maxAcceptableAccuracy;
+          if (done) {
+            accept(best, best.accuracy > maxAcceptableAccuracy);
+            return;
+          }
+          // Précision acceptable mais améliorable : nouvelle mesure après une courte pause.
+          setIsRefining(true);
+          retryTimerRef.current = setTimeout(() => {
+            retryTimerRef.current = null;
+            if (isCurrent()) measure();
+          }, RETRY_DELAY_MS);
+        },
+        (err) => {
+          if (!isCurrent()) return;
+          // Échec d'un affinage : garder la meilleure mesure obtenue.
+          if (best) accept(best, best.accuracy > maxAcceptableAccuracy);
+          else fail(err);
+        },
+        // Les mesures d'affinage doivent être fraîches.
+        attempt === 1 ? geoOptions : { ...geoOptions, maximumAge: 0 },
+      );
     };
 
-    navigator.geolocation.getCurrentPosition(
-      handleSuccess,
-      handleError,
-      geoOptions
-    );
-  }, [timeout, handleSuccess, handleError]);
+    measure();
+  }, [cancelPending, accept, fail, enableHighAccuracy, timeout, maximumAge, minAcceptableAccuracy, maxAcceptableAccuracy, retryAttempts]);
 
-  // Auto-request position on mount if watchPosition is enabled
+  // Suivi continu : chaque position reçue est acceptée telle quelle (pas d'affinage en boucle).
   useEffect(() => {
     if (!watchPosition) return;
 
@@ -298,23 +207,17 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
     }
 
     setLoading(true);
-
-    const geoOptions: PositionOptions = {
-      enableHighAccuracy,
-      timeout,
-      maximumAge,
-    };
-
     const watchId = navigator.geolocation.watchPosition(
-      handleSuccess,
-      handleError,
-      geoOptions
+      (geoPosition) => {
+        const next = toUserPosition(geoPosition);
+        accept(next, next.accuracy > maxAcceptableAccuracy);
+      },
+      fail,
+      { enableHighAccuracy, timeout, maximumAge },
     );
 
-    return () => {
-      navigator.geolocation.clearWatch(watchId);
-    };
-  }, [watchPosition, enableHighAccuracy, timeout, maximumAge, handleSuccess, handleError]);
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [watchPosition, enableHighAccuracy, timeout, maximumAge, maxAcceptableAccuracy, accept, fail]);
 
   return {
     position,

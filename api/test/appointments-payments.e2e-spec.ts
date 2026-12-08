@@ -221,8 +221,20 @@ describe('Appointments & payments (e2e)', () => {
     expect(enRoute.statusCode).toBe(200);
     expect(enRoute.json()).toMatchObject({ practitioner_status: 'en_route', visit_status: 'en_route' });
     expect(Number(enRoute.json().practitioner_latitude)).toBeCloseTo(6.36);
+    // Mises à jour de position pendant le trajet : une seule notification « en route ».
+    const moved = await app.inject({ method: 'PATCH', url: `/api/appointments/${appointmentId}/practitioner-status`, headers: auth('practitioner'), payload: { status: 'en_route', latitude: 6.365, longitude: 2.385 } });
+    expect(Number(moved.json().practitioner_latitude)).toBeCloseTo(6.365);
+    const patientTrip = await app.inject({ method: 'GET', url: `/api/appointments/${appointmentId}`, headers: auth('patient') });
+    expect(Number(patientTrip.json().practitioner_longitude)).toBeCloseTo(2.385);
+    const enRouteNotifications = await db.db.selectFrom('notifications').select('id').where('user_id', '=', userIds['patient']).where('title', '=', 'Praticien en route').execute();
+    expect(enRouteNotifications).toHaveLength(1);
     const started = await app.inject({ method: 'PATCH', url: `/api/appointments/${appointmentId}/practitioner-status`, headers: auth('practitioner'), payload: { status: 'in_progress' } });
-    expect(started.json()).toMatchObject({ status: 'in-progress', practitioner_status: 'in_progress' });
+    expect(started.json()).toMatchObject({ status: 'in-progress', practitioner_status: 'in_progress', practitioner_latitude: null, practitioner_longitude: null });
+    // Position effacée en base au début de la consultation, et pas de retour à « en route ».
+    const stored = await db.db.selectFrom('appointments').select(['practitioner_latitude', 'practitioner_last_location_update']).where('id', '=', appointmentId).executeTakeFirstOrThrow();
+    expect(stored).toEqual({ practitioner_latitude: null, practitioner_last_location_update: null });
+    const backwards = await app.inject({ method: 'PATCH', url: `/api/appointments/${appointmentId}/practitioner-status`, headers: auth('practitioner'), payload: { status: 'en_route', latitude: 6.36, longitude: 2.38 } });
+    expect(backwards.statusCode).toBe(409);
     expect(started.json().consultation_started_at).not.toBeNull();
     const tooEarly = await app.inject({ method: 'POST', url: `/api/appointments/${appointmentId}/confirm`, headers: auth('patient') });
     expect(tooEarly.statusCode).toBe(409);

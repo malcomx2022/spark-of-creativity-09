@@ -5,6 +5,13 @@
  */
 import { API_BASE_URL } from './config';
 import { clearPersistedPaymentState } from '../payment-storage-key';
+import { clearStoredPosition } from '../geolocation-storage';
+
+/** Données locales liées au compte : paiement en cours et dernière position GPS. */
+function clearAccountLocalData() {
+  clearPersistedPaymentState();
+  clearStoredPosition();
+}
 
 export interface AuthUser {
   id: string;
@@ -88,7 +95,7 @@ export const sessionExpiresSoon = (): boolean => {
 };
 
 export function setSession(response: SessionResponse, event: AuthEvent = 'SIGNED_IN'): AuthSession {
-  if (getSession()?.user.id !== response.user.id) clearPersistedPaymentState();
+  if (getSession()?.user.id !== response.user.id) clearAccountLocalData();
   const session: AuthSession = {
     accessToken: response.accessToken,
     refreshToken: response.refreshToken ?? getSession()?.refreshToken ?? null,
@@ -110,7 +117,7 @@ export function updateSessionUser(user: AuthUser) {
 }
 
 export function clearSession(silent = false) {
-  clearPersistedPaymentState();
+  clearAccountLocalData();
   const had = getSession() !== null;
   current = null;
   write(null);
@@ -167,7 +174,7 @@ if (typeof window !== 'undefined') {
     if (e.key !== STORAGE_KEY) return;
     const next = read();
     const previous = current;
-    if (!next || previous?.user.id !== next.user.id) clearPersistedPaymentState();
+    if (!next || previous?.user.id !== next.user.id) clearAccountLocalData();
     current = next;
     if (next && (!previous || previous.user.id !== next.user.id)) emit('SIGNED_IN', next);
     else if (!next && previous) emit('SIGNED_OUT', null);

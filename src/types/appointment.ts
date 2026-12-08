@@ -33,6 +33,8 @@ export interface Appointment {
   notes?: string;
   urgencyLevel?: string;
   paymentAmount?: number | null;
+  /** Progression du praticien vers le domicile (suivi de visite). */
+  practitionerStatus?: PractitionerTrackingStatus;
 }
 
 export interface CreateAppointmentData {
