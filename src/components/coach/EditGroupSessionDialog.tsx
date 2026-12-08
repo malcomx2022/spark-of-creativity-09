@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -47,8 +47,17 @@ export function EditGroupSessionDialog({ session, open, onOpenChange }: EditGrou
   const [formData, setFormData] = useState<GroupSessionFormData>(initialFormData);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  // Le formulaire est rempli une fois par ouverture, depuis la séance enregistrée (document 15 §46) :
+  // - une modification annulée n'est pas reprise à la réouverture de la même séance ;
+  // - un rechargement de la liste pendant la saisie (nouvel objet pour la même séance) ne l'efface pas.
+  const loadedSessionId = useRef<string | null>(null);
   useEffect(() => {
-    if (session) {
+    if (!open) {
+      loadedSessionId.current = null;
+      return;
+    }
+    if (session && loadedSessionId.current !== session.id) {
+      loadedSessionId.current = session.id;
       setFormData({
         session_name: session.session_name,
         session_type: session.session_type,
@@ -63,7 +72,7 @@ export function EditGroupSessionDialog({ session, open, onOpenChange }: EditGrou
       });
       setFieldErrors({});
     }
-  }, [session]);
+  }, [open, session]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
