@@ -234,17 +234,20 @@ export function OperationsSection() {
       </div>
 
       <Tabs defaultValue="appointments">
-        <TabsList>
-          <TabsTrigger value="appointments">RDV en temps réel</TabsTrigger>
-          <TabsTrigger value="reviews">Modération avis</TabsTrigger>
-          <TabsTrigger value="disputes">Litiges</TabsTrigger>
-        </TabsList>
+        {/* Onglets défilants sur mobile (débordaient à 320 px) */}
+        <div className="overflow-x-auto">
+          <TabsList className="min-w-max">
+            <TabsTrigger value="appointments">RDV en temps réel</TabsTrigger>
+            <TabsTrigger value="reviews">Modération avis</TabsTrigger>
+            <TabsTrigger value="disputes">Litiges</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="appointments" className="space-y-4">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
                   <CardTitle className="flex items-center gap-2">
                     <Calendar className="h-5 w-5" />
                     Rendez-vous du jour

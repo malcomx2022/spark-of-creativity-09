@@ -332,7 +332,7 @@ export function SupportSection() {
                   <CardDescription>Gérer les demandes d'assistance utilisateurs</CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Filter className="h-4 w-4 text-muted-foreground" />
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
                       <SelectTrigger aria-label="Filtrer les tickets par statut" className="w-[130px]">

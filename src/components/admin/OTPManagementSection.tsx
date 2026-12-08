@@ -240,8 +240,8 @@ export function OTPManagementSection() {
         <TabsContent value="blocked" className="space-y-4">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-destructive" />
                   <CardTitle>Numéros potentiellement bloqués</CardTitle>
                 </div>
@@ -338,8 +338,8 @@ export function OTPManagementSection() {
         <TabsContent value="history" className="space-y-4">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
                   <CardTitle>Historique des tentatives OTP</CardTitle>
                   <CardDescription>
                     {totalCount} tentatives {hasActiveFilters && '(filtré)'}

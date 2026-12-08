@@ -364,9 +364,9 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
   return (
     <div className="space-y-6">
       {/* En-tête global */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-bold flex flex-wrap items-center gap-2">
             <CalendarDays className="h-6 w-6" />
             Disponibilités
             {stats.totalSlots > 0 && (
@@ -393,7 +393,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-              <Clock className="h-4 w-4" />
+              <Clock className="h-4 w-4 shrink-0" />
               Créneaux
             </div>
             <p className="text-2xl font-bold">{stats.totalSlots}</p>
@@ -402,7 +402,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-              <CalendarCheck className="h-4 w-4" />
+              <CalendarCheck className="h-4 w-4 shrink-0" />
               Jours actifs
             </div>
             <p className="text-2xl font-bold">{stats.daysWithSlots}/7</p>
@@ -411,8 +411,8 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-              <TrendingUp className="h-4 w-4" />
-              Heures/semaine
+              <TrendingUp className="h-4 w-4 shrink-0" />
+              Heures / semaine
             </div>
             <p className="text-2xl font-bold">{stats.totalHours}h</p>
           </CardContent>
@@ -420,7 +420,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-              <CalendarOff className="h-4 w-4" />
+              <CalendarOff className="h-4 w-4 shrink-0" />
               Exceptions
             </div>
             <p className="text-2xl font-bold">{stats.upcomingExceptions}</p>
@@ -472,8 +472,8 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
       {/* Planning hebdomadaire */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2">
                 Planning hebdomadaire
                 <Badge variant="outline">{stats.totalSlots} créneaux</Badge>
@@ -555,8 +555,8 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
       {/* Calendrier et exceptions */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <CardTitle className="flex items-center gap-2">
                 Exceptions et congés
                 {exceptions.length > 0 && (
@@ -632,8 +632,8 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
                         exception.is_available ? 'border-green-200 dark:border-green-900' : 'border-red-200 dark:border-red-900'
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <Badge variant={exception.is_available ? 'default' : 'destructive'} className="text-xs">
                               {exception.is_available ? 'Disponible' : 'Indisponible'}

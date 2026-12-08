@@ -226,9 +226,9 @@ export function SupportSection() {
   return (
     <div className="space-y-6">
       {/* En-tête avec refresh */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-bold flex flex-wrap items-center gap-2">
             <HelpCircle className="h-6 w-6" />
             Support
             {stats.ouvert > 0 && (

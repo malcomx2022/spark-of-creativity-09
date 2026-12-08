@@ -182,8 +182,8 @@ export function PractitionerStatusControl({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
             <CardTitle className="text-lg">Suivi de visite</CardTitle>
             <CardDescription>
               Patient : {patientName} • {appointmentTime}

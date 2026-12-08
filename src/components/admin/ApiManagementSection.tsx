@@ -140,8 +140,8 @@ export function ApiManagementSection() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
               <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                 <Settings className="h-5 w-5 text-primary" />
               </div>
@@ -385,7 +385,7 @@ export function ApiManagementSection() {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 border rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-lg">
               <div className="flex items-center gap-3">
                 {(apiStats?.twilio.successRate || 0) > 50 ? (
                   <Wifi className="h-5 w-5 text-green-500" />
@@ -419,7 +419,7 @@ export function ApiManagementSection() {
                 </Button>
               </div>
             </div>
-            <div className="flex items-center justify-between p-3 border rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-lg">
               <div className="flex items-center gap-3">
                 <Wifi className="h-5 w-5 text-green-500" />
                 <div>
@@ -442,7 +442,7 @@ export function ApiManagementSection() {
                 </Button>
               </div>
             </div>
-            <div className="flex items-center justify-between p-3 border rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-lg">
               <div className="flex items-center gap-3">
                 <Wifi className="h-5 w-5 text-green-500" />
                 <div>
@@ -463,7 +463,7 @@ export function ApiManagementSection() {
                 </Button>
               </div>
             </div>
-            <div className="flex items-center justify-between p-3 border rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-lg">
               <div className="flex items-center gap-3">
                 {(apiStats?.fedapay.successRate || 0) > 50 ? (
                   <Wifi className="h-5 w-5 text-green-500" />

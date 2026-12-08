@@ -206,10 +206,13 @@ export function ComplianceSection() {
       </div>
 
       <Tabs defaultValue="consents">
-        <TabsList>
-          <TabsTrigger value="consents">Consentements</TabsTrigger>
-          <TabsTrigger value="config">Configuration système</TabsTrigger>
-        </TabsList>
+        {/* Onglets défilants sur mobile (débordaient à 320 px) */}
+        <div className="overflow-x-auto">
+          <TabsList className="min-w-max">
+            <TabsTrigger value="consents">Consentements</TabsTrigger>
+            <TabsTrigger value="config">Configuration système</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="consents" className="space-y-4">
           <Card>
