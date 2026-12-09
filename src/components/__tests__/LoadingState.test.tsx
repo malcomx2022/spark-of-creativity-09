@@ -5,12 +5,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { LoadingState } from '@/components/LoadingState';
 import { AppointmentSelectionDialog } from '@/components/dashboard/practitioner/AppointmentSelectionDialog';
-import { PaymentAttemptsHistory } from '@/components/PaymentAttemptsHistory';
 
 // Document 15 §35 : les zones de chargement sont annoncées (WCAG 4.1.3).
 vi.mock('@/hooks/useAppointments', () => ({ usePractitionerAppointments: () => ({ isLoading: true, data: undefined }) }));
 vi.mock('@/hooks/useConsultationReports', () => ({ useConsultationReportByAppointment: () => ({ data: null }) }));
-vi.mock('@/hooks/usePaymentAttempts', () => ({ usePaymentAttempts: () => ({ isLoading: true, data: undefined }) }));
 afterEach(cleanup);
 
 it('zone de chargement : rôle status, texte annoncé, icône décorative', () => {
@@ -50,7 +48,7 @@ it('le squelette de page est une zone de chargement nommée', () => {
 // Document 15 §37 : mêmes règles pour les indicateurs des listes, fenêtres, champs et paiements.
 const BUTTONS = /^(Button|button|AlertDialogAction|AlertDialogCancel|DropdownMenuItem|SelectItem|a|Link)$/;
 /** Icône d'état dans une liste, accompagnée de son libellé : décorative, sans zone annoncée. */
-const STATUS_ICONS = new Set(['components/PaymentAttemptsHistory.tsx', 'components/AddressSearchInput.tsx']);
+const STATUS_ICONS = new Set(['components/AddressSearchInput.tsx']);
 
 it('chaque indicateur hors bouton est décoratif et placé dans une zone annoncée', () => {
   const offenders: string[] = [];
@@ -85,10 +83,7 @@ it('chaque indicateur hors bouton est décoratif et placé dans une zone annonc�
   expect(offenders).toEqual([]);
 });
 
-it('fenêtre de sélection et historique des tentatives : le chargement est annoncé', () => {
+it('fenêtre de sélection : le chargement est annoncé', () => {
   render(<AppointmentSelectionDialog open onOpenChange={vi.fn()} practitionerId="pr1" onSelectAppointment={vi.fn()} />);
   expect(screen.getByRole('status')).toHaveTextContent('Chargement des consultations…');
-  cleanup();
-  render(<PaymentAttemptsHistory appointmentId="apt-1" />);
-  expect(screen.getByRole('status')).toHaveTextContent('Chargement de l’historique des tentatives…');
 });

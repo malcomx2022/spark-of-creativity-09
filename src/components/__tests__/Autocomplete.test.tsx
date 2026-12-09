@@ -18,7 +18,6 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'src/pages/Contact.tsx': { name: 'name', email: 'email', phone: 'tel' },
   'src/components/dashboard/ProfileSection.tsx': { full_name: 'name', phone: 'tel' },
   'src/components/FedaPayWidget.tsx': { phone: 'tel' },
-  'src/components/PaymentDialog.tsx': { phone: 'tel' },
   'src/components/dashboard/PaymentsSection.tsx': { phone: 'tel' },
 };
 

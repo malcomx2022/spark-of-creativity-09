@@ -125,6 +125,11 @@ test('espace praticien', async ({ page }, info) => {
   ]);
   await page.goto(`${space}?tab=messages&appointment=${state.confirmedAppointmentId}`);
   await shotPanel(page, info, 'praticien-07b-conversation');
+  // Note SOAP de la consultation terminée, ouverte depuis la liste des rendez-vous récents.
+  await page.goto(`${space}?tab=care-notes`);
+  await page.getByRole('tabpanel').getByText('Aïcha Dossou').first().click();
+  await page.getByLabel('Subjectif (S)').waitFor();
+  await shotPanel(page, info, 'praticien-06c-note-soin');
   await page.goto(`${space}?tab=availability`);
   await shotDialog(page, info, /Ajouter un créneau/, 'praticien-03b-ajout-creneau');
 });
