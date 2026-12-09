@@ -28,6 +28,7 @@ interface ConsultationConfirmationProps {
  * (`awaiting_confirmation`). Confirmer → `POST /appointments/:id/confirm` (completed) ; signaler un
  * problème → `POST /disputes` (litige transmis à l'équipe). Les textes décrivent les règles de l'API :
  * confirmation automatique après 24 h, versement au praticien selon le délai de retenue du paiement.
+ * §55 : un litige actif suspend la confirmation automatique et retient les fonds jusqu'à sa résolution.
  */
 export function ConsultationConfirmation({
   open,
@@ -91,7 +92,7 @@ export function ConsultationConfirmation({
       });
       toast({
         title: 'Problème signalé',
-        description: 'Notre équipe va examiner votre signalement et vous recontacter.',
+        description: 'Notre équipe va examiner votre signalement et vous recontacter. La consultation ne sera pas confirmée automatiquement pendant cet examen.',
       });
       setShowIssueForm(false);
       setIssueDescription('');
@@ -150,7 +151,7 @@ export function ConsultationConfirmation({
             </div>
 
             <p className="text-xs text-center text-muted-foreground">
-              Sans réponse de votre part sous 24 h après la fin de la consultation, elle est confirmée automatiquement.
+              Sans réponse de votre part sous 24 h après la fin de la consultation, elle est confirmée automatiquement, sauf si vous signalez un problème.
             </p>
           </div>
         ) : (

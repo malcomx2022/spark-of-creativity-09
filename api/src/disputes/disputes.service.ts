@@ -4,6 +4,9 @@ import { AuditService } from '../audit/audit.service';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { DB } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
+import { BalancesService } from '../payments/balances.service';
+import { holdReadyFundsForDispute, isActiveDisputeStatus } from '../payments/dispute-hold';
+import { PaymentsService } from '../payments/payments.service';
 import { SupportService } from '../support/support.service';
 import type { AdminDisputesQuery, CreateDisputeDto, DisputeMessageDto, MyDisputesQuery, UpdateDisputeDto } from './disputes.dto';
 
@@ -19,7 +22,22 @@ const SLA_HOURS: Record<string, number> = { urgent: 24, high: 48, medium: 72, lo
  */
 @Injectable()
 export class DisputesService {
-  constructor(private readonly database: DatabaseService, private readonly audit: AuditService, private readonly inApp: InAppNotificationsService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly audit: AuditService,
+    private readonly inApp: InAppNotificationsService,
+    private readonly payments: PaymentsService,
+    private readonly balances: BalancesService,
+  ) {}
+
+  /** Document 15 §55 : un litige actif retient les fonds disponibles du rendez-vous. */
+  private async holdFunds(trx: Transaction<DB>, appointmentId: string | null, disputeId: string) {
+    if (!appointmentId) return;
+    const held = await holdReadyFundsForDispute(trx, appointmentId, disputeId);
+    if (!held.length) return;
+    const practitionerId = await this.payments.practitionerOf(trx, appointmentId);
+    if (practitionerId) await this.balances.recompute(trx, practitionerId);
+  }
 
   private async loadForUser(trx: Transaction<DB>, userId: string, disputeId: string, allowAdmin = true) {
     const d = await trx.selectFrom('disputes').selectAll().where('id', '=', disputeId).executeTakeFirst();
@@ -49,6 +67,7 @@ export class DisputesService {
         .values({ raised_by: userId, appointment_id: dto.appointmentId, subject, description: dto.description, status: 'open', priority: dto.priority, sla_deadline: new Date(Date.now() + (SLA_HOURS[dto.priority] ?? 72) * 3_600_000) })
         .returningAll()
         .executeTakeFirstOrThrow();
+      await this.holdFunds(trx, dto.appointmentId, dispute.id);
       const labels: Record<string, string> = { low: 'Basse', medium: 'Moyenne', high: 'Haute', urgent: 'Urgente' };
       const who = userId === party.patientId ? 'Un patient' : 'Un praticien';
       await this.inApp.notifyRoles(trx, DISPUTE_ADMIN_ROLES, { title: 'Nouveau litige signalé', message: `${who} a signalé un problème avec sa consultation avec ${party.practitionerName}. Priorité: ${labels[dto.priority]}`, type: 'dispute_created', link: '/admin?tab=operations' });
@@ -140,6 +159,9 @@ export class DisputesService {
         patch.resolved_at = new Date();
       } else if (dto.resolution !== undefined) patch.resolution = dto.resolution;
       const dispute = await trx.updateTable('disputes').set(patch as never).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
+      // Litige rouvert : les fonds libérés entre-temps sont de nouveau retenus. À la résolution ou à la
+      // fermeture, le job funds.release les libère (hold_until dépassé, plus de litige actif).
+      if (isActiveDisputeStatus(status) && !isActiveDisputeStatus(current.status)) await this.holdFunds(trx, current.appointment_id, id);
       await this.audit.log(trx, { adminId, action: `Dispute ${status}`, entityType: 'dispute', entityId: id, ip, details: { status, resolution: patch.resolution ?? null, priority: dto.priority ?? null } });
       if (status !== current.status) {
         const messages: Record<string, string> = { investigating: 'est pris en charge par notre équipe.', resolved: `a été résolu.${patch.resolution ? ` Résolution : ${String(patch.resolution).slice(0, 200)}` : ''}`, closed: 'a été fermé.', open: 'a été rouvert.' };

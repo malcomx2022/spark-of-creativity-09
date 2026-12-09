@@ -2389,3 +2389,91 @@ aucun écran :
     - les compteurs de litiges, de notifications et de messages sont revenus à leurs valeurs initiales.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 311 tests ok (avec les tests du §49, après retrait des 4 tests du §50), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
+## 55. Litige actif : confirmation automatique et libération des fonds suspendues — 9 décembre 2026
+
+**Constat.** Quand un patient signale un problème sur une consultation terminée (§51), un litige est créé
+(`POST /disputes`) et l'administration est prévenue. Mais :
+- `auto_confirm_consultations()` confirmait quand même la consultation 24 h après la demande de confirmation ;
+- le job `funds.release` faisait passer les fonds de « retenus » à « disponibles » dès `hold_until` dépassé ;
+- les fonds déjà disponibles restaient dans le solde du praticien et pouvaient partir au prochain reversement.
+
+Le signalement n'avait donc aucun effet sur le parcours ni sur l'argent, alors que l'écran laissait entendre le
+contraire.
+
+**Décision.** Tant qu'un litige est ouvert ou en cours d'examen (`open`, `investigating`) sur un rendez-vous :
+- la consultation n'est pas confirmée automatiquement ;
+- les fonds de ce rendez-vous restent ou redeviennent retenus.
+
+À la résolution ou à la fermeture, le parcours reprend :
+- la confirmation automatique s'applique au tick suivant ;
+- `funds.release` libère les fonds au passage suivant (horaire), `hold_until` étant dépassé.
+
+L'argent déjà engagé dans un reversement n'est pas repris : il relève d'un remboursement (document 08).
+
+**Correction.**
+- SQL (`db/native/130_fixes_heritage.sql`, point 6, idempotent) :
+  - `auto_confirm_consultations()` exclut les rendez-vous qui ont un litige actif ;
+  - index `idx_disputes_appointment`.
+  - Base déjà installée : rejouer le fichier puis `020_grants.sql`, comme au point 5. `schema.native.sql`
+    n'est pas modifié : le fichier 130 est rejoué après lui, en CI comme au déploiement.
+- API :
+  - `payments/dispute-hold.ts` (nouveau) porte la règle commune : statuts actifs, condition SQL, remise en retenue.
+  - `DisputesService` :
+    - à la création d'un litige, les paiements du rendez-vous en `ready` passent en `held`, sauf ceux réservés par
+      un reversement en cours ;
+    - chaque remise en retenue est tracée (événement `funds_held_dispute`) et le solde est recalculé ;
+    - même chose quand un litige résolu ou fermé est rouvert.
+  - `FinanceService` :
+    - `releaseHeldFunds` (job `funds.release` et bouton d'administration) ignore les paiements en litige actif ;
+    - un reversement échoué rend ces paiements à la retenue, pas au solde disponible.
+- Front : les textes annoncent la règle.
+  - Carte du rendez-vous : « Sans réponse sous 24 h et sans signalement, elle est confirmée automatiquement ».
+  - Dialogue : « … sauf si vous signalez un problème ».
+  - Message après signalement : « La consultation ne sera pas confirmée automatiquement pendant cet examen. »
+- Ne changent pas :
+  - les statuts et routes des litiges, le SLA ;
+  - le délai de retenue (`hold_until`) ;
+  - le ledger : la libération ne passe pas d'écriture ;
+  - les remboursements et les reversements terminés.
+
+**Contrôles** (09/12/2026, Node 22).
+- `test/support-disputes.e2e-spec.ts`, 2 tests nouveaux :
+  - litige ouvert sur une consultation à confirmer depuis 48 h, avec des fonds disponibles :
+    - les fonds passent en retenue, l'événement est tracé, le solde montre 0 disponible et 8 500 retenus ;
+    - `funds.release` et `auto_confirm_consultations()` ne changent rien, en `open` comme en `investigating` ;
+    - après résolution, les fonds sont libérés et la consultation est confirmée.
+  - reversement planifié dont le transfert n'a jamais démarré, sur un rendez-vous en litige : `payouts.sync` le
+    clôt en échec et le paiement revient en `held`.
+  - Sur le code antérieur, les deux tests échouent : fonds `ready` côté API, consultation `completed` avec la
+    fonction SQL d'origine, testées séparément.
+- `components/__tests__/ConsultationConfirmation.test.tsx` : textes de la carte, du dialogue et du message après
+  signalement. Sur le code antérieur, 2 tests échouent.
+- SQL :
+  - `130_fixes_heritage.sql` rejoué deux fois sur une base existante : idempotent ;
+  - chaîne complète sur une base neuve (`010` → `schema.native` → `120` → `130` → `140` → `020`) : la fonction
+    chargée contient la nouvelle condition.
+- Preview Chromium, compte patiente de recette (390 px), API et PostgreSQL 16 locaux. Données préparées : un
+  rendez-vous confirmé de la patiente avec Docteur Gamma passe en attente de confirmation depuis 48 h, avec un
+  paiement factice encaissé et disponible (8 500 XOF nets).
+  - Après :
+    - la carte et le dialogue annoncent l'exception, le signalement répond 201 et le message annonce la suspension ;
+    - jobs `consultations.tick` et `funds.release` (API d'administration) : rendez-vous toujours
+      `awaiting_confirmation`, paiement `held`, solde 0 disponible et 8 500 retenus ;
+    - après résolution (200) et nouveau passage des jobs : rendez-vous `completed`, paiement `ready`, solde
+      8 500 disponibles ;
+    - pas de débordement à 390 px.
+  - Avant (front, API et fonction SQL antérieurs) : avec le litige ouvert, les mêmes jobs confirment la
+    consultation (`completed`) et laissent le paiement `ready`.
+  - Remise en état :
+    - rendez-vous restauré depuis sa copie JSON, ligne identique ;
+    - paiement factice, événements, litige, notifications, journal d'audit et sessions du test supprimés ;
+    - solde du praticien remis à sa valeur et à sa date initiales ;
+    - fonction d'origine et absence d'index rétablies sur la base de recette.
+    - Les compteurs sont revenus à leurs valeurs initiales.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 312 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+- API (`api/`) :
+  - `npm run typecheck` ok, `npm test` 195 tests ok, `npm run lint` ok, `npm run build` ok ;
+  - `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`, chargée comme en CI) : 175 ok,
+    5 sautés (essais S3, sans MinIO local ; joués par la CI).

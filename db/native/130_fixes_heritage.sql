@@ -23,6 +23,11 @@
 --    /docker-entrypoint-initdb.d/27_fixes.sql garde la version du démarrage du conteneur) :
 --    docker compose --project-directory deploy/vps exec -T postgres \
 --      psql -U postgres -d domicares -v ON_ERROR_STOP=1 < db/native/130_fixes_heritage.sql
+-- 6. auto_confirm_consultations() : une consultation dont un litige est ouvert ou en cours d'examen
+--    n'est plus confirmée automatiquement après 24 h (document 15 §55). Elle l'est au tick suivant la
+--    résolution ou la fermeture du litige, si le patient ne l'a pas confirmée entre-temps. Base déjà
+--    installée : rejouer ce fichier (idempotent) avant de déployer l'API, comme au point 5.
+--    Retour arrière : la définition d'origine est dans schema.native.sql (CREATE OR REPLACE).
 -- =============================================================================
 BEGIN;
 
@@ -38,6 +43,33 @@ CREATE INDEX IF NOT EXISTS idx_care_notes_practitioner ON public.care_notes (pra
 CREATE INDEX IF NOT EXISTS idx_consultation_reports_appointment ON public.consultation_reports (appointment_id);
 CREATE INDEX IF NOT EXISTS idx_consultation_reports_practitioner ON public.consultation_reports (practitioner_id);
 CREATE INDEX IF NOT EXISTS idx_faqs_published ON public.faqs (is_published, target_audience);
+
+CREATE INDEX IF NOT EXISTS idx_disputes_appointment ON public.disputes (appointment_id);
+
+CREATE OR REPLACE FUNCTION public.auto_confirm_consultations() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  -- Auto-confirmer les consultations en attente depuis plus de 24h, hors litige actif (document 15 §55)
+  UPDATE appointments
+  SET
+    status = 'completed',
+    patient_confirmed_at = now(),
+    updated_at = now(),
+    internal_notes = COALESCE(internal_notes || E'\n', '') || 'AUTO_CONFIRMED: Pas de réponse patient après 24h'
+  WHERE
+    status = 'awaiting_confirmation'
+    AND confirmation_requested_at < (now() - interval '24 hours')
+    AND patient_confirmed_at IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM disputes d
+      WHERE d.appointment_id = appointments.id AND d.status IN ('open', 'investigating')
+    );
+
+  RAISE NOTICE 'Auto-confirmed consultations after 24h';
+END;
+$$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS payments_one_open_per_appointment
   ON public.payments (appointment_id)

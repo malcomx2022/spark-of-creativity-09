@@ -6,6 +6,8 @@ import { sql } from 'kysely';
 import { createApp } from '../src/app.factory';
 import { DatabaseService } from '../src/database/database.service';
 import { DisputesService } from '../src/disputes/disputes.service';
+import { FinanceService } from '../src/finance/finance.service';
+import { FakeFedaPayClient } from '../src/payments/fedapay.client';
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET ?? 'test-secret-test-secret-test-secret-123456';
@@ -233,6 +235,92 @@ describe('Support, disputes & stats (e2e)', () => {
     expect(detail.json().status).toBe('resolved');
     const stats = await app.inject({ method: 'GET', url: '/api/admin/disputes', headers: auth('support') });
     expect(stats.json().stats).toMatchObject({ open: expect.any(Number), investigating: expect.any(Number), overdue: expect.any(Number) });
+  });
+
+  it('litige actif : un reversement échoué rend les fonds du rendez-vous à la retenue, pas au disponible (document 15 §55)', async () => {
+    const appointment = await db.runAs({ role: 'service_role' }, (trx) => trx.insertInto('appointments')
+      .values({ patient_id: userIds['patient'], patient_name: 'User patient', practitioner_id: coachId, practitioner_name: 'Coach Fit', specialty: 'Coaching sportif', date: isoDate(-3), time: '09:00', address: 'Cotonou', reason: 'Séance', status: 'completed', payment_amount: 10_000 })
+      .returning('id').executeTakeFirstOrThrow());
+    // Fonds partis dans un reversement (payout_status `paid`) dont le transfert n'a jamais démarré chez FedaPay.
+    const payment = await db.runAs({ role: 'service_role' }, (trx) => trx.insertInto('payments')
+      .values({ appointment_id: appointment.id, patient_id: userIds['patient'], amount: 10_000, net_amount: 8_500, payment_method: 'mtn', status: 'paid', payout_status: 'paid', hold_until: new Date(Date.now() - 24 * 3_600_000) })
+      .returning('id').executeTakeFirstOrThrow());
+    const deposit = await app.get(FakeFedaPayClient).createPayout({ amount: 8_500, customer: { firstname: 'Coach', lastname: 'Fit', phoneNumber: '+22997000009' } });
+    const payout = await db.runAs({ role: 'service_role' }, (trx) => trx.insertInto('practitioner_payouts')
+      .values({ practitioner_id: coachId, amount: 8_500, net_amount: 8_500, currency: 'XOF', payment_method: 'mtn', status: 'planned', period_start: isoDate(-5), period_end: isoDate(-1), transaction_ids: [deposit.id], account_details: JSON.stringify({ fedapay_status: 'pending', transfer_started_at: new Date(Date.now() - 10 * 60_000).toISOString() }) })
+      .returning('id').executeTakeFirstOrThrow());
+    await db.runAs({ role: 'service_role' }, (trx) => trx.insertInto('payout_payments').values({ payout_id: payout.id, payment_id: payment.id, amount_included: 8_500 }).execute());
+    try {
+      const created = await app.inject({ method: 'POST', url: '/api/disputes', headers: auth('patient'), payload: { appointmentId: appointment.id, description: 'Séance facturée deux fois.', priority: 'medium' } });
+      expect(created.statusCode).toBe(201);
+      // Réservé par le reversement : le litige ne le reprend pas.
+      expect((await db.db.selectFrom('payments').select('payout_status').where('id', '=', payment.id).executeTakeFirstOrThrow()).payout_status).toBe('paid');
+      await app.get(FinanceService).syncPayouts();
+      expect((await db.db.selectFrom('practitioner_payouts').select('status').where('id', '=', payout.id).executeTakeFirstOrThrow()).status).toBe('failed');
+      expect((await db.db.selectFrom('payments').select('payout_status').where('id', '=', payment.id).executeTakeFirstOrThrow()).payout_status).toBe('held');
+    } finally {
+      await db.runAs({ role: 'service_role' }, async (trx) => {
+        await sql`delete from public.payout_payments where payout_id = ${payout.id}::uuid`.execute(trx);
+        await sql`delete from public.practitioner_payouts where id = ${payout.id}::uuid`.execute(trx);
+        await sql`delete from public.payment_events where payment_id = ${payment.id}`.execute(trx);
+        await sql`delete from public.payments where id = ${payment.id}`.execute(trx);
+        await sql`delete from public.disputes where appointment_id = ${appointment.id}`.execute(trx);
+        await sql`delete from public.notifications where user_id = ${userIds['coach']}::uuid and type = 'payout'`.execute(trx);
+        await sql`delete from public.appointments where id = ${appointment.id}`.execute(trx);
+        await sql`delete from public.practitioner_balances where practitioner_id = ${coachId}`.execute(trx);
+      });
+    }
+  });
+
+  it('litige actif : ni confirmation automatique ni libération des fonds, reprise après résolution (document 15 §55)', async () => {
+    // Rendez-vous terminé depuis 2 jours, paiement encaissé dont les fonds sont déjà disponibles.
+    const appointment = await db.runAs({ role: 'service_role' }, (trx) => trx.insertInto('appointments')
+      .values({ patient_id: userIds['patient'], patient_name: 'User patient', practitioner_id: coachId, practitioner_name: 'Coach Fit', specialty: 'Coaching sportif', date: isoDate(-2), time: '09:00', address: 'Cotonou', reason: 'Séance', status: 'awaiting_confirmation', payment_amount: 10_000, confirmation_requested_at: new Date(Date.now() - 48 * 3_600_000) })
+      .returning('id').executeTakeFirstOrThrow());
+    const payment = await db.runAs({ role: 'service_role' }, (trx) => trx.insertInto('payments')
+      .values({ appointment_id: appointment.id, patient_id: userIds['patient'], amount: 10_000, net_amount: 8_500, payment_method: 'mtn', status: 'paid', payout_status: 'ready', hold_until: new Date(Date.now() - 24 * 3_600_000) })
+      .returning('id').executeTakeFirstOrThrow());
+    const read = () => db.db.selectFrom('payments').select('payout_status').where('id', '=', payment.id).executeTakeFirstOrThrow();
+    const status = async () => (await db.db.selectFrom('appointments').select('status').where('id', '=', appointment.id).executeTakeFirstOrThrow()).status;
+    const autoConfirm = () => db.runAs({ role: 'service_role' }, (trx) => sql`select auto_confirm_consultations()`.execute(trx));
+    const balance = () => db.db.selectFrom('practitioner_balances').select(['balance_available', 'balance_on_hold']).where('practitioner_id', '=', coachId).executeTakeFirst();
+    try {
+      const created = await app.inject({ method: 'POST', url: '/api/disputes', headers: auth('patient'), payload: { appointmentId: appointment.id, description: 'La séance n’a pas eu lieu.', priority: 'high' } });
+      expect(created.statusCode).toBe(201);
+      const id: string = created.json().id;
+      // Fonds disponibles remis en retenue, tracés, solde recalculé.
+      expect((await read()).payout_status).toBe('held');
+      const events = await db.db.selectFrom('payment_events').select('event_type').where('payment_id', '=', payment.id).execute();
+      expect(events.map((e) => e.event_type)).toContain('funds_held_dispute');
+      expect(await balance()).toMatchObject({ balance_available: 0, balance_on_hold: 8_500 });
+      // Ni libération (hold_until dépassé) ni confirmation automatique (plus de 24 h) tant que le litige est actif.
+      await app.get(FinanceService).releaseHeldFunds();
+      await autoConfirm();
+      expect((await read()).payout_status).toBe('held');
+      expect(await status()).toBe('awaiting_confirmation');
+      const investigating = await app.inject({ method: 'PATCH', url: `/api/admin/disputes/${id}`, headers: auth('support'), payload: { status: 'investigating' } });
+      expect(investigating.statusCode).toBe(200);
+      await app.get(FinanceService).releaseHeldFunds();
+      await autoConfirm();
+      expect((await read()).payout_status).toBe('held');
+      expect(await status()).toBe('awaiting_confirmation');
+      // Résolu : les jobs reprennent.
+      const resolved = await app.inject({ method: 'PATCH', url: `/api/admin/disputes/${id}`, headers: auth('support'), payload: { status: 'resolved', resolution: 'Séance reprogrammée.' } });
+      expect(resolved.statusCode).toBe(200);
+      await app.get(FinanceService).releaseHeldFunds();
+      await autoConfirm();
+      expect((await read()).payout_status).toBe('ready');
+      expect(await status()).toBe('completed');
+      expect(await balance()).toMatchObject({ balance_available: 8_500, balance_on_hold: 0 });
+    } finally {
+      await db.runAs({ role: 'service_role' }, async (trx) => {
+        await sql`delete from public.payment_events where payment_id = ${payment.id}`.execute(trx);
+        await sql`delete from public.payments where id = ${payment.id}`.execute(trx);
+        await sql`delete from public.disputes where appointment_id = ${appointment.id}`.execute(trx);
+        await sql`delete from public.appointments where id = ${appointment.id}`.execute(trx);
+        await sql`delete from public.practitioner_balances where practitioner_id = ${coachId}`.execute(trx);
+      });
+    }
   });
 
   // ---------------------------------------------------------------------------
