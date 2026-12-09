@@ -41,7 +41,7 @@ async function logout(page: Page) {
 
 const paymentState = (ownerId: string, appointmentId: string) => ({
   version: 2, ownerId,
-  state: { appointmentId, amount: 15000, paymentMethod: 'mtn', phoneNumber: '+22900000000', paymentStatus: 'pending', paymentUrl: null, paymentId: null, transactionId: null, expiresAt: null, useSavedMethod: false, selectedSavedMethod: '', lastUpdated: Date.now() },
+  state: { appointmentId, amount: 15000, paymentMethod: 'mtn', phoneNumber: '', paymentStatus: 'pending', paymentUrl: null, paymentId: null, transactionId: null, expiresAt: null, useSavedMethod: false, selectedSavedMethod: '', lastUpdated: Date.now() },
 });
 
 // Notification ciblée par son titre et, si besoin, par son texte : les projets se suivent sur les
@@ -57,8 +57,8 @@ test.describe('1. Déconnexion et connexion entre deux comptes', () => {
     await login(page, 'patientA');
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PAYMENT_KEY, JSON.stringify(paymentState(state.accounts.patientA.id, state.recentAppointmentId))]);
     await page.reload();
-    // Même compte : la progression est restaurée (la boîte de paiement se rouvre).
-    await expect(page.getByRole('dialog', { name: 'Paiement sécurisé' })).toBeVisible();
+    // Même compte : la progression est restaurée (l'onglet Rendez-vous signale le paiement interrompu, doc 15 §56).
+    await expect(page.getByText('Paiement interrompu détecté')).toBeVisible();
     expect(await page.evaluate(key => localStorage.getItem(key), PAYMENT_KEY)).not.toBeNull();
 
     await logout(page);
@@ -66,7 +66,7 @@ test.describe('1. Déconnexion et connexion entre deux comptes', () => {
 
     await login(page, 'patientB');
     expect(await page.evaluate(key => localStorage.getItem(key), PAYMENT_KEY)).toBeNull();
-    await expect(page.getByRole('dialog', { name: 'Paiement sécurisé' })).toHaveCount(0);
+    await expect(page.getByText('Paiement interrompu détecté')).toHaveCount(0);
     await page.goto('/dashboard/patient?tab=messages');
     await expect(page.getByText(state.accounts.practitioner.name).first()).toBeVisible();
     await expect(page.getByText(state.accounts.patientA.name)).toHaveCount(0);
@@ -79,7 +79,7 @@ test.describe('1. Déconnexion et connexion entre deux comptes', () => {
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PAYMENT_KEY, JSON.stringify(paymentState(state.accounts.patientA.id, state.recentAppointmentId))]);
     const other = await context.newPage();
     await other.goto('/dashboard/patient');
-    await expect(other.getByRole('dialog', { name: 'Paiement sécurisé' })).toBeVisible();
+    await expect(other.getByText('Paiement interrompu détecté')).toBeVisible();
     await logout(other);
     await expect.poll(() => page.evaluate(key => localStorage.getItem(key), PAYMENT_KEY)).toBeNull();
     await expect.poll(() => new URL(page.url()).pathname).not.toBe('/dashboard/patient');

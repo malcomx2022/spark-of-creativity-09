@@ -2412,7 +2412,7 @@ de paiement conservé dans le navigateur (`setPersistedPaymentState`).
   - les widgets de paiement en service ;
   - `lib/payment-storage.ts`. La lecture de l'état conservé par `PatientDashboard` et `AppointmentsTab` ne trouve
     plus rien à reprendre, puisque plus aucun écran ne l'écrit, comme avant ce lot. Son retrait éventuel relève d'un
-    lot distinct.
+    lot distinct. Rebranché au §56.
 
 **Contrôles** (09/12/2026, Node 22).
 - Aucun import restant des fichiers supprimés (`grep`).
@@ -2599,3 +2599,62 @@ L'argent déjà engagé dans un reversement n'est pas repris : il relève d'un r
   - `npm run typecheck` ok, `npm test` 196 tests ok après fusion de main (avec le test du §53), `npm run lint` ok, `npm run build` ok ;
   - `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`, chargée comme en CI) : 175 ok,
     5 sautés (essais S3, sans MinIO local ; joués par la CI).
+
+## 56. Paiement interrompu : l'état conservé est de nouveau écrit, et signalé une seule fois — 9 décembre 2026
+
+**Constat.** `lib/payment-storage.ts` conserve dans le navigateur l'état d'un paiement en cours, dans une enveloppe
+versionnée avec son propriétaire. Elle est purgée à la déconnexion, au changement de compte et sur l'événement
+`storage`. Deux écrans la lisent :
+- `AppointmentsTab` affiche le bandeau « Paiement interrompu détecté ». Il vérifie le paiement auprès de l'API
+  (`GET /payments/:id`, puis `POST /payments/:id/sync`) et permet de l'annuler (`POST /payments/:id/cancel`) ;
+- `PatientDashboard` rouvrait la fenêtre de paiement pendant 5 minutes.
+
+Seul `PaymentDialog` écrivait cet état. Il n'était plus monté avant le §52, qui l'a supprimé. `FedaPayWidget`, le
+parcours de paiement des rendez-vous, ne faisait que purger l'état. Les deux lecteurs ne recevaient donc plus rien.
+Après un rechargement ou une fermeture de l'onglet pendant un paiement Mobile Money, le patient perdait le suivi du
+paiement en attente. Un nouvel essai recevait 409 tant que le premier n'était pas annulé.
+
+**Décision.** Rebrancher l'écriture plutôt que retirer les lecteurs :
+- l'enveloppe, ses purges et leurs tests (`payment-storage.test.ts`, recette `post-livraison`) sont des protections
+  prévues par `src/CLAUDE.md` ;
+- le bandeau répond au cas réel du paiement confirmé sur le téléphone après le rechargement de la page.
+
+La réouverture automatique par `PatientDashboard` est retirée. `FedaPayWidget` ne sait pas reprendre une transaction :
+il rouvrait un formulaire vide, et le nouvel envoi recevait 409. Elle doublait aussi le bandeau. Il reste une seule
+reprise : le bandeau.
+
+**Correction.**
+- `FedaPayWidget` : après la création du paiement (`POST /payments`), `setPersistedPaymentState` enregistre :
+  - le rendez-vous, le montant, l'opérateur ;
+  - `paymentId`, `transactionId`, `paymentUrl` ;
+  - le statut `pending` et l'heure.
+
+  Le numéro est conservé vide, sans nom ni e-mail. Les purges existantes s'appliquent toujours : succès, erreur,
+  fermeture, annulation, déconnexion, changement de compte.
+- `PatientDashboard` :
+  - l'effet de réhydratation est retiré ;
+  - la question « finaliser plus tard ? » à la fermeture est retirée, car elle n'était plus atteignable :
+    `FedaPayWidget` refuse de se fermer pendant un paiement et purge l'état avant de se fermer.
+- Ne changent pas :
+  - le bandeau et ses appels à l'API ;
+  - l'API ;
+  - les widgets des séances de groupe, qui ne font que purger l'état.
+
+**Contrôles** (09/12/2026, Node 22).
+- `components/__tests__/FedaPayWidget.test.tsx` :
+  - après la création, l'état conservé porte `paymentId` et `transactionId`, un numéro vide et ni nom ni e-mail.
+    Ce test échoue sur le code antérieur ;
+  - rien n'est conservé sur un 409 ni sur une autre erreur.
+- `components/__tests__/OrphanedPayment.test.tsx` (nouveau), 3 tests :
+  - le bandeau signale un paiement resté en attente, et « Annuler » appelle `POST /payments/pay-1/cancel` puis purge
+    l'état ;
+  - un paiement réglé entre-temps est confirmé, sans bandeau ;
+  - sans état conservé, il n'y a ni bandeau ni appel.
+- `tests/recette/post-livraison.spec.ts`, « Déconnexion et connexion entre deux comptes » : la restauration pour le
+  même compte se constate par le bandeau au lieu de la fenêtre de paiement. Les purges à la déconnexion, au
+  changement de compte et dans un autre onglet sont inchangées. Joué avec l'API et PostgreSQL 16 réels, sur une base
+  locale dédiée (`domicares_e2e`) : Chromium bureau 2/2 et Chromium iPhone 2/2. WebKit est couvert par la CI.
+- Non vérifié localement : la création réelle d'une transaction FedaPay sandbox depuis le navigateur, faute d'accès
+  au réseau FedaPay. L'écriture est couverte par le test du widget.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 316 tests ok (312 + 4), `npm run lint` ok,
+  `npm run build` ok, `npx playwright test --project chromium` 40 ok.
