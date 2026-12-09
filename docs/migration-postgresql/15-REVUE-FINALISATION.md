@@ -3094,3 +3094,66 @@ Chromium sur `main` : aucune fenêtre ne s'ouvre au clic.
 
   Les 6 évaluations créées pour ces essais dans la base locale `domicares_rev` ont été supprimées : la table
   `triage_results` est revenue à 0 ligne, son état initial.
+
+## 66. Coordonnées publiques : support@domicares.life et +229 01 96 59 24 61 — 9 décembre 2026
+
+**Constat.** Le site affichait des coordonnées d'exemple, injoignables :
+
+- **Page Contact** :
+  - deux numéros à 8 chiffres, « +229 97 12 34 56 » (« Ligne d'urgence 24h/24 ») et « +229 96 78 90 12 »
+    (« Service client ») ; un numéro à 8 chiffres n'est plus joignable depuis le passage au plan à 10 chiffres
+    (§22) ;
+  - les adresses `support@domicares.com` et `partenaires@domicares.com`, alors que le domaine du site est
+    `domicares.life`.
+- **Politique de confidentialité** (§ « Vos droits » et § 10 « Contact ») :
+  - `privacy@domicares.com` ;
+  - « +225 XX XX XX XX XX », un gabarit avec l'indicatif de la Côte d'Ivoire ;
+  - « Adresse : DomiCares, [Adresse complète] ».
+- **En-têtes des PDF** :
+  - relevés de versements praticien et coach : `contact@domicares.com` ;
+  - compte rendu de consultation : `www.domicares.com`.
+- **Autres** : valeur de repli de `SITE_URL` (balises de partage de l'accueil) en `https://domicares.com` ;
+  exemples des champs e-mail de l'administration en `admin@domicares.com`.
+
+**Coordonnées fournies par l'équipe le 9 décembre 2026** : support `support@domicares.life`, téléphone
+`01 96 59 24 61`, soit `+229 01 96 59 24 61`.
+
+**Correction :**
+
+- `src/lib/contact.ts` (nouveau) est la source unique : `SUPPORT_EMAIL`, `SUPPORT_PHONE` (`+2290196592461`
+  pour le lien `tel:`), `SUPPORT_PHONE_DISPLAY`, `POSTAL_ADDRESS_LINES` et `SITE_HOST` (`domicares.life`).
+  L'adresse postale est celle que la page Contact affichait déjà (Haie Vive, Avenue Jean-Paul II, Cotonou).
+- Page Contact :
+  - « Support » : +229 01 96 59 24 61 ;
+  - « Urgence médicale (SAMU-Bénin) » : 112. Domicares n'a pas de ligne d'urgence propre, comme au §64 ;
+  - un seul e-mail, « Support et partenariats » : `support@domicares.life` ;
+  - dans les horaires, « Service d'urgence 24h/24 » devient « Urgence médicale : 24h/24 - 7j/7 : composez le 112
+    (SAMU-Bénin) ».
+- Politique de confidentialité : `support@domicares.life`, le numéro du support et l'adresse postale.
+- PDF de versements : `support@domicares.life`. Compte rendu : `domicares.life`.
+- Les messages au praticien sur le dossier KYC (`PractitionerDashboard`, `DocumentsSection`) citaient déjà
+  `support@domicares.life`. Ils lisent désormais la constante.
+- Repli de `SITE_URL` en `https://domicares.life` (la production fournit `VITE_SITE_URL`) ; exemples des champs
+  e-mail de l'administration en `admin@domicares.life`.
+
+Non modifiés, faute d'information de l'équipe : les horaires du service client et des consultations, et le
+texte juridique des conditions.
+
+**Preuves :**
+
+- `src/lib/__tests__/contact.test.ts` (nouveau) : le numéro respecte `BENIN_PHONE_PATTERN` (10 chiffres, préfixe
+  01), l'affichage correspond au lien, et l'adresse est sur le domaine du site.
+- `Contact.test.tsx` : liens `tel:+2290196592461`, `mailto:support@domicares.life` et `tel:112` présents, aucun
+  ancien numéro ni `domicares.com`. Le test échoue sur le code antérieur.
+- `PrivacyPolicy.test.tsx` (nouveau) : deux liens `support@domicares.life`, le numéro, l'adresse postale, aucun
+  `domicares.com`, `+225`, `XX XX` ni `[Adresse`. Le test échoue sur le code antérieur.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 330 tests ok, `npm run lint` ok,
+  `npm run build` ok, Playwright chromium 40/40. L'API n'est pas modifiée.
+- Chromium, préversion locale, à 1280, 390 et 320 px :
+  - avant : liens `tel:+22997123456`, `tel:+22996789012`, `mailto:support@domicares.com` et
+    `mailto:partenaires@domicares.com` ; confidentialité : `privacy@domicares.com`, « +225 XX XX XX XX XX »,
+    « [Adresse complète] » ;
+  - après : liens `tel:+2290196592461`, `tel:112` et `mailto:support@domicares.life` ; confidentialité : support,
+    numéro et adresse postale. Aucun débordement horizontal, à 320 px compris.
+- À faire par l'équipe : un appel au numéro depuis un téléphone réel, et la réception d'un e-mail envoyé à
+  `support@domicares.life`. Ce sont des vérifications d'exploitation, non jouées ici.
