@@ -17,7 +17,7 @@ import { api, auth, errorMessage as apiErrorMessage, isApiError } from '@/lib/ap
 import { useSavedPaymentMethods } from '@/hooks/useSavedPaymentMethods';
 import { MOBILE_MONEY_PROVIDERS, formatAmount } from '@/lib/payment-config';
 import { normalizePhoneNumber } from '@/lib/phone-utils';
-import { clearPersistedPaymentState } from '@/lib/payment-storage';
+import { clearPersistedPaymentState, setPersistedPaymentState } from '@/lib/payment-storage';
 import { useQueryClient } from '@tanstack/react-query';
 
 type PaymentMethod = 'mtn' | 'moov';
@@ -294,6 +294,24 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
 
       const txId = parseInt(String(result.transactionId));
       setTransactionId(txId);
+
+      // Document 15 §56 : paiement créé côté serveur, mémorisé pour le propriétaire de la session.
+      // Après un rechargement, l'onglet Rendez-vous propose d'en vérifier le statut ou de l'annuler.
+      // Aucun numéro ni nom n'est conservé dans le navigateur.
+      setPersistedPaymentState({
+        appointmentId,
+        amount,
+        paymentMethod,
+        phoneNumber: '',
+        paymentStatus: 'pending',
+        paymentUrl: result.paymentUrl ?? null,
+        paymentId: result.paymentId ?? null,
+        transactionId: String(result.transactionId),
+        expiresAt: null,
+        useSavedMethod: false,
+        selectedSavedMethod: '',
+        lastUpdated: Date.now(),
+      });
 
       // Verify FedaPay configuration is loaded
       if (!fedapayConfig) {

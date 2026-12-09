@@ -34,7 +34,7 @@ import { api, auth, errorMessage } from '@/lib/api';
 import { completePatientOnboardingFromMetadata } from '@/lib/patient-onboarding';
 import { formatAmount } from '@/lib/payment-config';
 import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
-import { getPersistedPaymentState, clearPersistedPaymentState } from '@/lib/payment-storage';
+import { clearPersistedPaymentState } from '@/lib/payment-storage';
 
 /** Colonnes de `GET /payments` utilisées par le tableau de bord. */
 interface PatientPaymentSummary {
@@ -73,36 +73,9 @@ export default function PatientDashboard() {
     user?.email ||
     'Patient';
 
-  useEffect(() => {
-    const persisted = getPersistedPaymentState();
-
-    if (persisted?.paymentStatus !== 'pending') {
-      return;
-    }
-
-    // Vérifier si le paiement n'est pas expiré (5 minutes)
-    const elapsed = Date.now() - persisted.lastUpdated;
-    const MAX_AGE = 5 * 60 * 1000; // 5 minutes
-
-    // ✅ CORRECTION P3-1: Logs sans emojis pour cohérence
-    if (elapsed > MAX_AGE) {
-      console.log('[Payment] Paiement en attente expiré, abandon de la réhydratation');
-      return;
-    }
-
-    console.log('[Payment] Réhydratation d\'un paiement en cours:', persisted.appointmentId);
-    
-    setAppointmentIdForPayment(persisted.appointmentId);
-    setPaymentAmount(persisted.amount);
-    setPaymentDialogOpen(true);
-
-    // ✅ CORRECTION P2-2: Toast sans emoji pour cohérence
-    toast({
-      title: 'Paiement en attente',
-      description: 'Vous avez un paiement en cours. Veuillez le compléter pour confirmer votre rendez-vous.',
-      duration: 8000,
-    });
-  }, []);
+  // Document 15 §56 : un paiement interrompu (rechargement, fermeture) n'est pas rouvert ici.
+  // L'onglet Rendez-vous le signale à partir de l'état persisté et permet de le vérifier ou de l'annuler ;
+  // rouvrir le formulaire relancerait un paiement que l'API refuse (409) tant que le premier est en cours.
 
   // ✅ Limiter à 100 derniers rendez-vous pour les performances
   const {
@@ -318,28 +291,10 @@ export default function PatientDashboard() {
   }, [patientId, queryClient, appointmentIdForPayment]);
 
   const handlePaymentDialogOpenChange = useCallback((open: boolean) => {
+    // FedaPayWidget ne se ferme pas pendant un paiement en cours et purge l'état persisté avant de se fermer.
     if (!open) {
-      // Si un paiement est en cours, demander confirmation
-      const persisted = getPersistedPaymentState();
-      if (persisted && persisted.paymentStatus === 'pending') {
-        const shouldKeep = window.confirm(
-          'Voulez-vous finaliser ce paiement plus tard ?\n\n' +
-          'Oui = Le paiement restera disponible\n' +
-          'Non = Le paiement sera annulé'
-        );
-
-        if (!shouldKeep) {
-          clearPersistedPaymentState();
-          // ✅ CORRECTION P1-2: Nettoyer l'état local seulement si l'utilisateur choisit de ne pas garder
-          setAppointmentIdForPayment(null);
-          setPaymentAmount(null);
-        }
-        // Si shouldKeep=true, on garde l'état local pour permettre la reprise
-      } else {
-        // Pas de paiement en cours, nettoyer normalement
-        setAppointmentIdForPayment(null);
-        setPaymentAmount(null);
-      }
+      setAppointmentIdForPayment(null);
+      setPaymentAmount(null);
     }
     setPaymentDialogOpen(open);
   }, []);

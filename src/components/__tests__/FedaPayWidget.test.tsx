@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => {
     toast: vi.fn(),
     addPaymentMethod: vi.fn(),
     clearPersisted: vi.fn(),
+    setPersisted: vi.fn(),
     init: vi.fn(),
   };
 });
@@ -28,7 +29,7 @@ vi.mock('@/lib/api', () => ({
 }));
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }));
 vi.mock('@/hooks/useSavedPaymentMethods', () => ({ useSavedPaymentMethods: () => ({ paymentMethods: [], addPaymentMethod: mocks.addPaymentMethod }) }));
-vi.mock('@/lib/payment-storage', () => ({ clearPersistedPaymentState: mocks.clearPersisted }));
+vi.mock('@/lib/payment-storage', () => ({ clearPersistedPaymentState: mocks.clearPersisted, setPersistedPaymentState: mocks.setPersisted }));
 vi.mock('@/lib/fedapay-widget', () => ({ loadFedaPayCheckout: () => Promise.resolve(true) }));
 
 const APPOINTMENT = '7f1c2e4a-0000-4000-8000-000000000001';
@@ -103,6 +104,28 @@ it('crée le paiement avec le numéro normalisé puis ouvre le widget FedaPay su
   expect(screen.getByText('Complétez votre paiement')).toBeInTheDocument();
 });
 
+it('mémorise le paiement créé, sans numéro ni nom, pour le retrouver après un rechargement (doc 15 §56)', async () => {
+  mocks.post.mockResolvedValue({ transactionId: '530207', paymentId: 'pay-1', paymentUrl: 'https://sandbox-checkout.fedapay.com/x' });
+  const { user } = renderWidget();
+  await submit(user);
+
+  await waitFor(() => expect(mocks.setPersisted).toHaveBeenCalledTimes(1));
+  const state = mocks.setPersisted.mock.calls[0][0];
+  expect(state).toMatchObject({
+    appointmentId: APPOINTMENT,
+    amount: 15000,
+    paymentMethod: 'mtn',
+    phoneNumber: '',
+    paymentStatus: 'pending',
+    paymentId: 'pay-1',
+    transactionId: '530207',
+    paymentUrl: 'https://sandbox-checkout.fedapay.com/x',
+  });
+  expect(state).not.toHaveProperty('payerName');
+  expect(state).not.toHaveProperty('payerEmail');
+  expect(typeof state.lastUpdated).toBe('number');
+});
+
 it("refuse un numéro incomplet sans appeler l'API", async () => {
   mocks.get.mockImplementation((path: string) => (path === '/profile' ? Promise.resolve({ full_name: 'Awa Patiente', phone: '+2296600' }) : route(path)));
   const { user } = renderWidget();
@@ -121,6 +144,7 @@ it("signale un paiement déjà en cours (409) sans ouvrir le widget ni appeler o
   expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: '⏳ Paiement déjà en cours', description: 'Un paiement est déjà en cours' }));
   expect(mocks.init).not.toHaveBeenCalled();
   expect(onError).not.toHaveBeenCalled();
+  expect(mocks.setPersisted).not.toHaveBeenCalled();
 });
 
 it("une autre erreur de l'API est remontée à onError et purge l'état de paiement persisté", async () => {
@@ -131,6 +155,7 @@ it("une autre erreur de l'API est remontée à onError et purge l'état de paiem
   await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Le montant ne correspond pas au tarif' })));
   expect(mocks.clearPersisted).toHaveBeenCalled();
   expect(onSuccess).not.toHaveBeenCalled();
+  expect(mocks.setPersisted).not.toHaveBeenCalled();
 });
 
 it('paiement terminé : succès affiché, méthode enregistrée si demandé, puis synchronisation du paiement', async () => {
