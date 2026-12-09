@@ -2,6 +2,7 @@ import type { Gender } from "@/types/profile";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PhoneInput } from '@/components/ui/phone-input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -29,6 +30,7 @@ import { EditEmergencyContactDialog } from '@/components/EditEmergencyContactDia
 import { EditAddressDialog } from '@/components/EditAddressDialog';
 import { AvatarUpload } from '@/components/dashboard/AvatarUpload';
 import { api } from '@/lib/api';
+import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER, isValidBeninPhone, toBeninTenDigits } from '@/lib/benin-phone';
 
 
 export function ProfileSection() {
@@ -49,6 +51,9 @@ export function ProfileSection() {
     date_of_birth: '',
   });
 
+  // Document 15 §53 : le numéro n'est vérifié qu'à l'envoi, pour ne pas signaler une saisie en cours.
+  const [phoneError, setPhoneError] = useState<string | undefined>();
+
   // États pour copier
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
   const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
@@ -65,7 +70,7 @@ export function ProfileSection() {
     if (profile && !hasInitialized.current) {
       setFormData({
         full_name: profile.full_name || '',
-        phone: profile.phone || '',
+        phone: toBeninTenDigits(profile.phone),
         gender: profile.gender || 'non_specifie',
         date_of_birth: profile.date_of_birth || '',
       });
@@ -76,11 +81,18 @@ export function ProfileSection() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
+    // Numéro au format béninois à 10 chiffres, comme à l'inscription ; un champ vide garde le numéro enregistré.
+    if (formData.phone && !isValidBeninPhone(formData.phone)) {
+      setPhoneError(BENIN_PHONE_ERROR);
+      return;
+    }
+    setPhoneError(undefined);
+    const { phone, ...rest } = formData;
 
     try {
       await updateProfile.mutateAsync({
         userId: user.id,
-        data: formData,
+        data: phone ? formData : rest,
       });
       toast({
         title: 'Profil mis à jour',
@@ -249,12 +261,18 @@ export function ProfileSection() {
               </div>
               <div>
                 <Label htmlFor="phone">Téléphone</Label>
-                <Input
+                <PhoneInput
                   id="phone" autoComplete="tel"
-                  type="tel"
                   value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="+229 01 XX XX XX XX"
+                  onChange={(value) => {
+                    setFormData({ ...formData, phone: value });
+                    setPhoneError(undefined);
+                  }}
+                  countryCode="+229"
+                  localNumberLength={BENIN_PHONE_LENGTH}
+                  validationPattern={BENIN_PHONE_PATTERN}
+                  placeholder={BENIN_PHONE_PLACEHOLDER}
+                  error={phoneError}
                 />
               </div>
               <div>

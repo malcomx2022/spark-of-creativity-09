@@ -1,5 +1,5 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { normalizeAccountPhone } from '../auth/phone.util';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { isValidE164, normalizeAccountPhone } from '../auth/phone.util';
 import { withDateOnly } from '../common/utils/date-only';
 import { DatabaseService } from '../database/database.service';
 import type { Profile, ProfileUpdate } from '../database/types';
@@ -19,9 +19,12 @@ export class ProfilesService {
   }
 
   async updateOwn(userId: string, dto: UpdateProfileDto): Promise<Profile> {
+    const phone = dto.phone !== undefined ? normalizeAccountPhone(dto.phone) : undefined;
+    // Document 15 §53 : un numéro qui n'est pas au format international n'est pas enregistré.
+    if (phone !== undefined && !isValidE164(phone)) throw new BadRequestException('Format de numéro invalide (ex : +2290190123456)');
     const patch: ProfileUpdate = {
       ...(dto.fullName !== undefined ? { full_name: dto.fullName } : {}),
-      ...(dto.phone !== undefined ? { phone: normalizeAccountPhone(dto.phone) } : {}),
+      ...(phone !== undefined ? { phone } : {}),
       ...(dto.gender !== undefined ? { gender: dto.gender } : {}),
       ...(dto.dateOfBirth !== undefined ? { date_of_birth: dto.dateOfBirth } : {}),
       ...(dto.avatarUrl !== undefined ? { avatar_url: dto.avatarUrl } : {}),

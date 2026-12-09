@@ -2389,3 +2389,64 @@ aucun écran :
     - les compteurs de litiges, de notifications et de messages sont revenus à leurs valeurs initiales.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 311 tests ok (avec les tests du §49, après retrait des 4 tests du §50), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
+## 53. Téléphone saisi au format local : converti ou refusé, plus enregistré invalide — 9 décembre 2026
+
+**Constat.** Le champ « Téléphone » du profil patient (`ProfileSection`) était un champ libre. Un numéro saisi au
+format local, comme `0198722761`, partait tel quel. L'API (`normalizeAccountPhone`) ajoutait seulement un `+` :
+elle enregistrait `+0198722761`, qui n'est pas un numéro international valide, et répondait 200. Le compte devenait
+injoignable par SMS et par la connexion OTP. `0298722761` était enregistré de la même façon (`+0298722761`). Défaut
+constaté pendant la vérification du §49.
+
+**Décision.** Le numéro d'un compte suit le format béninois à 10 chiffres (+229 01…), comme à l'inscription et à la
+connexion OTP. Une saisie locale non ambiguë reçoit l'indicatif ; toute autre saisie qui ne donne pas un numéro
+international valide est refusée, au lieu d'être enregistrée.
+
+**Correction.**
+- API :
+  - `normalizeAccountPhone` (`auth/phone.util.ts`) ajoute `+229` à une saisie locale béninoise sans indicatif :
+    `01` suivi de 8 chiffres, ou l'ancien numéro à 8 chiffres, qui reçoit aussi `01`. Les autres formats sont
+    inchangés.
+  - `PATCH /profile`, l'inscription praticien et l'envoi d'un code OTP refusent (400) un numéro qui n'est pas au
+    format international après normalisation. L'inscription patient et la vérification OTP le faisaient déjà.
+- Front (`ProfileSection`) :
+  - le champ utilise `PhoneInput` (+229, 10 chiffres), comme les contacts d'urgence ;
+  - un numéro qui ne commence pas par 01 est signalé à l'envoi, avec le message de l'inscription, et rien n'est
+    envoyé ;
+  - un champ vide laisse le numéro enregistré inchangé : `phone` n'est plus envoyé vide, ce que l'API refusait.
+- `toBeninTenDigits` (`lib/benin-phone.ts`) reprend aussi un numéro enregistré au format local, avec ou sans `+`.
+  Les profils déjà enregistrés ainsi s'affichent avec l'indicatif et sont corrigés au prochain enregistrement.
+- Ne changent pas :
+  - les numéros de paiement Mobile Money (`normalizePhoneNumber`, 8 ou 10 chiffres) ;
+  - les comptes enregistrés à 8 chiffres et leur recherche (`phoneLookupVariants`).
+  - Aucune donnée n'est migrée.
+
+**Contrôles** (09/12/2026, Node 22).
+- API :
+  - `auth/phone.util.spec.ts` : saisie locale avec ou sans espaces, ancien format à 8 chiffres, saisie `02…` laissée
+    invalide ;
+  - `test/auth.e2e-spec.ts` : `PATCH /profile` avec `019…` enregistre `+229019…`, et `029…` reçoit 400 ; sur le code
+    antérieur, ce test échoue (`+0193407527` enregistré).
+- Front :
+  - `lib/__tests__/benin-phone.test.ts` : un numéro enregistré au format local est repris avec l'indicatif ;
+  - `components/__tests__/ProfilePhone.test.tsx` (nouveau), 3 tests : un numéro enregistré `+0198722762` est
+    pré-rempli puis envoyé en `+2290198722762` ; `0298722761` est signalé et rien n'est envoyé ; sans numéro, le
+    profil part sans champ téléphone.
+  - Sur le code antérieur, les 4 tests front ajoutés échouent.
+- Preview Chromium, compte patiente de recette (390 px), API et PostgreSQL 16 locaux :
+  - Après :
+    - champ pré-rempli `0198722761` sous l'indicatif +229 ;
+    - `0298722761` : aucun `PATCH`, message « … commencer par 01 », champ marqué invalide ;
+    - `0198722761` : `PATCH /profile` 200, numéro enregistré `+2290198722761` ;
+    - même résultat quand le numéro enregistré était `+0198722761` ;
+    - pas de débordement à 390 px.
+  - Avant (front et API antérieurs) :
+    - `0298722761` est envoyé et l'API répond 200 ;
+    - `0198722761` est enregistré `+0198722761`.
+  - Remise en état : numéro et date de mise à jour du profil restaurés à leur copie initiale, sessions ouvertes par
+    le test supprimées.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 315 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+- API (`api/`) : `npm run typecheck` ok, `npm test` 196 tests ok, `npm run lint` ok, `npm run build` ok ;
+  `npm run test:e2e` sur `auth`, `practitioners` et `security-regressions` (54 tests) ok, sur une base locale dédiée
+  aux tests (`domicares_e2e`, chargée comme en CI). La suite e2e complète est jouée par la CI.

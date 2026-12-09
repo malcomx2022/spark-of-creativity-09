@@ -129,6 +129,18 @@ describe('Auth (e2e)', () => {
     expect(meta.json().metadata).toMatchObject({ full_name: 'Patient E2E', onboarding_done: true, pending_onboarding: null });
   });
 
+  it('PATCH /api/profile : numéro saisi au format local converti, numéro invalide refusé (document 15 §53)', async () => {
+    const local = `019${phone.slice(-7)}`;
+    const res = await app.inject({ method: 'PATCH', url: '/api/profile', headers: { authorization: `Bearer ${accessToken}` }, payload: { phone: local } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().phone).toBe(phone);
+    // Avant la correction, « 0298… » devenait « +0298… » et était enregistré.
+    const invalid = await app.inject({ method: 'PATCH', url: '/api/profile', headers: { authorization: `Bearer ${accessToken}` }, payload: { phone: `029${phone.slice(-7)}` } });
+    expect(invalid.statusCode).toBe(400);
+    const relu = await app.inject({ method: 'GET', url: '/api/profile', headers: { authorization: `Bearer ${accessToken}` } });
+    expect(relu.json().phone).toBe(phone);
+  });
+
   it('POST /api/auth/refresh tourne le jeton et détecte la réutilisation', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/auth/refresh', payload: { refreshToken } });
     expect(res.statusCode).toBe(200);
