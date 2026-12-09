@@ -60,6 +60,8 @@ CI : `.github/workflows/web-ci.yml` (front), `api-ci.yml` (API), `deploy-vps.yml
   DomiCares Academy avec l'API partenaires Akambi v1 (23 octobre 2026) et suivi des lots A1 à A8 ;
   `docs/academy/02-RECETTE-PREPRODUCTION.md` : activation en préproduction et recette commune ;
   `docs/academy/03-LOT-A0-ECHANGES-ET-ARBITRAGES.md` : identifiants, message à Akambi, arbitrages.
+- `docs/guides-utilisateurs/` : guides d'utilisation par profil (patient, praticien, coach,
+  administrateur) illustrés de captures, régénérées par `npm run guides:captures` sur une pile locale.
 - `api/README.md` : table des routes de l'API (et ce qu'elles remplacent), jobs, configuration.
 - `docs/archive/` : documents de l'ère Lovable / Supabase, conservés pour l'historique.
 - `promo/digisante-mobile/README.md` : vidéo promotionnelle DigiSanté Mobile (45 s, verticale),

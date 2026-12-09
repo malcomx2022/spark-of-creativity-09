@@ -13,7 +13,8 @@
     "test:browser": "playwright test",
     "test:recette": "playwright test --config playwright.recette.config.ts",
     "test:webkit": "sh scripts/webkit-docker.sh --project webkit-iphone --project webkit-ipad",
-    "test:recette:webkit": "sh scripts/webkit-docker.sh --config playwright.recette.config.ts --project webkit-iphone"
+    "test:recette:webkit": "sh scripts/webkit-docker.sh --config playwright.recette.config.ts --project webkit-iphone",
+    "guides:captures": "sh scripts/guides/prepare-db.sh && playwright test --config playwright.guides.config.ts && python3 scripts/guides/optimize-captures.py"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
