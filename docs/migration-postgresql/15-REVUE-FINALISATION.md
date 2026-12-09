@@ -2937,3 +2937,51 @@ est exact avec la configuration par défaut, où les frais de passerelle sont pa
 - API non modifiée ; `GET /stats/coach` reste couvert par `test/support-disputes.e2e-spec.ts` (taux 0,95,
   19 000 pour 2 consultations à 10 000).
 
+## 63. Messages de format de téléphone de l'API : exemples valides — 9 décembre 2026
+
+**Constat.** Trois schémas Zod de l'API donnaient, en cas de refus, un exemple de numéro faux ou périmé. Ces
+messages ne sont pas internes : `ZodValidationPipe` les place dans `details`, et `errorMessage` les affiche côté
+front après « Données invalides ».
+
+- Paiement d'un rendez-vous (`payments.dto.ts`) et inscription à une séance de groupe (`group-sessions.dto.ts`) :
+  « +229XXXXXXXX ou **+2290101XXXXXXXX** ». Ce second exemple, avec « 01 » en double, est refusé par la règle
+  même qu'il illustre (`^\+229(01)?\d{8}$`). Les écrans de paiement citent, eux, `+22901XXXXXXXX`.
+- Inscription praticien (`practitioners.dto.ts`) : « format : +229XXXXXXXX », soit le format à 8 chiffres
+  abandonné pour les comptes au §22. Le service convertit d'ailleurs ce format en numéro à 10 chiffres.
+
+**Décision.** Corriger les trois messages, sans toucher aux règles de validation, ni au contrat de réponse
+(`message`, `details`).
+
+**Correction :**
+
+- paiements et séances de groupe : « Le numéro doit être au format béninois : +229XXXXXXXX ou +22901XXXXXXXX » ;
+- inscription praticien : « Numéro de téléphone invalide (format : +22901XXXXXXXX) ».
+
+**Preuves :**
+
+- `api/src/common/phone-messages.spec.ts` (nouveau), 3 tests :
+  - message exact des deux schémas de paiement ;
+  - les deux exemples cités passent la règle, et `+229010197000000` (l'ancien exemple) est refusé ;
+  - message de l'inscription praticien.
+
+  Les 3 tests échouent sur le code antérieur.
+- API (`api/`) : `npm run typecheck` ok, `npm test` 199 tests ok (196 + 3), `npm run lint` ok, `npm run build`
+  ok ; `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`) : 176 ok, 5 sautés (essais S3,
+  sans MinIO local ; joués par la CI).
+
+**Constat annexe : échec intermittent du test de nettoyage en local.** Le premier passage e2e de ce lot a compté
+1 échec, comme celui du §61. Le test en cause est « nettoyage hors production : un compte en échec … » dans
+`test/admin.e2e-spec.ts`. Il purge tous les comptes sans rôle de la base et attend exactement 1 échec. Cause
+reproduite :
+
+1. lancer la recette Playwright (`RECETTE_DATABASE_URL`) sur la même base locale `domicares_e2e` ;
+2. lancer le test : il compte alors 2 échecs (7 suppressions au lieu de 8). La recette laisse un compte
+   `@domicares.test` que le nettoyage ne peut pas supprimer ;
+3. une fois ce nettoyage passé, les exécutions suivantes repassent (12/12 sur le fichier, 176 sur la suite).
+
+En CI, l'API (`api-ci.yml`) et la recette (`recette.yml`) utilisent chacune leur propre conteneur PostgreSQL :
+l'interférence est propre aux essais locaux qui partagent une base. Ce n'est pas un défaut applicatif. En local,
+utiliser une base distincte pour la recette, ou relancer le test après le premier nettoyage. L'échec non
+identifié du premier passage du §61, lancé lui aussi après une recette sur la même base, relève très
+probablement de la même cause.
+

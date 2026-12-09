@@ -66,7 +66,7 @@ export type MineQuery = z.infer<typeof mineQuerySchema>;
 /** Ex register-group-session : le montant est celui de la séance, le patient est l'utilisateur connecté. */
 export const registerSchema = z.object({
   paymentMethod: z.enum(['mtn', 'moov'], { error: "La méthode de paiement doit être 'mtn' ou 'moov'" }),
-  phoneNumber: z.string().regex(/^\+229(01)?\d{8}$/, 'Le numéro doit être au format béninois : +229XXXXXXXX ou +2290101XXXXXXXX'),
+  phoneNumber: z.string().regex(/^\+229(01)?\d{8}$/, 'Le numéro doit être au format béninois : +229XXXXXXXX ou +22901XXXXXXXX'),
   payerName: z.string().trim().min(2).max(120).optional(),
   payerEmail: z.string().email().optional(),
 });
