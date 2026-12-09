@@ -2233,5 +2233,5 @@ erreur 500 et une coupure réseau.
   profil du patient. L'API l'a accepté (200) et l'a enregistré sous la forme invalide `+0198722762`. Le champ n'a pas
   de contrôle de format, et `PATCH /profile` n'exige que 8 caractères. Le numéro a été remis à sa valeur, mais
   `updated_at` est resté à la date de l'essai, car sa valeur d'origine n'est pas connue.
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 311 tests ok, `npm run lint` ok, `npm run build` ok,
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 307 tests ok (branche issue de `main`, sans le §48), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
