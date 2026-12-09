@@ -217,3 +217,23 @@ test.describe('4. Contact public', () => {
     await expect(page.getByText('Votre message a été transmis à notre équipe.')).toHaveCount(0);
   });
 });
+
+test.describe('5. Release des fonds sur mobile', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  // Document 15 §60 : l'en-tête de la carte (titre et deux boutons) dépassait de 74 px à 390 px.
+  test('les actions de libération restent dans l’écran, sans défilement horizontal', async ({ page }) => {
+    await page.goto('/admin/login');
+    await page.locator('input[type="email"]').fill(state.accounts.admin.email);
+    await page.locator('input[type="password"]').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Connexion administrateur' }).click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/admin');
+    await page.goto('/admin?tab=finance');
+    await page.getByRole('tab', { name: 'Release Fonds' }).click();
+    const release = page.getByRole('button', { name: /Libérer manuellement/ });
+    await expect(release).toBeVisible();
+    const box = await release.boundingBox();
+    expect(box && box.x + box.width).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBe(true);
+  });
+});
