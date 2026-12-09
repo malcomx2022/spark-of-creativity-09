@@ -240,6 +240,21 @@ describe('Group sessions & finance (e2e)', () => {
     await db.runAs({ role: 'service_role' }, (trx) => trx.updateTable('payments').set({ hold_until: new Date(Date.now() - 60_000) }).where('id', '=', paymentIds['p1']).execute());
     const held = await app.inject({ method: 'GET', url: '/api/admin/finance/held-funds', headers: auth('admin') });
     expect(held.json().ready_count).toBeGreaterThanOrEqual(1);
+    // Document 15 §61 : la durée de rétention affichée par « Release Fonds » est celle appliquée aux paiements.
+    const previous = await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('system_config').select('value').where('key', '=', 'payment_hold_period_days').executeTakeFirst());
+    try {
+      await db.runAs({ role: 'service_role' }, (trx) => trx.deleteFrom('system_config').where('key', '=', 'payment_hold_period_days').execute());
+      const byDefault = await app.inject({ method: 'GET', url: '/api/admin/finance/held-funds', headers: auth('admin') });
+      expect(byDefault.json().hold_period_days).toBe(2);
+      await db.runAs({ role: 'service_role' }, (trx) => trx.insertInto('system_config').values({ key: 'payment_hold_period_days', value: JSON.stringify({ days: 3 }) }).execute());
+      const configured = await app.inject({ method: 'GET', url: '/api/admin/finance/held-funds', headers: auth('admin') });
+      expect(configured.json().hold_period_days).toBe(3);
+    } finally {
+      await db.runAs({ role: 'service_role' }, async (trx) => {
+        await trx.deleteFrom('system_config').where('key', '=', 'payment_hold_period_days').execute();
+        if (previous) await trx.insertInto('system_config').values({ key: 'payment_hold_period_days', value: JSON.stringify(previous.value) }).execute();
+      });
+    }
     const release = await app.inject({ method: 'POST', url: '/api/admin/finance/held-funds/release', headers: auth('admin') });
     expect(release.json().results.released).toBeGreaterThanOrEqual(1);
     expect(await balance(coachId)).toMatchObject({ balance_on_hold: 0, balance_available: NET });

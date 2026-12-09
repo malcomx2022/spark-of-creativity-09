@@ -63,3 +63,21 @@ it('sans paiement libérable, le bouton de libération manuelle reste désactiv�
   expect(await screen.findByText('Litige en cours')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Libérer manuellement \(0\)/ })).toBeDisabled();
 });
+
+// Document 15 §61 : la carte « Informations » affiche la durée de rétention renvoyée par l'API, et plus
+// les 48 h codées en dur ni la fonction create-payment de l'ancienne pile.
+it('affiche la durée de rétention configurée et la règle des litiges', async () => {
+  mocks.get.mockResolvedValue({ data: [row('bbbbbbbb', 4_000, past, false)], hold_period_days: 3 });
+  renderSection();
+
+  expect(await screen.findByText(/3 jours \(72 h\) après le paiement/)).toBeInTheDocument();
+  expect(screen.getByText(/litige ouvert ou en cours d'examen n'est pas libéré/)).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(/create-payment|48\s?h|minute 0/);
+});
+
+it('sans durée renvoyée, n’en invente pas', async () => {
+  renderSection();
+
+  expect(await screen.findByText(/selon la configuration après le paiement/)).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(/48\s?h/);
+});

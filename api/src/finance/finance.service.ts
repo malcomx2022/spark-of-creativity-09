@@ -841,6 +841,8 @@ export class FinanceService implements OnModuleInit {
         ready_amount: ready.reduce((s, r) => s + amount(r), 0),
         disputed_count: disputed.length,
         disputed_amount: disputed.reduce((s, r) => s + amount(r), 0),
+        // Document 15 §61 : durée réellement appliquée aux nouveaux paiements, affichée par « Release Fonds ».
+        hold_period_days: await this.payments.holdPeriodDays(trx),
       };
     });
   }
