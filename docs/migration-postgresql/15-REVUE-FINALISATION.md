@@ -3207,3 +3207,51 @@ commençant par 01. Aucune donnée enregistrée n'est migrée ; le numéro n'est
   - après, à 1280, 390 et 320 px : `0266000001` → aucun envoi, champ en rouge et message ; `0166000001` → envoi
     de `+2290166000001`, moyen affiché `****0001`. Aucun débordement horizontal, à 320 px compris.
   - Les bases `domicares_vis` et `domicares_e2e` ont été supprimées après les essais.
+
+## 69. Profil professionnel : années d'expérience et rayon d'intervention bornés et expliqués — 9 décembre 2026
+
+**Constat.** Dans « Profil professionnel » (praticien et coach dont le KYC n'est pas encore validé), vider
+« Années d'expérience » ou « Rayon d'intervention » donnait `parseInt('')`, soit `NaN`, envoyé `null` par
+`PATCH /practitioners/me`. L'API répondait 400 avec le message brut de zod, en anglais : « Données invalides :
+Invalid input: expected number, received null ». Les champs n'avaient pas de bornes : 80 ans ou 150 km
+partaient aussi, refusés avec « Too big: expected number to be <=70 » ou « <=100 ». Reproduit contre l'API
+locale avec un jeton de praticien de test.
+
+**Décision.** Les bornes existantes de l'API sont conservées : de 0 à 70 ans, entier ; de 1 à 100 km, entier
+pour la mise à jour du profil. Seuls les messages changent, en français, identiques côté API et côté front.
+
+**Correction :**
+
+- API (`practitioners.dto.ts`) : `yearsExperienceSchema` et `interventionRadiusSchema` sont partagés par
+  l'inscription et la mise à jour, avec `YEARS_EXPERIENCE_MESSAGE` et `INTERVENTION_RADIUS_MESSAGE` pour une
+  valeur absente, non entière ou hors bornes. Aucun changement de route, de réponse ni de schéma SQL.
+- Front :
+  - `lib/practitioner-validation.ts` : `professionalNumbersError` reprend les mêmes bornes et les mêmes
+    messages ;
+  - `ProfessionalProfileSection` garde un champ vidé comme `''`, et non `NaN`. À l'enregistrement, une valeur
+    vide ou hors bornes affiche le message en toast et rien n'est envoyé. Les champs portent `min`, `max`,
+    `step=1` et `inputMode="numeric"`.
+
+**Preuves :**
+
+- `api/src/practitioners/practitioners.dto.spec.ts` (nouveau), 10 tests : `null`, décimales et valeurs hors
+  bornes refusées avec le message français, bornes acceptées, inscription comprise. Sur le code antérieur, la
+  suite ne compile pas : les messages exportés n'existent pas.
+- `src/lib/__tests__/practitioner-numbers.test.ts` (nouveau) et
+  `src/components/__tests__/ProfessionalProfileSection.test.tsx` (nouveau, 3 tests) : un champ vidé ou à
+  150 km affiche le message sans appel à l'API ; une valeur valide est envoyée. Les deux premiers tests
+  échouent sur le code antérieur.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 345 tests ok, `npm run lint` ok,
+  `npm run build` ok ; Playwright Chromium (`npx playwright test --project chromium --trace off`) 40/40.
+- API (`api/`) : `npm run typecheck` ok, `npm test -- --runInBand` 222 tests ok, `npm run lint` ok,
+  `npm run build` ok ; `npm run test:e2e` complet sur `domicares_e2e` : 177 ok, 5 sautés (essais S3, sans
+  MinIO local ; joués par la CI).
+- API locale corrigée, `PATCH /practitioners/me` : `yearsExperience: null` ou `80`, `interventionRadius: null`
+  ou `150` reçoivent 400 avec le message français.
+- Chromium à 390 px, preview et API locales, compte praticien de recette. Son KYC est passé temporairement à
+  `pending`, car le profil est verrouillé une fois le KYC approuvé, puis remis à `approved` :
+  - avant (origin/main) : champ vidé → `PATCH` envoyé avec `null`, toast « Données invalides : Invalid input:
+    expected number, received null » ;
+  - après : aucun `PATCH`, toast « Années d’expérience invalides (doit être un nombre entier entre 0 et 70) »
+    ou « Rayon d’intervention invalide (doit être entre 1 et 100 km) ».
+  - Valeurs relues après les essais : `approved`, 0 an, 10 km, inchangées.
