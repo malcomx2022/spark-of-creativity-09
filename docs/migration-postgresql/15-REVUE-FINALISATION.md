@@ -2681,6 +2681,47 @@ Ne changent pas :
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 316 tests ok (aucun test ne portait sur ce hook ; 318 après fusion du §59),
   `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok.
 
+## 58. Litige : le praticien est prévenu de la retenue de ses fonds, puis de sa levée — 9 décembre 2026
+
+**Constat.** Depuis le §55, un litige actif bloque les fonds encaissés du rendez-vous : ils restent en retenue ou y
+reviennent. Seuls l'administration (litige créé) et l'auteur du signalement (changement de statut) étaient
+notifiés. Le praticien ou le coach voyait son solde disponible baisser, ou ses fonds ne pas se libérer, sans aucune
+explication.
+
+**Décision.**
+- Le praticien est notifié quand un litige ouvert ou rouvert bloque des fonds de son rendez-vous.
+- Il est notifié de nouveau quand le dernier litige actif du rendez-vous est résolu ou fermé.
+
+Le texte reste générique : date de la consultation et montant retenu, sans le contenu du signalement ni le nom du
+déclarant. Le lien ouvre ses reversements :
+- praticien : `/dashboard/practitioner?tab=payouts` ;
+- coach : `/dashboard/coach?tab=revenue`.
+
+Aucune notification n'est envoyée si aucun fonds encaissé n'est en retenue pour ce rendez-vous.
+
+**Correction** (`DisputesService`).
+- `holdFunds` appelle `notifyPractitionerOfHold(…, 'held')` après la remise en retenue, à la création et à la
+  réouverture. Le passage `open` → `investigating` reste entre deux statuts actifs : il n'envoie rien.
+- `adminUpdate` : passage d'un statut actif à `resolved` ou `closed` sans autre litige actif sur le rendez-vous →
+  `notifyPractitionerOfHold(…, 'lifted')`.
+- Le montant est la somme des paiements `paid` ou `partially_refunded` du rendez-vous en `held`, montant net sinon
+  brut. Notification de type `payout`.
+- Ne changent pas :
+  - les règles de retenue et de libération du §55 ;
+  - les notifications de l'administration et du déclarant.
+
+**Contrôles** (09/12/2026, Node 22).
+- `test/support-disputes.e2e-spec.ts` :
+  - cycle du §55 : après le signalement, le coach reçoit une notification « Fonds retenus » de 8 500 XOF, sans le
+    texte du signalement, avec le lien `/dashboard/coach?tab=revenue`. Le passage en examen n'en ajoute pas d'autre.
+    La résolution envoie « Retenue levée ». Ce test échoue sur le code antérieur ;
+  - litige sur un rendez-vous sans paiement : aucune notification de retenue.
+- API (`api/`) : `npm run typecheck` ok, `npm test` 196 tests ok, `npm run lint` ok, `npm run build` ok ;
+  `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`) : 176 ok, 5 sautés (essais S3, sans MinIO
+  local ; joués par la CI). Après fusion du §59, qui ajoute ses assertions au même cycle :
+  `test/support-disputes.e2e-spec.ts` 8 ok.
+- Front inchangé ; le lien suit les chemins déjà acceptés par `notificationPath`.
+
 ## 59. Suivi des retenues : les fonds sous litige ne sont plus annoncés « prêts à libérer » — 9 décembre 2026
 
 **Constat.** Depuis le §55, `releaseHeldFunds` ignore les paiements dont le rendez-vous a un litige actif. Le suivi
