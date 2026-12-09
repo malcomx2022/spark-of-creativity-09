@@ -2659,6 +2659,28 @@ reprise : le bandeau.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 316 tests ok (312 + 4), `npm run lint` ok,
   `npm run build` ok, `npx playwright test --project chromium` 40 ok.
 
+## 57. `useGroupSessionRegistration` supprimé — 9 décembre 2026
+
+**Constat.** Le hook `useGroupSessionRegistration` n'est importé nulle part, ni dans `src/` ni dans les tests.
+Il appelait `POST /group-sessions/:id/register`. `GroupSessionPaymentWidget` appelle déjà cette route et fait le même
+travail de façon plus complète :
+- il transmet le nom et l'e-mail du payeur ;
+- il traite le 409 d'une inscription existante ;
+- il ouvre le widget FedaPay sur la transaction et purge l'état de paiement conservé.
+
+Le brancher aurait fait doublon avec ce parcours.
+
+**Correction.** Suppression de `src/hooks/useGroupSessionRegistration.ts` (77 lignes).
+
+Ne changent pas :
+- la route d'inscription et l'API ;
+- `GroupSessionPaymentWidget` et `RetryGroupSessionPaymentWidget`.
+
+**Contrôles** (09/12/2026, Node 22).
+- Aucune référence restante dans le dépôt actif (`grep`).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 316 tests ok (aucun test ne portait sur ce hook ; 318 après fusion du §59),
+  `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok.
+
 ## 58. Litige : le praticien est prévenu de la retenue de ses fonds, puis de sa levée — 9 décembre 2026
 
 **Constat.** Depuis le §55, un litige actif bloque les fonds encaissés du rendez-vous : ils restent en retenue ou y
@@ -2745,7 +2767,8 @@ Un paiement sous litige y apparaissait libérable alors que la libération le la
   - après : 4 000 XOF prêts, 8 500 XOF bloqués « dont 1 sous litige », « Libérer manuellement (1) » et badge
     « Litige en cours ».
 
-  Le débordement horizontal à 390 px vient du tableau ; il existe avant comme après ce lot. Données de recette
+  Le débordement horizontal à 390 px existe avant comme après ce lot ; il est attribué ici au tableau, à tort :
+  il vient de l'en-tête de la carte, corrigé au §60. Données de recette
   restaurées : mêmes compteurs de litiges, paiements, jetons, notifications et journaux qu'avant. Seul l'horodatage
   de dernière connexion du compte admin de recette a changé, du fait de la connexion.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 318 tests ok (316 + 2), `npm run lint` ok,
@@ -2753,3 +2776,41 @@ Un paiement sous litige y apparaissait libérable alors que la libération le la
 - API (`api/`) : `npm run typecheck` ok, `npm test` 196 tests ok, `npm run lint` ok, `npm run build` ok ;
   `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`) : 176 ok, 5 sautés (essais S3, sans MinIO
   local ; joués par la CI).
+
+## 60. Release des fonds : plus de débordement horizontal sur mobile — 9 décembre 2026
+
+**Constat.** Dans l'espace administrateur, onglet Finances puis « Release Fonds », la page défilait
+horizontalement à 320 et 390 px : largeur de document 464 px. Le bouton « Libérer manuellement » commençait à
+313 px et finissait à 464 px, hors de l'écran. La mesure, élément par élément, montre que la cause n'est pas le
+tableau, qui défile déjà dans son propre conteneur (`overflow-x-auto`), mais l'en-tête de la carte « Release
+automatique des fonds » : le titre, la description et les deux boutons tenaient sur une seule ligne
+(`flex justify-between`), sans retour possible. Le §59 attribuait ce débordement au tableau ; c'était inexact.
+
+**Décision.** Reprendre le motif déjà utilisé par les autres sections d'administration (`AdminManagement`,
+`AuditLogs`, `ComplianceSection`) : titre et actions empilés sous 640 px, côte à côte au-delà. Le tableau garde
+son défilement interne ; aucune donnée, règle ni appel d'API ne change.
+
+**Correction** (`src/components/admin/FundsReleaseSection.tsx`) :
+
+- conteneur de l'en-tête : `flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4` ;
+- bloc du titre : `min-w-0` ;
+- groupe de boutons : `flex flex-wrap gap-2`.
+
+**Preuves :**
+
+- `tests/recette/post-livraison.spec.ts`, nouveau parcours « 5. Release des fonds sur mobile » (390 px, API et
+  PostgreSQL réels) : le bouton « Libérer manuellement » finit dans l'écran, et la page ne défile pas
+  horizontalement. Il passe en Chromium et Chromium iPhone. Il échoue sur le code antérieur : bord droit du
+  bouton à 463,6 px pour 390 attendus.
+- Chromium, recette locale, API réelle, deux paiements retenus échus dont un sous litige actif, mesures à 320,
+  390, 768 et 1280 px :
+  - avant : largeur de document 464 px à 320 et 390 px, bouton hors écran ;
+  - après : largeur égale à la fenêtre à toutes les tailles, boutons sous le titre sous 640 px, disposition
+    inchangée à 768 et 1280 px.
+
+  Données de recette restaurées : aucun paiement retenu ni litige ajouté ne subsiste, jetons de la séance
+  supprimés.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 318 tests ok, `npm run lint` ok,
+  `npm run build` ok, `npx playwright test --project chromium` 40 ok ;
+  `npm run test:recette` (`--project chromium --project chromium-iphone`) 34 ok, dont les 2 nouveaux.
+- API : non modifiée.
