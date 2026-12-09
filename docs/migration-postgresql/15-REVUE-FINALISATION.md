@@ -2389,3 +2389,34 @@ aucun écran :
     - les compteurs de litiges, de notifications et de messages sont revenus à leurs valeurs initiales.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 311 tests ok (avec les tests du §49, après retrait des 4 tests du §50), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
+## 54. Consultation terminée : plus d'annulation par le patient ou le praticien — 9 décembre 2026
+
+**Constat.** `POST /appointments/:id/cancel` acceptait un rendez-vous en `awaiting_confirmation`, c'est-à-dire une
+consultation que le praticien a déclarée terminée. Le rendez-vous passait en `cancelled`. L'autre partie recevait
+« Un remboursement sera traité par le support » dès qu'un paiement était encaissé, et la réponse portait
+`refundRequired: true`. Un patient pouvait ainsi faire annoncer le remboursement d'une prestation réalisée, au lieu
+de la confirmer ou de signaler un problème. Depuis le §51, l'écran ne proposait plus « Annuler » à ce stade, mais
+l'API le permettait toujours.
+
+**Décision.** Une consultation terminée n'est plus annulable par le patient ni par le praticien. Le patient la
+confirme, ou signale un problème : un litige est alors ouvert et traité par l'administration (§55). Un compte
+d'administration (rôle dans `user_roles`) garde la possibilité d'annuler, pour le support.
+
+**Correction.**
+- `AppointmentsService.cancel` répond 409 sur `awaiting_confirmation` hors administration : « La consultation est
+  terminée : elle ne peut plus être annulée. En cas de problème, signalez-le depuis la confirmation de la
+  consultation. »
+- Ne changent pas :
+  - l'annulation aux autres statuts et ses notifications ;
+  - la confirmation, le litige et la confirmation automatique ;
+  - le front : depuis le §51, le bouton « Annuler » est déjà masqué sur ce statut.
+
+**Contrôles** (09/12/2026, Node 22).
+- `test/appointments-payments.e2e-spec.ts`, cycle de consultation : après « Terminer », l'annulation par le patient
+  puis par le praticien reçoit 409 et le statut reste `awaiting_confirmation`. La confirmation par le patient passe
+  ensuite. Sur le code antérieur, ce test échoue (200).
+- Pas de vérification navigateur : l'écran n'a pas changé, le bouton étant masqué depuis le §51.
+- API (`api/`) : `npm run typecheck` ok, `npm test` 195 tests ok, `npm run lint` ok, `npm run build` ok ;
+  `npm run test:e2e` sur `appointments-payments`, `security-regressions`, `support-disputes` et `admin` (50 tests)
+  ok, sur une base locale dédiée aux tests (`domicares_e2e`). La suite e2e complète est jouée par la CI.
