@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 export const practitionerTypeEnum = z.enum(['medecin', 'infirmier', 'kinesitherapeute', 'nutritionniste', 'sage_femme', 'psychologue', 'coach_sportif', 'autre']);
 const nameRegex = /^[a-zA-ZÀ-ÿ\s'-]+$/;
-const phoneSchema = z.string().trim().regex(/^\+?[0-9]{8,15}$/, 'Numéro de téléphone invalide (format : +229XXXXXXXX)');
+// Document 15 §63 : l'exemple suit le format à 10 chiffres du §22 (le service convertit un ancien numéro à 8 chiffres).
+const phoneSchema = z.string().trim().regex(/^\+?[0-9]{8,15}$/, 'Numéro de téléphone invalide (format : +22901XXXXXXXX)');
 const dataUrl = z.string().regex(/^data:[A-Za-z-+/.]+;base64,/, 'Document attendu en data-URL base64');
 
 /** Port de validatePractitionerData() + des règles coach de create-practitioner-account. */
