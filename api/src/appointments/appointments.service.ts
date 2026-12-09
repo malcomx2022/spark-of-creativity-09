@@ -311,6 +311,9 @@ export class AppointmentsService {
       const { appointment, isPatient, isPractitioner, isAdmin } = await this.load(trx, userId, id);
       if (!isPatient && !isPractitioner && !isAdmin) throw new ForbiddenException();
       if (['completed', 'cancelled', 'cancelled_unpaid', 'rejected'].includes(appointment.status)) throw new ConflictException(`Ce rendez-vous ne peut plus être annulé (statut : ${appointment.status})`);
+      // Document 15 §54 : la consultation a eu lieu. Le patient la confirme ou signale un problème (litige) ;
+      // l'annuler annoncerait un remboursement pour une prestation réalisée. L'administration garde la main.
+      if (appointment.status === 'awaiting_confirmation' && !isAdmin) throw new ConflictException('La consultation est terminée : elle ne peut plus être annulée. En cas de problème, signalez-le depuis la confirmation de la consultation.');
       const openPayment = await trx.selectFrom('payments').select(['id', 'status']).where('appointment_id', '=', id).where('status', 'in', ['initiated', 'pending', 'authorized']).executeTakeFirst();
       if (openPayment) await this.payments.cancelPending(userId, openPayment.id).catch((e) => this.logger.warn(`Annulation paiement ${openPayment.id} : ${e}`));
       const paid = await trx.selectFrom('payments').select('id').where('appointment_id', '=', id).where('status', '=', 'paid').executeTakeFirst();

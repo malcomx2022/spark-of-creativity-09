@@ -242,6 +242,12 @@ describe('Appointments & payments (e2e)', () => {
     expect(done.json()).toMatchObject({ status: 'awaiting_confirmation' });
     const patientView = await app.inject({ method: 'GET', url: `/api/appointments/${appointmentId}`, headers: auth('patient') });
     expect(patientView.json().internal_notes).toBeNull();
+    // Document 15 §54 : une consultation terminée n'est plus annulable par le patient ni par le praticien.
+    for (const role of ['patient', 'practitioner']) {
+      const cancel = await app.inject({ method: 'POST', url: `/api/appointments/${appointmentId}/cancel`, headers: auth(role), payload: { reason: 'Après coup' } });
+      expect(cancel.statusCode).toBe(409);
+    }
+    expect((await app.inject({ method: 'GET', url: `/api/appointments/${appointmentId}`, headers: auth('patient') })).json().status).toBe('awaiting_confirmation');
     const confirmed = await app.inject({ method: 'POST', url: `/api/appointments/${appointmentId}/confirm`, headers: auth('patient') });
     expect(confirmed.json().status).toBe('completed');
     expect(confirmed.json().patient_confirmed_at).not.toBeNull();
