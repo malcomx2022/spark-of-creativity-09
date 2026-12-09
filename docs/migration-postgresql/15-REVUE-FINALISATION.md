@@ -2659,6 +2659,28 @@ reprise : le bandeau.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 316 tests ok (312 + 4), `npm run lint` ok,
   `npm run build` ok, `npx playwright test --project chromium` 40 ok.
 
+## 57. `useGroupSessionRegistration` supprimé — 9 décembre 2026
+
+**Constat.** Le hook `useGroupSessionRegistration` n'est importé nulle part, ni dans `src/` ni dans les tests.
+Il appelait `POST /group-sessions/:id/register`. `GroupSessionPaymentWidget` appelle déjà cette route et fait le même
+travail de façon plus complète :
+- il transmet le nom et l'e-mail du payeur ;
+- il traite le 409 d'une inscription existante ;
+- il ouvre le widget FedaPay sur la transaction et purge l'état de paiement conservé.
+
+Le brancher aurait fait doublon avec ce parcours.
+
+**Correction.** Suppression de `src/hooks/useGroupSessionRegistration.ts` (77 lignes).
+
+Ne changent pas :
+- la route d'inscription et l'API ;
+- `GroupSessionPaymentWidget` et `RetryGroupSessionPaymentWidget`.
+
+**Contrôles** (09/12/2026, Node 22).
+- Aucune référence restante dans le dépôt actif (`grep`).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 316 tests ok (aucun test ne portait sur ce hook ; 318 après fusion du §59),
+  `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok.
+
 ## 59. Suivi des retenues : les fonds sous litige ne sont plus annoncés « prêts à libérer » — 9 décembre 2026
 
 **Constat.** Depuis le §55, `releaseHeldFunds` ignore les paiements dont le rendez-vous a un litige actif. Le suivi
