@@ -9,6 +9,7 @@ import { Phone, Mail, MapPin, Clock } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { api, errorMessage } from '@/lib/api';
+import { POSTAL_ADDRESS_LINES, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY } from '@/lib/contact';
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -73,13 +74,13 @@ export default function Contact() {
               <CardTitle as="h2">Téléphone</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground mb-2">Ligne d'urgence 24h/24</p>
-              <a href="tel:+22997123456" className="text-primary font-semibold hover:underline">
-                +229 97 12 34 56
+              <p className="text-muted-foreground mb-2">Support</p>
+              <a href={`tel:${SUPPORT_PHONE}`} className="text-primary font-semibold hover:underline">
+                {SUPPORT_PHONE_DISPLAY}
               </a>
-              <p className="text-muted-foreground mt-4 mb-2">Service client</p>
-              <a href="tel:+22996789012" className="text-primary font-semibold hover:underline">
-                +229 96 78 90 12
+              <p className="text-muted-foreground mt-4 mb-2">Urgence médicale (SAMU-Bénin)</p>
+              <a href="tel:112" className="text-primary font-semibold hover:underline">
+                112
               </a>
             </CardContent>
           </Card>
@@ -92,13 +93,9 @@ export default function Contact() {
               <CardTitle as="h2">Email</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground mb-2">Support général</p>
-              <a href="mailto:support@domicares.com" className="text-primary font-semibold hover:underline">
-                support@domicares.com
-              </a>
-              <p className="text-muted-foreground mt-4 mb-2">Partenariats</p>
-              <a href="mailto:partenaires@domicares.com" className="text-primary font-semibold hover:underline">
-                partenaires@domicares.com
+              <p className="text-muted-foreground mb-2">Support et partenariats</p>
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-semibold hover:underline break-all">
+                {SUPPORT_EMAIL}
               </a>
             </CardContent>
           </Card>
@@ -113,8 +110,8 @@ export default function Contact() {
             <CardContent>
               <p className="text-muted-foreground">
                 DomiCares<br />
-                Haie Vive, Avenue Jean-Paul II<br />
-                Cotonou, Bénin
+                {POSTAL_ADDRESS_LINES[0]}<br />
+                {POSTAL_ADDRESS_LINES[1]}
               </p>
             </CardContent>
           </Card>
@@ -130,8 +127,8 @@ export default function Contact() {
                 <div className="flex items-start gap-3">
                   <Clock className="h-5 w-5 text-primary mt-1" />
                   <div>
-                    <p className="font-semibold">Service d'urgence</p>
-                    <p className="text-muted-foreground">24h/24 - 7j/7</p>
+                    <p className="font-semibold">Urgence médicale</p>
+                    <p className="text-muted-foreground">24h/24 - 7j/7 : composez le 112 (SAMU-Bénin)</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">

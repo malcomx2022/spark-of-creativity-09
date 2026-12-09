@@ -1,5 +1,6 @@
 import Header from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { POSTAL_ADDRESS_LINES, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY } from '@/lib/contact';
 
 export default function PrivacyPolicy() {
   return (
@@ -162,7 +163,7 @@ export default function PrivacyPolicy() {
               <li><strong>Droit d'opposition</strong> : vous opposer au traitement de vos données</li>
             </ul>
             <p className="mt-4">
-              Pour exercer ces droits, contactez-nous à : <a href="mailto:privacy@domicares.com" className="text-primary underline">privacy@domicares.com</a>
+              Pour exercer ces droits, contactez-nous à : <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline">{SUPPORT_EMAIL}</a>
             </p>
           </CardContent>
         </Card>
@@ -207,9 +208,9 @@ export default function PrivacyPolicy() {
               Pour toute question concernant cette politique de confidentialité ou le traitement de vos données :
             </p>
             <ul className="list-none space-y-2">
-              <li>Email : <a href="mailto:privacy@domicares.com" className="text-primary underline">privacy@domicares.com</a></li>
-              <li>Téléphone : +225 XX XX XX XX XX</li>
-              <li>Adresse : DomiCares, [Adresse complète]</li>
+              <li>Email : <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline">{SUPPORT_EMAIL}</a></li>
+              <li>Téléphone : <a href={`tel:${SUPPORT_PHONE}`} className="text-primary underline">{SUPPORT_PHONE_DISPLAY}</a></li>
+              <li>Adresse : DomiCares, {POSTAL_ADDRESS_LINES.join(', ')}</li>
             </ul>
           </CardContent>
         </Card>

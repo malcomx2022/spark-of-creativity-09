@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
+import { SUPPORT_EMAIL } from '@/lib/contact';
 
 // Composant pour visualiser les documents (PDF ou Image)
 function DocumentViewer({ url, name }: { url: string; name: string }) {
@@ -604,7 +605,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
                 </p>
               )}
               <p className="text-sm text-red-600 dark:text-red-400">
-                Contactez le support pour plus d'informations : support@domicares.life
+                Contactez le support pour plus d'informations : {SUPPORT_EMAIL}
               </p>
             </div>
           )}
