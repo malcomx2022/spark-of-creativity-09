@@ -9,6 +9,7 @@ import { loadPdf } from "@/lib/pdf";
 import { toast } from "@/hooks/use-toast";
 import QRCode from "qrcode";
 import logoImage from "@/assets/logo.png";
+import { SITE_HOST } from '@/lib/contact';
 
 interface ConsultationReport {
   id: string;
@@ -130,7 +131,7 @@ export function ConsultationReportDetailDialog({
           doc.setFont("helvetica", "normal");
           doc.setTextColor(100, 100, 100);
           doc.text("Soins médicaux à domicile", margin + logoWidth + 10, y + 14);
-          doc.text("www.domicares.com", margin + logoWidth + 10, y + 19);
+          doc.text(SITE_HOST, margin + logoWidth + 10, y + 19);
           
           // QR Code (right side)
           if (qrDataUrl) {

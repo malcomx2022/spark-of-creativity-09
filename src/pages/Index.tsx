@@ -16,6 +16,7 @@ import { api } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { ROUTES } from "@/lib/routes";
 import { usePublicStats } from "@/hooks/usePublicStats";
+import { SITE_HOST } from '@/lib/contact';
 
 const HeroImage = () => {
   const [imageError, setImageError] = useState(false);
@@ -48,7 +49,7 @@ const HeroImage = () => {
 };
 
 // URL de base du site pour les meta tags
-const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://domicares.com';
+const SITE_URL = import.meta.env.VITE_SITE_URL || `https://${SITE_HOST}`;
 const OG_IMAGE_URL = `${SITE_URL}/og-image.jpg`;
 
 const Index = () => {

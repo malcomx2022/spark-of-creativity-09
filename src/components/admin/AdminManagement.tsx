@@ -236,7 +236,7 @@ export function AdminManagement() {
                 id="email"
                 autoComplete="off"
                 type="email"
-                placeholder="admin@domicares.com"
+                placeholder="admin@domicares.life"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />

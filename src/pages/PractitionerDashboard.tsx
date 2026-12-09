@@ -33,6 +33,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, errorMessage, isApiError } from '@/lib/api';
 import { getKYCMessage, calculateMonthlyTotalMinutes } from '@/lib/practitionerHelpers';
 import Header from '@/components/Header';
+import { SUPPORT_EMAIL } from '@/lib/contact';
 
 // Lazy load dashboard tabs
 const ProfessionalProfileSection = lazy(() => import('@/components/dashboard/practitioner/ProfessionalProfileSection').then(m => ({ default: m.ProfessionalProfileSection })));
@@ -332,12 +333,12 @@ export default function PractitionerDashboard() {
               )}
               {practitioner.kyc_status === 'incomplete' && (
                 <p className="text-sm text-muted-foreground mt-4">
-                  Veuillez compléter votre dossier dans l'onglet "Profil" ou contactez le support : support@domicares.life
+                  Veuillez compléter votre dossier dans l'onglet "Profil" ou contactez le support : {SUPPORT_EMAIL}
                 </p>
               )}
               {practitioner.kyc_status === 'rejected' && (
                 <p className="text-sm text-muted-foreground mt-4">
-                  Veuillez contacter le support pour plus d'informations : support@domicares.life
+                  Veuillez contacter le support pour plus d'informations : {SUPPORT_EMAIL}
                 </p>
               )}
             </CardContent>

@@ -47,3 +47,12 @@ it('does not clear the form on an unaccepted response', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('pas été accepté');
   expect(screen.getByLabelText('Message')).toHaveValue('Message complet de recette');
 });
+
+// Document 15 §66 : coordonnées réelles du support, plus les numéros à 8 chiffres ni les adresses domicares.com.
+it('affiche les coordonnées du support fournies par l’équipe', () => {
+  const { container } = render(<Contact />);
+  expect(screen.getByRole('link', { name: '+229 01 96 59 24 61' })).toHaveAttribute('href', 'tel:+2290196592461');
+  expect(screen.getByRole('link', { name: 'support@domicares.life' })).toHaveAttribute('href', 'mailto:support@domicares.life');
+  expect(screen.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112');
+  expect(container.innerHTML).not.toMatch(/domicares\.com|22997123456|22996789012/);
+});

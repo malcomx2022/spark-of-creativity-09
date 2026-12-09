@@ -18,6 +18,7 @@ import logoImage from "@/assets/logo.png";
 import QRCode from "qrcode";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { SUPPORT_EMAIL } from '@/lib/contact';
 
 interface PayoutsSectionProps {
   practitionerId: string;
@@ -340,7 +341,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
       doc.setTextColor(100);
       doc.text("Domicares - Soins à domicile", 60, 12);
       doc.text("Cotonou, Bénin", 60, 16);
-      doc.text("contact@domicares.com", 60, 20);
+      doc.text(SUPPORT_EMAIL, 60, 20);
       
       // QR Code
       doc.addImage(qrCodeDataUrl, 'PNG', pageWidth - 35, 8, 25, 25);

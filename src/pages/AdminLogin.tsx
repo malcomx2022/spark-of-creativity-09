@@ -93,7 +93,7 @@ export default function AdminLogin() {
                   <Input
                     id="email" autoComplete="username"
                     type="email"
-                    placeholder="admin@domicares.com"
+                    placeholder="admin@domicares.life"
                     value={formData.email}
                     onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
                     required

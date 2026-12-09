@@ -16,6 +16,7 @@ import { LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tool
 import { formatAmount, PAYOUT_STATUS_LABELS } from "@/lib/payment-config";
 import logoImage from "@/assets/logo.png";
 import QRCode from "qrcode";
+import { SUPPORT_EMAIL } from '@/lib/contact';
 
 interface CoachPayoutsSectionProps {
   coachId: string;
@@ -341,7 +342,7 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
       doc.setTextColor(100);
       doc.text("Domicares - Coaching Sportif", 60, 12);
       doc.text("Cotonou, Bénin", 60, 16);
-      doc.text("contact@domicares.com", 60, 20);
+      doc.text(SUPPORT_EMAIL, 60, 20);
       
       // QR Code
       doc.addImage(qrCodeDataUrl, 'PNG', pageWidth - 35, 8, 25, 25);
