@@ -234,7 +234,7 @@ export function FinanceSection() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
-              Fonds en rétention (48h)
+              Fonds en rétention
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -283,7 +283,7 @@ export function FinanceSection() {
               <span className="font-medium">Workflow de reversement :</span>
               <Badge variant="outline">1. Patient paie</Badge>
               <span>→</span>
-              <Badge variant="secondary">2. Fonds retenus 48h</Badge>
+              <Badge variant="secondary">2. Fonds retenus</Badge>
               <span>→</span>
               <Badge variant="default">3. Release auto</Badge>
               <span>→</span>
