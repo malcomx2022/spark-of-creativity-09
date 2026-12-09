@@ -2880,3 +2880,60 @@ de « Release Fonds » la donne.
   pendant la reconstruction et la relance du serveur de recette local, a compté 1 échec. Le nom du test n'a pas été
   capturé, si bien que la cause n'est pas établie.
 
+## 62. Tableau de bord coach : revenus nets calculés par l'API, avec la commission configurée — 9 décembre 2026
+
+**Constat.** La carte « Revenus (net, 100 derniers) » du tableau de bord coach recalculait les revenus dans le
+navigateur :
+
+- avec `COACH_REVENUE_RATE = 0.63` (`lib/session-validation.ts`), soit 37 % de commission, alors que le
+  commentaire voisin annonçait 95 %. L'API prélève la commission configurée, `payment_commission_rate`, soit 5 %
+  par défaut (`parseFeeConfig`) ;
+- sur les 100 premiers éléments chargés pour les listes (séances et rendez-vous), et non sur toutes les données.
+
+Les trois indicateurs de la carte (séances à venir, participants, revenus) suivaient le même calcul local.
+Pourtant, `GET /stats/coach` les calcule déjà côté serveur, sur toutes les données et avec le taux configuré,
+mais le front ne l'appelait pas. Exemple mesuré : 2 consultations terminées à 10 000 FCFA donnaient 12 600 FCFA
+affichés, pour 19 000 FCFA réellement dus au coach.
+
+**Décision.** Brancher le tableau de bord sur `GET /stats/coach` et retirer le taux du front. Aucune règle
+de calcul n'est dupliquée, et l'API ne change pas.
+
+**Correction :**
+
+- `hooks/useCoachStats.ts` (nouveau) :
+  - lit `GET /stats/coach` ;
+  - se rafraîchit, comme les listes du tableau de bord, quand un rendez-vous, une séance ou une inscription
+    change (`onTableChange`).
+- `components/coach/CoachStatsCards.tsx` (nouveau) :
+  - les trois cartes, alimentées par cette réponse ;
+  - « Revenus nets » indique la commission appliquée (« après 5 % de commission ») ;
+  - pendant le chargement ou en cas d'erreur, « — » s'affiche, jamais un montant estimé.
+- `pages/CoachDashboard.tsx` : le calcul local (`useMemo`) est remplacé par ces composants. Les listes gardent
+  leur chargement par 100.
+- `lib/session-validation.ts` : `COACH_REVENUE_RATE` supprimé, faute d'autre usage.
+
+**Limite connue, inchangée.** `GET /stats/coach` estime le net par montant brut × (1 − commission). Ce calcul
+est exact avec la configuration par défaut, où les frais de passerelle sont payés par la plateforme. Si
+`payment_gateway_fees.paid_by` passait à `patient`, il surestimerait le net du coach. L'onglet « Revenus »
+(`CoachPayoutsSection`) additionne, lui, le `net_amount` enregistré de chaque paiement.
+
+**Preuves :**
+
+- `components/__tests__/CoachStatsCards.test.tsx` (nouveau), 3 tests :
+  - les montants viennent de `/stats/coach`. 19 000 FCFA et « après 5 % de commission » s'affichent, et non
+    12 600 ;
+  - le rafraîchissement suit un changement de rendez-vous ou de séance, puis le désabonnement au démontage ;
+  - sans profil coach, il n'y a ni appel ni montant.
+
+  Ces tests portent sur des modules nouveaux : sur le code antérieur, ils échouent à l'import.
+- Chromium, recette locale, API réelle, compte coach de recette, 2 consultations terminées à 10 000 FCFA
+  insérées :
+  - avant : « Revenus (net, 100 derniers) 12 600 FCFA » ;
+  - après : « Revenus nets 19 000 FCFA, … après 5 % de commission », à 1280 et 390 px, sans débordement.
+
+  Données de recette restaurées : rendez-vous ajoutés et jetons de la séance supprimés.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 321 tests ok (318 + 3), `npm run lint` ok,
+  `npm run build` ok, `npx playwright test --project chromium` 40 ok.
+- API non modifiée ; `GET /stats/coach` reste couvert par `test/support-disputes.e2e-spec.ts` (taux 0,95,
+  19 000 pour 2 consultations à 10 000).
+
