@@ -7,6 +7,7 @@ import type { DB, LedgerAccountType, LedgerOwnerType, PractitionerPayout } from 
 import { DispatchService } from '../notifications/dispatch.service';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { BalancesService, parseGroupSessionRef } from '../payments/balances.service';
+import { paymentHasActiveDispute } from '../payments/dispute-hold';
 import { FEDAPAY_CLIENT, FedaPayError, fedapayMode, type FedaPayClient, type FedaPayPayout } from '../payments/fedapay.client';
 import { PaymentsService, type WebhookPayload } from '../payments/payments.service';
 import type { AdminPaymentsQuery, CreateBatchDto, CreatePayoutDto, ListQuery, PaymentInfoDto, PayoutsQuery, ReconciliationDto, RefundDto, WebhookEventsQuery } from './finance.dto';
@@ -352,7 +353,13 @@ export class FinanceService implements OnModuleInit {
     const details = previous?.account_details && typeof previous.account_details === 'object' ? (previous.account_details as Record<string, unknown>) : {};
     await trx.updateTable('practitioner_payouts').set({ status: 'failed', processed_at: new Date(), account_details: JSON.stringify({ ...details, error: reason, failed_at: new Date().toISOString() }) }).where('id', '=', payoutId).execute();
     const linked = await trx.selectFrom('payout_payments').select('payment_id').where('payout_id', '=', payoutId).execute();
-    if (linked.length) await trx.updateTable('payments').set({ payout_status: 'ready', updated_at: new Date() }).where('id', 'in', linked.map((l) => l.payment_id)).where('payout_status', '=', 'paid').execute();
+    if (linked.length) {
+      const ids = linked.map((l) => l.payment_id);
+      await trx.updateTable('payments').set({ payout_status: 'ready', updated_at: new Date() }).where('id', 'in', ids).where('payout_status', '=', 'paid').where(({ not }) => not(paymentHasActiveDispute())).execute();
+      // Document 15 §55 : un paiement dont le rendez-vous est en litige revient en retenue, pas en disponible.
+      // Réservé sans être encore parti (`ready`) ou déjà marqué `paid` : même règle.
+      await trx.updateTable('payments').set({ payout_status: 'held', updated_at: new Date() }).where('id', 'in', ids).where('payout_status', 'in', ['paid', 'ready']).where(paymentHasActiveDispute()).execute();
+    }
     await trx.deleteFrom('payout_payments').where('payout_id', '=', payoutId).execute();
     await this.balances.recompute(trx, practitionerId);
     if (userId) await this.inApp.notifyUser(trx, userId, { title: '❌ Échec du reversement', message: `Le reversement de ${amount.toLocaleString('fr-FR')} XOF a échoué : ${reason}. Veuillez vérifier vos informations de paiement.`, type: 'payout', link: '/dashboard/practitioner?tab=payouts' });
@@ -792,9 +799,12 @@ export class FinanceService implements OnModuleInit {
   // ---------------------------------------------------------------------------
   // Libération des fonds, réparation, réconciliation
   // ---------------------------------------------------------------------------
-  /** Ex release-held-funds : held → ready une fois hold_until dépassé. */
+  /**
+   * Ex release-held-funds : held → ready une fois hold_until dépassé. Document 15 §55 : les fonds d'un
+   * rendez-vous dont un litige est ouvert ou en cours d'examen restent retenus jusqu'à sa résolution.
+   */
   async releaseHeldFunds(adminId?: string) {
-    const due = await this.database.runAs(SERVICE_CONTEXT, (trx) => trx.selectFrom('payments').select(['id', 'appointment_id', 'amount', 'net_amount']).where('payout_status', '=', 'held').where('status', 'in', REFUNDABLE as never).where('hold_until', '<', new Date()).orderBy('hold_until').limit(500).execute());
+    const due = await this.database.runAs(SERVICE_CONTEXT, (trx) => trx.selectFrom('payments').select(['id', 'appointment_id', 'amount', 'net_amount']).where('payout_status', '=', 'held').where('status', 'in', REFUNDABLE as never).where('hold_until', '<', new Date()).where(({ not }) => not(paymentHasActiveDispute())).orderBy('hold_until').limit(500).execute());
     const results = { total: due.length, released: 0, failed: 0, errors: [] as Array<{ payment_id: string; error: string }> };
     for (const p of due) {
       try {

@@ -64,6 +64,17 @@ it('patient : un problème signalé crée un litige sur ce rendez-vous', async (
     appointmentId: 'rdv-1', subject: 'Problème avec la consultation - Inf. Koffi', description: 'Le praticien n’est pas venu', priority: 'high',
   }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  // Document 15 §55 : le litige suspend la confirmation automatique, et les textes le disent.
+  expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({
+    title: 'Problème signalé', description: expect.stringContaining('ne sera pas confirmée automatiquement'),
+  }));
+});
+
+it('patient : la confirmation automatique est annoncée sauf signalement (document 15 §55)', async () => {
+  const user = mount('patient');
+  expect(screen.getByText(/sans signalement, elle est confirmée automatiquement/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Confirmer la consultation' }));
+  expect(await screen.findByRole('dialog', { name: 'Confirmation de consultation' })).toHaveTextContent('sauf si vous signalez un problème');
 });
 
 it('praticien : la consultation attend la confirmation du patient, sans action de confirmation', () => {

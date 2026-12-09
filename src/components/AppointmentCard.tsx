@@ -219,8 +219,8 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
             <Info className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <AlertDescription className="text-sm text-indigo-700 dark:text-indigo-300">
               {userRole === 'patient'
-                ? `${appointment.practitionerName} a terminé la consultation. Confirmez qu'elle a bien eu lieu ou signalez un problème. Sans réponse sous 24 h, elle est confirmée automatiquement.`
-                : 'Consultation terminée. Le patient a 24 h pour la confirmer ou signaler un problème ; sans réponse, elle est confirmée automatiquement.'}
+                ? `${appointment.practitionerName} a terminé la consultation. Confirmez qu'elle a bien eu lieu ou signalez un problème. Sans réponse sous 24 h et sans signalement, elle est confirmée automatiquement.`
+                : 'Consultation terminée. Le patient a 24 h pour la confirmer ou signaler un problème ; sans réponse ni signalement, elle est confirmée automatiquement.'}
             </AlertDescription>
           </Alert>
         )}
