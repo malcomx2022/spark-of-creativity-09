@@ -158,12 +158,9 @@ export function TriageForm() {
               Voir l'historique
             </Button>
             {result.urgencyLevel === 'immediate' && (
-              <Button 
-                onClick={() => window.location.href = 'tel:15'}
-                variant="default"
-                className="flex-1"
-              >
-                Appeler le 15
+              // Document 15 §64 : SAMU-Bénin (112), comme l'en-tête et le pied de page ; le 15 est le SAMU français.
+              <Button asChild variant="default" className="flex-1">
+                <a href="tel:112">Appeler le 112</a>
               </Button>
             )}
           </div>

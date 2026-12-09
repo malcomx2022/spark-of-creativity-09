@@ -40,3 +40,17 @@ it('questionnaire complet : réponses envoyées avec les symptômes par défaut,
   await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/triage', { consciousness: 'conscious', breathing: 'normal', 'chest-pain': 'none', bleeding: 'none', 'pain-level': 'moderate', symptoms: [] }));
   expect(await screen.findByText('Consultez dans la journée')).toBeInTheDocument();
 });
+
+// Document 15 §64 : le bouton d'urgence vitale composait le 15 (SAMU français), injoignable au Bénin.
+it('urgence vitale : lien d’appel vers le 112 (SAMU-Bénin)', async () => {
+  mocks.post.mockResolvedValue({ id: null, score: 30, maxScore: 25, saved: false, urgencyLevel: 'immediate', message: 'URGENCE VITALE - Intervention immédiate requise', recommendations: ['Appeler le 112 (SAMU) immédiatement'] });
+  const user = renderForm();
+  for (const label of ['Conscient et orienté', 'Respiration normale', 'Aucune', 'Aucun saignement', '4-6 (Modérée)']) {
+    await user.click(screen.getByLabelText(label));
+  }
+  await user.click(screen.getByRole('button', { name: "Calculer le niveau d'urgence" }));
+
+  const call = await screen.findByRole('link', { name: 'Appeler le 112' });
+  expect(call).toHaveAttribute('href', 'tel:112');
+  expect(screen.queryByText(/Appeler le 15\b/)).not.toBeInTheDocument();
+});

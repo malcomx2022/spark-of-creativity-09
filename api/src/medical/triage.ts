@@ -1,4 +1,7 @@
-/** Port de src/types/triage.ts — barème et seuils identiques (le score maximal réel est 37, l'affichage historique indique /25). */
+/**
+ * Barème et seuils du questionnaire de src/types/triage.ts (le score maximal réel est 37, l'affichage historique indique /25).
+ * Document 15 §64 : recommandations adaptées au Bénin (SAMU-Bénin au 112, liste ARCEP des numéros courts).
+ */
 import type { TriageAnswers } from './medical.dto';
 
 const SCORES: Record<string, Record<string, number>> = {
@@ -11,6 +14,9 @@ const SCORES: Record<string, Record<string, number>> = {
 };
 
 export const TRIAGE_MAX_SCORE = 25;
+
+/** Numéro court du SAMU-Bénin, celui que l'en-tête et le pied de page du site affichent déjà. */
+export const EMERGENCY_NUMBER = '112';
 
 export interface TriageResult {
   score: number;
@@ -26,8 +32,8 @@ export function calculateTriageScore(answers: TriageAnswers): TriageResult {
     if (!table) continue;
     for (const v of Array.isArray(value) ? value : [value]) score += table[v] ?? 0;
   }
-  if (score >= 15) return { score, urgencyLevel: 'immediate', message: 'URGENCE VITALE - Intervention immédiate requise', recommendations: ['Appeler le 15 (SAMU) immédiatement', 'Ne pas déplacer le patient', "Rester avec le patient jusqu'à l'arrivée des secours"] };
-  if (score >= 10) return { score, urgencyLevel: 'urgent', message: 'URGENCE - Consultation rapide nécessaire', recommendations: ['Consulter un médecin dans les 2 heures', 'Se rendre aux urgences ou appeler SOS Médecins', "Surveiller l'évolution des symptômes"] };
+  if (score >= 15) return { score, urgencyLevel: 'immediate', message: 'URGENCE VITALE - Intervention immédiate requise', recommendations: [`Appeler le ${EMERGENCY_NUMBER} (SAMU) immédiatement`, 'Ne pas déplacer le patient', "Rester avec le patient jusqu'à l'arrivée des secours"] };
+  if (score >= 10) return { score, urgencyLevel: 'urgent', message: 'URGENCE - Consultation rapide nécessaire', recommendations: ['Consulter un médecin dans les 2 heures', 'Se rendre au service des urgences le plus proche', "Surveiller l'évolution des symptômes"] };
   if (score >= 5) return { score, urgencyLevel: 'semi-urgent', message: 'Semi-urgent - Consultation dans les 24h recommandée', recommendations: ['Prendre rendez-vous avec votre médecin traitant', 'Consultation dans les 24 heures', 'Surveiller les symptômes'] };
   return { score, urgencyLevel: 'non-urgent', message: 'Non urgent - Consultation de routine', recommendations: ['Prendre rendez-vous avec votre médecin', "Pas d'urgence immédiate", 'Repos et surveillance'] };
 }
