@@ -3196,7 +3196,7 @@ commençant par 01. Aucune donnée enregistrée n'est migrée ; le numéro n'est
 - `src/components/__tests__/PaymentMethodPhone.test.tsx` (nouveau), 3 tests : saisie locale envoyée avec +229,
   ancien format à 8 chiffres accepté, numéro sans 01 signalé sans envoi. Les tests 1 et 3 échouent sur le code
   antérieur.
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 329 tests ok, `npm run lint` ok,
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 329 tests ok (333 après fusion de main et du §66), `npm run lint` ok,
   `npm run build` ok.
 - API (`api/`) : `npm run typecheck` ok, `npm test -- --runInBand` 212 tests ok, `npm run lint` ok,
   `npm run build` ok ; `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`, chargée comme en
