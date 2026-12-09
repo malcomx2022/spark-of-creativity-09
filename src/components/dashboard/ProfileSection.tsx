@@ -86,12 +86,8 @@ export function ProfileSection() {
         title: 'Profil mis à jour',
         description: 'Vos informations ont été enregistrées avec succès.',
       });
-    } catch (error) {
-      toast({
-        title: 'Erreur',
-        description: 'Impossible de mettre à jour le profil.',
-        variant: 'destructive',
-      });
+    } catch {
+      // Document 15 §49 : useUpdateProfile affiche le message de l'API (numéro déjà utilisé…).
     }
   };
 
@@ -122,15 +118,25 @@ export function ProfileSection() {
   // Supprimer un contact
   const handleDeleteContact = async () => {
     if (!contactToDelete || !user?.id) return;
-    await deleteContact.mutateAsync({ contactId: contactToDelete, userId: user.id });
-    setContactToDelete(null);
+    try {
+      await deleteContact.mutateAsync({ contactId: contactToDelete, userId: user.id });
+    } catch {
+      // Message affiché par useDeleteEmergencyContact.
+    } finally {
+      setContactToDelete(null);
+    }
   };
 
   // Supprimer une adresse
   const handleDeleteAddress = async () => {
     if (!addressToDelete || !user?.id) return;
-    await deleteAddress.mutateAsync({ addressId: addressToDelete, userId: user.id });
-    setAddressToDelete(null);
+    try {
+      await deleteAddress.mutateAsync({ addressId: addressToDelete, userId: user.id });
+    } catch {
+      // Message affiché par useDeleteAddress.
+    } finally {
+      setAddressToDelete(null);
+    }
   };
 
   if (isLoading) {

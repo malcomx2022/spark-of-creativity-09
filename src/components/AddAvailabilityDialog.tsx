@@ -51,30 +51,9 @@ export function AddAvailabilityDialog({ practitionerId, trigger }: AddAvailabili
 
       setFormData({ day_of_week: 1, start_time: '09:00', end_time: '17:00' });
       setOpen(false);
-    } catch (error: unknown) {
-      // Détecter l'erreur de contrainte UNIQUE (code PostgreSQL 23505)
-      const errorMessage = (error instanceof Error ? error.message : String(error ?? "")) || '';
-      const isUniqueViolation =
-        errorMessage.includes('23505') ||
-        errorMessage.includes('unique') ||
-        errorMessage.includes('duplicate') ||
-        errorMessage.includes('already exists') ||
-        (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505');
-
-      if (isUniqueViolation) {
-        toast({
-          title: 'Créneau déjà existant',
-          description: `Ce créneau existe déjà pour le ${DAYS_FR[formData.day_of_week]}. Veuillez choisir un autre horaire.`,
-          variant: 'destructive',
-        });
-      } else {
-        console.error('[Availability] Erreur lors de l\'ajout du créneau:', error);
-        toast({
-          title: 'Erreur',
-          description: 'Impossible d\'ajouter le créneau. Veuillez réessayer.',
-          variant: 'destructive',
-        });
-      }
+    } catch {
+      // Document 15 §49 : useCreateAvailability affiche le message de l'API (chevauchement : 409) ;
+      // un second toast le remplaçait (un seul toast visible). La fenêtre reste ouverte pour corriger.
     }
   };
 

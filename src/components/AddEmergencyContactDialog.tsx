@@ -6,7 +6,7 @@ import { PhoneInput } from '@/components/ui/phone-input';
 import { BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER } from '@/lib/benin-phone';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { api } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 
@@ -48,7 +48,7 @@ export function AddEmergencyContactDialog({ userId }: AddEmergencyContactDialogP
     } catch (error) {
       toast({
         title: 'Erreur',
-        description: 'Impossible d\'ajouter le contact.',
+        description: errorMessage(error, 'Impossible d\'ajouter le contact.'),
         variant: 'destructive',
       });
     } finally {

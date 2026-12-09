@@ -64,7 +64,7 @@ export function AddAddressDialog({ userId }: AddAddressDialogProps) {
     } catch (error) {
       toast({
         title: 'Erreur',
-        description: 'Impossible d\'ajouter l\'adresse.',
+        description: errorMessage(error, 'Impossible d\'ajouter l\'adresse.'),
         variant: 'destructive',
       });
     } finally {

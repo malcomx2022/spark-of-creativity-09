@@ -2235,6 +2235,61 @@ brancher, la section présentait aussi ces défauts :
   - Remise en état : note de test supprimée, sans partage, notification ni message créés ; rendez-vous remis en
     `confirmed` ; `updated_at` de la note existante restauré, déclencheur suspendu le temps de cette mise à jour.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 307 tests ok, `npm run lint` ok, `npm run build` ok,
+
+## 49. Erreurs d'enregistrement : le message de l'API reste celui qu'on lit — 9 décembre 2026
+
+**Constat.** Un seul toast est visible à la fois (`TOAST_LIMIT = 1` dans `hooks/use-toast.ts`). Trois défauts
+masquaient le motif d'un refus de l'API, alors qu'il est rédigé pour l'utilisateur, en français, y compris pour une
+erreur 500 et une coupure réseau.
+- *Message remplacé.* Les hooks de mutation affichent déjà le message de l'API. Plusieurs composants affichaient
+  ensuite leur propre toast générique, qui remplaçait le premier :
+  - ajout d'un créneau : « Ce créneau chevauche une disponibilité existante » devenait « Impossible d'ajouter le
+    créneau. Veuillez réessayer. » La détection locale d'un doublon cherchait `23505` ou `duplicate` dans le texte et
+    ne voyait jamais le 409 de l'API ;
+  - profil du patient : « Ce numéro de téléphone est déjà utilisé » devenait « Impossible de mettre à jour le profil. » ;
+  - dossier médical : même remplacement.
+- *Message ignoré.* D'autres écrans appellent l'API sans hook qui affiche l'erreur, et montraient un texte fixe :
+  - patient : ajout d'un contact d'urgence ou d'une adresse ;
+  - messagerie : fenêtre de contact et conversation ;
+  - nouvelle demande de rendez-vous ;
+  - praticien : profil professionnel, compte rendu de consultation, suppression d'un créneau ou d'une exception,
+    passage en ligne ou hors ligne, photo de profil.
+- *Rejets non gérés.* Plusieurs appels `await mutateAsync` n'avaient pas de `catch`. Le hook affichait l'erreur,
+  mais la promesse rejetée restait sans gestionnaire :
+  - modification d'une adresse ou d'un contact d'urgence ;
+  - suppression d'une adresse ou d'un contact ;
+  - remise à zéro et suppression des tentatives OTP (administration).
+
+**Correction.**
+- Une seule source de message par écran. Là où le hook affiche l'erreur, le composant n'ajoute plus de toast : il
+  arrête simplement le parcours. Le message de succès n'est pas affiché, et la fenêtre reste ouverte avec la saisie.
+- Ailleurs, la description devient `errorMessage(error, <texte précédent>)`. L'ancien texte ne sert plus que si
+  l'erreur n'a pas de message.
+- Les appels sans `catch` gèrent le rejet. Les fenêtres de confirmation de suppression se ferment comme avant.
+- Ne changent pas : les appels à l'API, les messages de succès, les validations locales et les parcours de paiement.
+  Les écrans FedaPay ne sont pas modifiés : leurs messages relèvent des documents 08 et 09.
+
+**Contrôles** (09/12/2026, Node 22).
+- `components/__tests__/MutationErrorMessages.test.tsx` (nouveau), 4 tests avec le vrai `Toaster` :
+  - un créneau qui chevauche (409) affiche le message de l'API, sans le texte générique, et la fenêtre reste ouverte ;
+  - le profil avec un numéro déjà utilisé (409) affiche « Ce numéro de téléphone est déjà utilisé » ;
+  - l'ajout d'un contact d'urgence refusé (400) affiche le message de l'API ;
+  - l'échec de modification d'un contact garde la fenêtre ouverte, sans rejet non géré.
+  - Sur le code antérieur, les 4 tests échouent.
+- `ContactDialog.test.tsx` : le mock de `@/lib/api` fournit le vrai `errorMessage`, et l'échec d'envoi vérifie
+  désormais que le motif est affiché.
+- Preview Chromium à 1280 px, comptes praticien et patiente de recette, API et PostgreSQL 16 locaux. Les deux refus
+  n'écrivent rien en base :
+  - Créneau du lundi de 09:00 à 17:00, qui chevauche celui de 08:00 à 12:00 : l'API répond 409. Avant, le toast
+    affichait « Impossible d'ajouter le créneau. Veuillez réessayer. » ; après, il affiche « Ce créneau chevauche une
+    disponibilité existante ».
+  - Numéro de la patiente remplacé par celui d'un autre compte de recette : l'API répond 409. Avant, le toast
+    affichait « Impossible de mettre à jour le profil. » ; après, « Ce numéro de téléphone est déjà utilisé ».
+- Constat hors lot, à traiter ensuite. Un premier essai a saisi le numéro au format local `0198722762` dans le
+  profil du patient. L'API l'a accepté (200) et l'a enregistré sous la forme invalide `+0198722762`. Le champ n'a pas
+  de contrôle de format, et `PATCH /profile` n'exige que 8 caractères. Le numéro a été remis à sa valeur, mais
+  `updated_at` est resté à la date de l'essai, car sa valeur d'origine n'est pas connue.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 307 tests ok (avec les tests du §48, après retrait des 4 tests du §50), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
 
 ## 50. Composants non branchés supprimés — 9 décembre 2026

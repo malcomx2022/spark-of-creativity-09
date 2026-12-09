@@ -1,4 +1,5 @@
 import type { PractitionerProfile } from "@/types/practitioner";
+import { errorMessage } from '@/lib/api';
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -135,7 +136,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
         toast({ title: 'Exception supprimée' });
       }
     } catch (error) {
-      toast({ title: 'Erreur', description: 'Impossible de supprimer.', variant: 'destructive' });
+      toast({ title: 'Erreur', description: errorMessage(error, 'Impossible de supprimer.'), variant: 'destructive' });
     } finally {
       setDeleteTarget(null);
     }
@@ -155,7 +156,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
     } catch (error) {
       toast({
         title: "Erreur",
-        description: "Impossible de mettre à jour votre statut.",
+        description: errorMessage(error, "Impossible de mettre à jour votre statut."),
         variant: "destructive",
       });
     }

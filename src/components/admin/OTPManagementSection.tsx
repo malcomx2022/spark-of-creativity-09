@@ -118,11 +118,12 @@ export function OTPManagementSection() {
 
   // Le journal d'audit est alimenté par l'API pour ces deux actions.
   const handleReset = async (phoneNumber: string) => {
-    await resetAttempts.mutateAsync(phoneNumber);
+    // Les hooks affichent le succès ou l'erreur ; le rejet ne doit pas rester non géré.
+    await resetAttempts.mutateAsync(phoneNumber).catch(() => undefined);
   };
 
   const handleDelete = async (attemptId: string) => {
-    await deleteAttempt.mutateAsync(attemptId);
+    await deleteAttempt.mutateAsync(attemptId).catch(() => undefined);
   };
 
   const getStatusBadge = (status: string) => {
