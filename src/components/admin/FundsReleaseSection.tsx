@@ -137,14 +137,15 @@ export function FundsReleaseSection() {
 
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
-            <div>
+          {/* Document 15 §60 : titre et actions s'empilent sous 640 px (débordement à 320/390 px). */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="min-w-0">
               <CardTitle>Release automatique des fonds</CardTitle>
               <CardDescription>
                 Les fonds sont automatiquement libérés toutes les heures après expiration de la période de hold
               </CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
                 size="sm"
