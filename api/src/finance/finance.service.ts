@@ -827,10 +827,21 @@ export class FinanceService implements OnModuleInit {
 
   async heldPayments() {
     return this.database.runAs(SERVICE_CONTEXT, async (trx) => {
-      const rows = await trx.selectFrom('payments').leftJoin('appointments', 'appointments.id', 'payments.appointment_id').select(['payments.id', 'payments.amount', 'payments.net_amount', 'payments.hold_until', 'payments.created_at', 'payments.appointment_id', 'appointments.practitioner_id', 'appointments.practitioner_name']).where('payments.payout_status', '=', 'held').where('payments.status', 'in', REFUNDABLE as never).orderBy('payments.hold_until', 'asc').execute();
+      // Document 15 §59 : `under_dispute` signale un litige actif sur le rendez-vous ; ces fonds ne sont pas
+      // libérables (releaseHeldFunds les ignore, §55) et sortent de ready_count / ready_amount.
+      const rows = await trx.selectFrom('payments').leftJoin('appointments', 'appointments.id', 'payments.appointment_id').select(['payments.id', 'payments.amount', 'payments.net_amount', 'payments.hold_until', 'payments.created_at', 'payments.appointment_id', 'appointments.practitioner_id', 'appointments.practitioner_name']).select(paymentHasActiveDispute().as('under_dispute')).where('payments.payout_status', '=', 'held').where('payments.status', 'in', REFUNDABLE as never).orderBy('payments.hold_until', 'asc').execute();
       const now = Date.now();
       const amount = (r: (typeof rows)[number]) => r.net_amount ?? r.amount;
-      return { data: rows, ready_count: rows.filter((r) => r.hold_until && r.hold_until.getTime() <= now).length, total_held_amount: rows.reduce((s, r) => s + amount(r), 0), ready_amount: rows.filter((r) => r.hold_until && r.hold_until.getTime() <= now).reduce((s, r) => s + amount(r), 0) };
+      const ready = rows.filter((r) => !r.under_dispute && r.hold_until && r.hold_until.getTime() <= now);
+      const disputed = rows.filter((r) => r.under_dispute);
+      return {
+        data: rows,
+        ready_count: ready.length,
+        total_held_amount: rows.reduce((s, r) => s + amount(r), 0),
+        ready_amount: ready.reduce((s, r) => s + amount(r), 0),
+        disputed_count: disputed.length,
+        disputed_amount: disputed.reduce((s, r) => s + amount(r), 0),
+      };
     });
   }
 

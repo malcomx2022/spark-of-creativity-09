@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Loader2, Play, RefreshCw, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { Loader2, Play, RefreshCw, Clock, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
 /** Ligne de GET /admin/finance/held-funds (praticien du rendez-vous aplati). */
@@ -19,6 +19,8 @@ interface HeldPayment {
   appointment_id: string | null;
   practitioner_id: string | null;
   practitioner_name: string | null;
+  /** Litige actif sur le rendez-vous : fonds non libérables tant qu'il n'est pas traité (doc 15 §55, §59). */
+  under_dispute?: boolean;
 }
 
 export function FundsReleaseSection() {
@@ -51,12 +53,11 @@ export function FundsReleaseSection() {
   });
 
   const now = new Date();
-  const readyToRelease = heldPayments.filter(
-    (p) => p.hold_until && new Date(p.hold_until) <= now
-  );
-  const stillHeld = heldPayments.filter(
-    (p) => p.hold_until && new Date(p.hold_until) > now
-  );
+  // Document 15 §59 : un paiement sous litige actif n'est pas libérable, même après la période de hold.
+  const isReleasable = (p: HeldPayment) => !p.under_dispute && !!p.hold_until && new Date(p.hold_until) <= now;
+  const readyToRelease = heldPayments.filter(isReleasable);
+  const stillHeld = heldPayments.filter((p) => !isReleasable(p));
+  const disputedCount = heldPayments.filter((p) => p.under_dispute).length;
 
   const totalHeldAmount = heldPayments.reduce(
     (sum, p) => sum + (p.net_amount || p.amount),
@@ -102,7 +103,9 @@ export function FundsReleaseSection() {
             <div className="text-2xl font-bold text-secondary">
               {(totalHeldAmount - readyAmount).toLocaleString()} XOF
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{stillHeld.length} paiements</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {stillHeld.length} paiements{disputedCount > 0 ? `, dont ${disputedCount} sous litige` : ''}
+            </p>
           </CardContent>
         </Card>
         <Card>
@@ -190,7 +193,7 @@ export function FundsReleaseSection() {
                 <TableBody>
                   {heldPayments.map((payment) => {
                     const holdUntil = payment.hold_until ? new Date(payment.hold_until) : null;
-                    const isReady = holdUntil && holdUntil <= now;
+                    const isReady = isReleasable(payment);
                     const timeRemaining = holdUntil
                       ? Math.max(0, Math.floor((holdUntil.getTime() - now.getTime()) / 1000 / 60 / 60))
                       : 0;
@@ -211,7 +214,12 @@ export function FundsReleaseSection() {
                           {holdUntil ? holdUntil.toLocaleString('fr-FR') : '-'}
                         </TableCell>
                         <TableCell>
-                          {isReady ? (
+                          {payment.under_dispute ? (
+                            <Badge variant="destructive" className="gap-1">
+                              <AlertTriangle className="h-3 w-3" />
+                              Litige en cours
+                            </Badge>
+                          ) : isReady ? (
                             <Badge variant="default" className="gap-1">
                               <CheckCircle className="h-3 w-3" />
                               Prêt
@@ -224,7 +232,11 @@ export function FundsReleaseSection() {
                           )}
                         </TableCell>
                         <TableCell>
-                          {isReady ? (
+                          {payment.under_dispute ? (
+                            <span className="text-sm text-muted-foreground">
+                              Bloqué jusqu'au traitement du litige
+                            </span>
+                          ) : isReady ? (
                             <span className="text-sm text-primary font-medium">
                               Peut être libéré
                             </span>

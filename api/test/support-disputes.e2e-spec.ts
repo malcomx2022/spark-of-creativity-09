@@ -293,6 +293,15 @@ describe('Support, disputes & stats (e2e)', () => {
       const events = await db.db.selectFrom('payment_events').select('event_type').where('payment_id', '=', payment.id).execute();
       expect(events.map((e) => e.event_type)).toContain('funds_held_dispute');
       expect(await balance()).toMatchObject({ balance_available: 0, balance_on_hold: 8_500 });
+      // Document 15 §59 : le suivi des retenues signale le litige et ne compte pas ces fonds comme libérables.
+      const heldRow = async () => {
+        const held = await app.get(FinanceService).heldPayments();
+        const now = Date.now();
+        expect(held.ready_count).toBe(held.data.filter((r) => !r.under_dispute && r.hold_until && r.hold_until.getTime() <= now).length);
+        expect(held.disputed_count).toBe(held.data.filter((r) => r.under_dispute).length);
+        return held.data.find((r) => r.id === payment.id);
+      };
+      expect(await heldRow()).toMatchObject({ under_dispute: true });
       // Ni libération (hold_until dépassé) ni confirmation automatique (plus de 24 h) tant que le litige est actif.
       await app.get(FinanceService).releaseHeldFunds();
       await autoConfirm();
@@ -307,6 +316,7 @@ describe('Support, disputes & stats (e2e)', () => {
       // Résolu : les jobs reprennent.
       const resolved = await app.inject({ method: 'PATCH', url: `/api/admin/disputes/${id}`, headers: auth('support'), payload: { status: 'resolved', resolution: 'Séance reprogrammée.' } });
       expect(resolved.statusCode).toBe(200);
+      expect(await heldRow()).toMatchObject({ under_dispute: false });
       await app.get(FinanceService).releaseHeldFunds();
       await autoConfirm();
       expect((await read()).payout_status).toBe('ready');

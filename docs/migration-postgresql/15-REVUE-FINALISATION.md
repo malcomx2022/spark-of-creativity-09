@@ -2678,5 +2678,59 @@ Ne changent pas :
 
 **Contrôles** (09/12/2026, Node 22).
 - Aucune référence restante dans le dépôt actif (`grep`).
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 316 tests ok (aucun test ne portait sur ce hook),
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 316 tests ok (aucun test ne portait sur ce hook ; 318 après fusion du §59),
   `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok.
+
+## 59. Suivi des retenues : les fonds sous litige ne sont plus annoncés « prêts à libérer » — 9 décembre 2026
+
+**Constat.** Depuis le §55, `releaseHeldFunds` ignore les paiements dont le rendez-vous a un litige actif. Le suivi
+des retenues ne le savait pas :
+- `GET /admin/finance/held-funds` comptait dans `ready_count` et `ready_amount` tout paiement retenu dont
+  `hold_until` était dépassé ;
+- l'écran « Release Fonds » (`FundsReleaseSection`) refaisait le même calcul : « Prêt à libérer », badge « Prêt »,
+  bouton « Libérer manuellement (n) ».
+
+Un paiement sous litige y apparaissait libérable alors que la libération le laissait en retenue.
+
+**Décision.** Le suivi suit la règle du §55 : un paiement sous litige actif n'est pas libérable, quelle que soit son
+échéance. Il reste dans « Encore bloqué », et sa ligne l'indique.
+
+**Correction.**
+- API, `FinanceService.heldPayments` :
+  - chaque ligne porte `under_dispute`, calculé par la condition commune `paymentHasActiveDispute` ;
+  - `ready_count` et `ready_amount` excluent ces paiements ;
+  - `disputed_count` et `disputed_amount` s'ajoutent à la réponse.
+- Front, `FundsReleaseSection` :
+  - « Prêt à libérer » et le bouton de libération manuelle excluent les paiements sous litige ;
+  - « Encore bloqué » précise « dont n sous litige » ;
+  - la ligne affiche « Litige en cours » et « Bloqué jusqu'au traitement du litige ».
+- Ne changent pas :
+  - la libération elle-même (§55) ;
+  - les autres champs de la réponse.
+
+**Contrôles** (09/12/2026, Node 22).
+- `test/support-disputes.e2e-spec.ts`, cycle du §55 :
+  - sous litige, la ligne du paiement porte `under_dispute: true`, et `ready_count` et `disputed_count`
+    correspondent aux lignes renvoyées ;
+  - après résolution, `under_dispute: false`.
+
+  Ce test échoue sur le code antérieur.
+- `components/__tests__/FundsReleaseSection.test.tsx` (nouveau), 2 tests :
+  - un paiement échu sous litige n'est pas compté prêt : le bouton annonce 1 et non 2 ;
+  - sans paiement libérable, le bouton reste désactivé.
+
+  Ces 2 tests échouent sur le code antérieur.
+- Chromium, recette locale, API réelle, 1280 et 390 px. Deux paiements retenus échus sont insérés, l'un sous
+  litige actif :
+  - avant : les deux « Prêt », « Libérer manuellement (2) » ;
+  - après : 4 000 XOF prêts, 8 500 XOF bloqués « dont 1 sous litige », « Libérer manuellement (1) » et badge
+    « Litige en cours ».
+
+  Le débordement horizontal à 390 px vient du tableau ; il existe avant comme après ce lot. Données de recette
+  restaurées : mêmes compteurs de litiges, paiements, jetons, notifications et journaux qu'avant. Seul l'horodatage
+  de dernière connexion du compte admin de recette a changé, du fait de la connexion.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 318 tests ok (316 + 2), `npm run lint` ok,
+  `npm run build` ok, `npx playwright test --project chromium` 40 ok.
+- API (`api/`) : `npm run typecheck` ok, `npm test` 196 tests ok, `npm run lint` ok, `npm run build` ok ;
+  `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`) : 176 ok, 5 sautés (essais S3, sans MinIO
+  local ; joués par la CI).
