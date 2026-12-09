@@ -49,6 +49,9 @@ import {
 } from '@/lib/payment-config';
 import { useSavedPaymentMethods } from '@/hooks/useSavedPaymentMethods';
 import { normalizePhoneNumber } from '@/lib/phone-utils';
+import { PhoneInput } from '@/components/ui/phone-input';
+import { BENIN_LOCAL_NUMBER_LENGTHS, BENIN_MOBILE_MONEY_PATTERN } from '@/lib/fedapay-phone';
+import { BENIN_PHONE_PLACEHOLDER } from '@/lib/benin-phone';
 
 // Helper pour échapper les valeurs CSV
 const escapeCSV = (value: unknown): string => {
@@ -61,6 +64,8 @@ const escapeCSV = (value: unknown): string => {
   }
   return str;
 };
+
+const PAYMENT_METHOD_PHONE_ERROR = 'Format de numéro invalide. Utilisez +229XXXXXXXX ou +22901XXXXXXXX';
 
 export function PaymentsSection() {
   const { data: user } = useAuthUser();
@@ -79,6 +84,7 @@ export function PaymentsSection() {
   const [isPaymentMethodDialogOpen, setIsPaymentMethodDialogOpen] = useState(false);
   const [paymentProvider, setPaymentProvider] = useState('mtn');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [phoneError, setPhoneError] = useState<string | undefined>();
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [isReceiptDialogOpen, setIsReceiptDialogOpen] = useState(false);
 
@@ -200,16 +206,15 @@ export function PaymentsSection() {
   };
 
   const handleSavePaymentMethod = async () => {
-    const normalized = normalizePhoneNumber(phoneNumber);
+    // Document 15 §67 : même règle que le paiement (FedaPayWidget). Une saisie locale « 0166000001 » était
+    // enregistrée « +0166000001 », sans indicatif.
+    const normalized = normalizePhoneNumber(phoneNumber, { localNumberLengths: BENIN_LOCAL_NUMBER_LENGTHS });
 
-    if (!normalized) {
-      toast({
-        title: 'Erreur',
-        description: 'Veuillez entrer un numéro au format international (ex. +22912345678)',
-        variant: 'destructive',
-      });
+    if (!normalized || !BENIN_MOBILE_MONEY_PATTERN.test(normalized)) {
+      setPhoneError(PAYMENT_METHOD_PHONE_ERROR);
       return;
     }
+    setPhoneError(undefined);
 
     try {
       await addPaymentMethod({
@@ -656,7 +661,7 @@ export function PaymentsSection() {
         </CardContent>
        </Card>
 
-       <Dialog open={isPaymentMethodDialogOpen} onOpenChange={setIsPaymentMethodDialogOpen}>
+       <Dialog open={isPaymentMethodDialogOpen} onOpenChange={(open) => { setIsPaymentMethodDialogOpen(open); if (!open) setPhoneError(undefined); }}>
          <DialogContent>
            <DialogHeader>
              <DialogTitle>Ajouter un moyen de paiement</DialogTitle>
@@ -679,17 +684,23 @@ export function PaymentsSection() {
              </div>
              <div className="space-y-2">
                <Label htmlFor="phone">Numéro de téléphone</Label>
-               <Input
+               <PhoneInput
                  id="phone" autoComplete="tel"
-                 type="tel"
-                 placeholder="Ex: 0123456789"
                  value={phoneNumber}
-                 onChange={(e) => setPhoneNumber(e.target.value)}
+                 onChange={(value) => { setPhoneNumber(value); setPhoneError(undefined); }}
+                 countryCode="+229"
+                 localNumberLengths={BENIN_LOCAL_NUMBER_LENGTHS}
+                 validationPattern={BENIN_MOBILE_MONEY_PATTERN}
+                 placeholder={BENIN_PHONE_PLACEHOLDER}
+                 error={phoneError}
                />
+               <p className="text-sm text-muted-foreground">
+                 Les deux formats sont acceptés : avec ou sans le préfixe 01
+               </p>
              </div>
            </div>
            <DialogFooter>
-             <Button variant="outline" onClick={() => setIsPaymentMethodDialogOpen(false)}>
+             <Button variant="outline" onClick={() => { setIsPaymentMethodDialogOpen(false); setPhoneError(undefined); }}>
                Annuler
              </Button>
              <Button onClick={handleSavePaymentMethod}>

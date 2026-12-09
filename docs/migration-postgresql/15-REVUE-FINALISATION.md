@@ -3094,3 +3094,55 @@ Chromium sur `main` : aucune fenêtre ne s'ouvre au clic.
 
   Les 6 évaluations créées pour ces essais dans la base locale `domicares_rev` ont été supprimées : la table
   `triage_results` est revenue à 0 ligne, son état initial.
+
+## 67. Moyen de paiement enregistré : numéro saisi au format local, converti ou refusé — 9 décembre 2026
+
+Numérotation : le §66 est celui de la PR 214 (coordonnées du support), ouverte au moment de ce lot.
+
+**Constat.** Dans le tableau de bord patient, onglet « Paiements », la fenêtre « Ajouter un moyen de paiement »
+(`PaymentsSection`) avait un champ libre, avec l'exemple « Ex: 0123456789 ». `normalizePhoneNumber` n'ajoute
+l'indicatif +229 qu'à 8 chiffres : un numéro au format à 10 chiffres saisi localement, comme `0166000001`, partait
+`+0166000001`. L'API (`POST /payment-methods`) acceptait toute chaîne de 8 à 20 caractères : elle chiffrait et
+enregistrait ce numéro sans indicatif, et répondait 201. Le message d'erreur du front citait en outre un exemple
+faux, `+22912345678`.
+
+C'est le défaut du §53 (numéro du profil), resté sur le numéro Mobile Money enregistré, que le §53 laissait hors
+de son lot.
+
+**Décision.** Le moyen de paiement enregistré suit la règle du paiement Mobile Money, déjà appliquée par
+`FedaPayWidget` et l'API (`payments.dto.ts`) : +229 suivi de 8 chiffres (ancien format) ou de 10 chiffres
+commençant par 01. Aucune donnée enregistrée n'est migrée ; le numéro n'est affiché que masqué (`****0001`).
+
+**Correction :**
+
+- Front (`PaymentsSection`) :
+  - le champ utilise `PhoneInput` (+229, 8 ou 10 chiffres, `BENIN_MOBILE_MONEY_PATTERN`), comme `FedaPayWidget`,
+    avec la même aide : « Les deux formats sont acceptés : avec ou sans le préfixe 01 » ;
+  - `0166000001` part `+2290166000001` ;
+  - un numéro hors règle (`0266000001`) est signalé sur le champ, avec le message de `FedaPayWidget`, et rien
+    n'est envoyé.
+- API (`savePaymentMethodSchema`, `payment-methods.service.ts`) : le numéro normalisé doit respecter
+  `^\+229(01)?\d{8}$`, sinon 400 avec le message des paiements (« +229XXXXXXXX ou +22901XXXXXXXX »). Aucun
+  changement de route, de réponse, de chiffrement ni de schéma SQL.
+
+**Preuves :**
+
+- `api/src/payment-methods/payment-methods.schema.spec.ts` (nouveau), 9 tests : les deux formats acceptés, avec
+  ou sans espaces ; `0166000001`, `0123456789`, `+22912345`, `+33612345678` et `+229010166000001` refusés. Les
+  5 refus échouent sur le code antérieur.
+- `api/test/medical.e2e-spec.ts` : `0166000001` reçoit 400 et rien n'est enregistré ; `+229 01 66 00 00 01` est
+  enregistré et révélé `+2290166000001`.
+- `src/components/__tests__/PaymentMethodPhone.test.tsx` (nouveau), 3 tests : saisie locale envoyée avec +229,
+  ancien format à 8 chiffres accepté, numéro sans 01 signalé sans envoi. Les tests 1 et 3 échouent sur le code
+  antérieur.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 329 tests ok, `npm run lint` ok,
+  `npm run build` ok.
+- API (`api/`) : `npm run typecheck` ok, `npm test -- --runInBand` 212 tests ok, `npm run lint` ok,
+  `npm run build` ok ; `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`, chargée comme en
+  CI) : 177 ok, 5 sautés (essais S3, sans MinIO local ; joués par la CI).
+- Chromium, front `vite` et API locale sur une base PostgreSQL 16 jetable, compte patient de test :
+  - avant (front et API antérieurs), à 390 px : `0123456789` → `POST /payment-methods` avec `+0123456789`,
+    réponse 201 ;
+  - après, à 1280, 390 et 320 px : `0266000001` → aucun envoi, champ en rouge et message ; `0166000001` → envoi
+    de `+2290166000001`, moyen affiché `****0001`. Aucun débordement horizontal, à 320 px compris.
+  - Les bases `domicares_vis` et `domicares_e2e` ont été supprimées après les essais.

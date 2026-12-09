@@ -5,10 +5,20 @@ import { PhoneCipher } from '../common/utils/phone-cipher';
 import { APP_CONFIG, AppConfig } from '../config/config.module';
 import { DatabaseService } from '../database/database.service';
 
+/** Numéro Mobile Money béninois, ancien format à 8 chiffres ou format à 10 chiffres (01…). */
+const BENIN_MOBILE_MONEY_PHONE = /^\+229(01)?\d{8}$/;
+
 export const savePaymentMethodSchema = z.object({
   // Opérateurs Mobile Money du Bénin ; `orange` (absent au Bénin) n'est plus accepté (m6).
   provider: z.enum(['mtn', 'moov']),
-  phoneNumber: z.string().trim().min(8).max(20),
+  // Document 15 §67 : règle des paiements (`payments.dto.ts`), sur le numéro normalisé à l'enregistrement.
+  // Une saisie locale (« 0166000001 ») était enregistrée « +0166000001 », sans indicatif.
+  phoneNumber: z
+    .string()
+    .trim()
+    .min(8)
+    .max(20)
+    .refine((value) => BENIN_MOBILE_MONEY_PHONE.test(normalizePhoneNumber(value)), 'Le numéro doit être au format béninois : +229XXXXXXXX ou +22901XXXXXXXX'),
   setAsDefault: z.boolean().default(false),
 });
 export type SavePaymentMethodDto = z.infer<typeof savePaymentMethodSchema>;
