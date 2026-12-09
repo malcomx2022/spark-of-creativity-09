@@ -1,7 +1,7 @@
 # Guides utilisateurs DomiCares
 
 Guides d'utilisation de la plateforme, par profil, illustrés de captures d'écran de l'application
-réelle. État au 9 décembre 2026 (branche principale).
+réelle. État au 9 décembre 2026 (branche principale, après les correctifs de la PR #198).
 
 | Guide | Public | Contenu |
 |---|---|---|
