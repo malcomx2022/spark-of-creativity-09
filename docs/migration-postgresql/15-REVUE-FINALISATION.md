@@ -2237,6 +2237,44 @@ brancher, la section présentait aussi ces défauts :
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 307 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
 
+## 50. Composants non branchés supprimés — 9 décembre 2026
+
+**Constat.** Cinq composants front n'étaient importés par aucun écran : ni page, ni composant, ni import à la demande.
+Avant de choisir entre les brancher et les supprimer, on a vérifié pour chacun son utilité, les conflits possibles
+avec les parcours existants et l'existence d'un écran qui fait déjà le travail :
+- `CompleteConsultationForm` (compte rendu et clôture de la consultation en une fois). Fait doublon avec le bouton
+  « Terminer » du praticien, suivi de `ConsultationReportFormDialog` dans l'onglet « Rapports ». Ce dernier a les
+  mêmes champs, plus le partage au médecin traitant. Le brancher aurait ajouté une seconde façon de clôturer une
+  consultation.
+- `admin/PaymentsMonitoring`, avec `PaymentMetrics` et `RecentPaymentsTable`, qu'il était seul à utiliser. Fait
+  doublon avec l'onglet Finance de l'administration (Paiements, Réconciliation sur la même route
+  `/admin/finance/reconciliation`, Flux temps réel). `PaymentMetrics` recalculait aussi les indicateurs dans le
+  navigateur à partir de la liste des paiements.
+- `AppointmentSummary` (récapitulatif avant paiement). Aucun parcours ne l'utilise : le paiement s'ouvre directement
+  dans `FedaPayWidget`. Il calculait la part du praticien dans le navigateur, alors que les montants sont décidés par
+  l'API. Il annonçait aussi un blocage du créneau de « 15 minutes » codé en dur, alors que l'API fixe une date
+  d'expiration (`payment_expires_at`).
+- Les deux derniers composants ne sont pas supprimés dans ce lot :
+  - `PaymentDialog` fait doublon avec `FedaPayWidget` et `GroupSessionPaymentWidget`. Il est cité dans le document
+    08 (revue FedaPay) et sa suppression fera l'objet d'un lot distinct.
+  - `ConsultationConfirmation` est le seul utile : la confirmation de la consultation par le patient n'a aucun écran.
+    Il est corrigé puis branché au §51.
+
+**Correction.**
+- Suppression de six fichiers :
+  - composants : `CompleteConsultationForm.tsx`, `AppointmentSummary.tsx`, `admin/PaymentsMonitoring.tsx`,
+    `admin/PaymentMetrics.tsx`, `admin/RecentPaymentsTable.tsx` ;
+  - test propre au formulaire : `__tests__/CompleteConsultationForm.test.tsx` (4 tests, voir §18).
+- Ne changent pas : l'API, dont la route de compte rendu avec clôture (`completeAppointment`) et la réconciliation,
+  ainsi que les parcours de paiement et de clôture en service. Les mentions « ex CompleteConsultationForm » de l'API
+  et des hooks sont historiques.
+
+**Contrôles** (09/12/2026, Node 22).
+- Recherche dans `src/`, `tests/` et `api/src/` : aucune autre référence que les commentaires historiques.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 303 tests ok (4 tests retirés avec le formulaire),
+  `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé
+  localement ; il est couvert par la CI.
+
 ## 51. Confirmation de la consultation par le patient — 9 décembre 2026
 
 **Constat.** Quand le praticien termine une consultation (« Terminer »), l'API passe le rendez-vous en
@@ -2294,5 +2332,5 @@ aucun écran :
     - suppression du litige, des deux notifications (patiente et administrateur) et des sessions ouvertes par le
       test ;
     - les compteurs de litiges, de notifications et de messages sont revenus à leurs valeurs initiales.
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 311 tests ok, `npm run lint` ok, `npm run build` ok,
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 307 tests ok (après retrait des 4 tests de `CompleteConsultationForm`, §50), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
