@@ -7,7 +7,7 @@ réelle. État au 9 décembre 2026 (branche principale).
 |---|---|---|
 | [01 — Premiers pas](01-PREMIERS-PAS.md) | tous | pages publiques, recherche, inscription, connexion, contact |
 | [02 — Guide patient](02-GUIDE-PATIENT.md) | patients | rendez-vous, paiement Mobile Money, suivi, rapports, dossier médical, messagerie, notifications, support |
-| [03 — Guide praticien](03-GUIDE-PRATICIEN.md) | professionnels de santé | validation du dossier, demandes, suivi de visite, disponibilités, revenus, rapports, Academy |
+| [03 — Guide praticien](03-GUIDE-PRATICIEN.md) | professionnels de santé | validation du dossier, demandes, suivi de visite, disponibilités, revenus, rapports, notes de soin, Academy |
 | [04 — Guide coach](04-GUIDE-COACH.md) | coachs sportifs | séances de groupe, rendez-vous individuels, revenus, disponibilité et tarifs |
 | [05 — Guide administrateur](05-GUIDE-ADMINISTRATEUR.md) | équipe DomiCares | KYC, opérations, finance, support, conformité, audit, webhooks |
 
@@ -16,7 +16,7 @@ réelle. État au 9 décembre 2026 (branche principale).
 | Espace | Modules (onglet `?tab=`) |
 |---|---|
 | Patient `/dashboard/patient` | Rendez-vous (`appointments`), Séances de groupe (`group-sessions`), Évaluation santé (`triage`), Rapports (`reports`), Mon profil (`profile`), Dossier médical (`medical`), Paiements (`payments`), Messages (`messages`), Notifications (`notifications`), Avis (`reviews`), Support (`support`) |
-| Praticien `/dashboard/practitioner` | RDV (`appointments`), Profil (`profile`), Disponibilités (`availability`), Coordonnées (`payment-info`), Revenus (`payouts`), Rapports (`reports`), Messages (`messages`), Avis (`reviews`), Notifications (`notifications`), Support (`support`), Academy (`academy`, si activée) |
+| Praticien `/dashboard/practitioner` | RDV (`appointments`), Profil (`profile`), Disponibilités (`availability`), Coordonnées (`payment-info`), Revenus (`payouts`), Rapports (`reports`), Notes de soin (`care-notes`), Messages (`messages`), Avis (`reviews`), Notifications (`notifications`), Support (`support`), Academy (`academy`, si activée) |
 | Coach `/dashboard/coach` | Séances (`sessions`), Rendez-vous (`appointments`), Revenus (`revenue`), Disponibilité (`availability`), Profil (`profile`), Notifications (`notifications`), Support (`support`), Messages (`messages`) |
 | Administration `/admin` | Vue d'ensemble (`dashboard`), Admins (`admins`), KYC (`kyc`), Opérations (`operations`), Finance (`finance`), Support (`support`), OTP (`otp`), API (`api`), Conformité (`compliance`), Audit (`audit`), Webhooks (`webhooks`), Recherches (`search-activity`), Academy (`academy`) |
 
