@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar, Clock, MapPin, User, FileText, Phone, Info, Copy, Check } from 'lucide-react';
 import type { Appointment } from '@/types/appointment';
 import { ContactDialog } from '@/components/ContactDialog';
+import { ConsultationConfirmation } from '@/components/ConsultationConfirmation';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { formatDateFull } from '@/lib/date-utils';
@@ -49,6 +50,9 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
   const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [addressCopied, setAddressCopied] = useState(false);
+  const [consultationConfirmationOpen, setConsultationConfirmationOpen] = useState(false);
+  // Document 15 §51 : consultation terminée par le praticien, en attente de la réponse du patient.
+  const awaitingPatientConfirmation = appointment.status === 'awaiting_confirmation';
 
   const handleCopyAddress = async () => {
     try {
@@ -79,8 +83,11 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
         return 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20';
       case 'in-progress':
         return 'bg-blue-500/10 text-blue-700 border-blue-500/20';
+      case 'awaiting_confirmation':
+        return 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20';
       case 'completed':
         return 'bg-gray-500/10 text-gray-700 border-gray-500/20';
+      case 'cancelled_unpaid':
       case 'cancelled':
         return 'bg-red-500/10 text-red-700 border-red-500/20';
       case 'rejected':
@@ -102,10 +109,14 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
         return 'En attente';
       case 'in-progress':
         return 'En cours';
+      case 'awaiting_confirmation':
+        return userRole === 'patient' ? 'À confirmer' : 'En attente du patient';
       case 'completed':
         return 'Terminé';
       case 'cancelled':
         return 'Annulé';
+      case 'cancelled_unpaid':
+        return 'Annulé (non payé)';
       case 'rejected':
         return 'Refusé';
       default:
@@ -203,7 +214,23 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
           </Alert>
         )}
 
-        <div className="flex gap-2 pt-2">
+        {awaitingPatientConfirmation && (
+          <Alert className="bg-indigo-50 border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800">
+            <Info className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <AlertDescription className="text-sm text-indigo-700 dark:text-indigo-300">
+              {userRole === 'patient'
+                ? `${appointment.practitionerName} a terminé la consultation. Confirmez qu'elle a bien eu lieu ou signalez un problème. Sans réponse sous 24 h, elle est confirmée automatiquement.`
+                : 'Consultation terminée. Le patient a 24 h pour la confirmer ou signaler un problème ; sans réponse, elle est confirmée automatiquement.'}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <div className="flex flex-wrap gap-2 pt-2">
+          {userRole === 'patient' && awaitingPatientConfirmation && (
+            <Button onClick={() => setConsultationConfirmationOpen(true)} size="sm" className="flex-1">
+              Confirmer la consultation
+            </Button>
+          )}
           {userRole === 'practitioner' && appointment.status === 'awaiting_practitioner' && onConfirm && onReject && (
             <>
               <Button
@@ -235,7 +262,8 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
               Terminer
             </Button>
           )}
-          {appointment.status !== 'completed' && appointment.status !== 'cancelled' && appointment.status !== 'rejected' && onCancel && (
+          {/* Consultation déjà terminée : le patient confirme ou signale un problème, il ne l'annule pas. */}
+          {appointment.status !== 'completed' && appointment.status !== 'cancelled' && appointment.status !== 'rejected' && !awaitingPatientConfirmation && onCancel && (
             <Button onClick={() => setConfirmCancelOpen(true)} size="sm" variant="outline" className="flex-1">
               Annuler
             </Button>
@@ -251,6 +279,15 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
           </Button>
         </div>
       </CardContent>
+
+      {userRole === 'patient' && awaitingPatientConfirmation && (
+        <ConsultationConfirmation
+          open={consultationConfirmationOpen}
+          onOpenChange={setConsultationConfirmationOpen}
+          appointmentId={appointment.id}
+          practitionerName={appointment.practitionerName}
+        />
+      )}
 
       {user?.id && (
         <ContactDialog

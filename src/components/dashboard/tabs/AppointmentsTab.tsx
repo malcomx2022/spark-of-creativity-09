@@ -262,6 +262,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
       filtered = filtered.filter(apt => {
         if (statusFilter === 'confirmed') return apt.status === 'confirmed';
         if (statusFilter === 'awaiting') return apt.status === 'awaiting_practitioner' || apt.status === 'pending_payment';
+        if (statusFilter === 'to-confirm') return apt.status === 'awaiting_confirmation';
         if (statusFilter === 'completed') return apt.status === 'completed';
         if (statusFilter === 'cancelled') return apt.status === 'cancelled' || apt.status === 'rejected';
         return true;
@@ -526,6 +527,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
               <SelectItem value="all">Tous les statuts</SelectItem>
               <SelectItem value="confirmed">Confirmés</SelectItem>
               <SelectItem value="awaiting">En attente</SelectItem>
+              <SelectItem value="to-confirm">À confirmer</SelectItem>
               <SelectItem value="completed">Terminés</SelectItem>
               <SelectItem value="cancelled">Annulés</SelectItem>
             </SelectContent>
