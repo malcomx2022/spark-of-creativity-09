@@ -23,16 +23,28 @@ interface HeldPayment {
   under_dispute?: boolean;
 }
 
+/** Réponse de GET /admin/finance/held-funds (champs lus par cet écran). */
+interface HeldFundsResponse {
+  data: HeldPayment[];
+  /** Durée de rétention appliquée aux nouveaux paiements, en jours (doc 15 §61). */
+  hold_period_days?: number;
+}
+
+/** « 1 jour », « 2 jours (48 h) » : la durée vient de la configuration, jamais d'une valeur codée en dur. */
+function formatHoldPeriod(days: number) {
+  if (days === 0) return 'aucune rétention (0 jour)';
+  return `${days} jour${days > 1 ? 's' : ''} (${days * 24} h)`;
+}
+
 export function FundsReleaseSection() {
   const [lastRunResult, setLastRunResult] = useState<ReleaseHeldFundsResponse | null>(null);
 
-  const { data: heldPayments = [], isLoading, refetch } = useQuery({
+  const { data: heldFunds, isLoading, refetch } = useQuery({
     queryKey: ['held-payments'],
-    queryFn: async () => {
-      const res = await api.get<{ data: HeldPayment[] }>('/admin/finance/held-funds');
-      return res.data;
-    },
+    queryFn: () => api.get<HeldFundsResponse>('/admin/finance/held-funds'),
   });
+  const heldPayments = heldFunds?.data ?? [];
+  const holdPeriodDays = heldFunds?.hold_period_days;
 
   const releaseMutation = useMutation({
     mutationFn: () => api.post<ReleaseHeldFundsResponse>('/admin/finance/held-funds/release', undefined, { timeoutMs: 120_000 }),
@@ -142,7 +154,7 @@ export function FundsReleaseSection() {
             <div className="min-w-0">
               <CardTitle>Release automatique des fonds</CardTitle>
               <CardDescription>
-                Les fonds sont automatiquement libérés toutes les heures après expiration de la période de hold
+                Les fonds échus sont libérés automatiquement toutes les heures, sauf en cas de litige actif
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -276,22 +288,30 @@ export function FundsReleaseSection() {
         <CardHeader>
           <CardTitle className="text-base">ℹ️ Informations</CardTitle>
         </CardHeader>
+        {/* Document 15 §61 : décrit le fonctionnement de l'API actuelle (job funds.release du worker,
+            durée lue dans system_config), et non plus l'ancienne fonction create-payment. */}
         <CardContent className="text-sm space-y-2">
           <p>
-            <strong>Cron automatique:</strong> La fonction s'exécute automatiquement toutes les heures (à minute 0).
+            <strong>Libération automatique :</strong> le worker de l'API la lance toutes les heures, à compter de son
+            démarrage. « Libérer manuellement » l'exécute immédiatement.
           </p>
           <p>
-            <strong>Période de hold:</strong> Par défaut 48h après le paiement (configurable dans create-payment).
+            <strong>Période de rétention :</strong>{' '}
+            {holdPeriodDays !== undefined ? formatHoldPeriod(holdPeriodDays) : 'selon la configuration'} après le
+            paiement. Elle se règle par la clé <code>payment_hold_period_days</code> (onglet Conformité, configuration
+            système) et s'applique aux nouveaux paiements.
           </p>
           <p>
-            <strong>Processus:</strong> Les fonds passent de <code>balance_on_hold</code> à{' '}
-            <code>balance_available</code> dans practitioner_balances.
+            <strong>Litiges :</strong> un paiement dont le rendez-vous fait l'objet d'un litige ouvert ou en cours
+            d'examen n'est pas libéré, même échu. Il l'est au passage suivant la résolution ou la clôture du litige.
           </p>
           <p>
-            <strong>Statut paiement:</strong> Passe de <code>held</code> à <code>ready</code> une fois libéré.
+            <strong>Effet :</strong> le paiement passe de <code>held</code> à <code>ready</code> et le solde du
+            praticien est recalculé : le montant quitte « en rétention » pour « disponible ».
           </p>
           <p>
-            <strong>Gestion d'erreurs:</strong> En cas d'échec, l'opération est rollback et l'erreur est loguée.
+            <strong>Erreurs :</strong> chaque paiement est libéré dans sa propre transaction. Un échec n'annule que ce
+            paiement, qui reste retenu et apparaît dans les erreurs du dernier release.
           </p>
         </CardContent>
       </Card>

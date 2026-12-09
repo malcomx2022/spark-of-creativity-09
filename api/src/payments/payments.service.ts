@@ -237,7 +237,8 @@ export class PaymentsService {
     return Object.fromEntries(rows.map((r) => [r.key, r.value]));
   }
 
-  private async holdPeriodDays(trx: Transaction<DB>): Promise<number> {
+  /** Durée de rétention appliquée aux nouveaux paiements : `system_config.payment_hold_period_days`, sinon PAYMENT_HOLD_PERIOD_DAYS. */
+  async holdPeriodDays(trx: Transaction<DB>): Promise<number> {
     const cfg = await this.readSystemConfig(trx, ['payment_hold_period_days']);
     const v = cfg['payment_hold_period_days'] as { days?: number } | number | undefined;
     const days = typeof v === 'number' ? v : v?.days;
