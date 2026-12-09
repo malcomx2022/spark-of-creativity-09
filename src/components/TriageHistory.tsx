@@ -66,17 +66,15 @@ export function TriageHistory({ open, onOpenChange }: TriageHistoryProps) {
   const [urgencyFilter, setUrgencyFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'date_desc' | 'date_asc' | 'score_desc' | 'score_asc'>('date_desc');
 
-  const { data: triageResults = [], isLoading, isFetching, refetch } = useQuery<TriageResultRow[]>({
+  // 50 dernières évaluations de l'utilisateur connecté (déduit du jeton), avec le score maximal du barème
+  const { data: history, isLoading, isFetching, refetch } = useQuery<TriageHistoryResponse | null>({
     queryKey: ['triage-history', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-
-      // 50 dernières évaluations de l'utilisateur connecté (déduit du jeton)
-      const result = await api.get<TriageHistoryResponse>('/triage/history');
-      return result?.data || [];
-    },
+    queryFn: () => (user?.id ? api.get<TriageHistoryResponse>('/triage/history') : null),
     enabled: !!user?.id && open,
   });
+  const triageResults = useMemo(() => history?.data ?? [], [history]);
+  // Document 15 §65 : le dénominateur vient de l'API (barème réel), plus d'un « /25 » codé en dur.
+  const scoreSuffix = history?.stats.maxScore ? `/${history.stats.maxScore}` : '';
 
   const deleteTriage = useMutation({
     mutationFn: async (id: string) => {
@@ -298,7 +296,7 @@ export function TriageHistory({ open, onOpenChange }: TriageHistoryProps) {
                   <TrendingUp className="h-3 w-3" />
                   Score moyen
                 </div>
-                <p className="text-xl font-bold">{stats.avgScore.toFixed(1)}/25</p>
+                <p className="text-xl font-bold">{stats.avgScore.toFixed(1)}{scoreSuffix}</p>
               </CardContent>
             </Card>
             <Card className="md:col-span-2">
@@ -424,7 +422,7 @@ export function TriageHistory({ open, onOpenChange }: TriageHistoryProps) {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">Score: {result.score}/25</Badge>
+                      <Badge variant="outline">Score: {result.score}{scoreSuffix}</Badge>
                       {getUrgencyBadge(result.urgency_level)}
                       <Button
                         variant="ghost"
