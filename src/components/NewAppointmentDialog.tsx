@@ -732,7 +732,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
                 } catch (error) {
                   showToast({
                     title: 'Erreur',
-                    description: 'Impossible d\'enregistrer la demande',
+                    description: errorMessage(error, 'Impossible d\'enregistrer la demande'),
                     variant: 'destructive',
                     duration: 5000,
                   });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { errorMessage } from '@/lib/api';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,7 +37,7 @@ export function ContactDialog({ open, onOpenChange, appointment, userId }: Conta
     } catch (error) {
       toast({
         title: 'Erreur',
-        description: 'Impossible d\'envoyer le message.',
+        description: errorMessage(error, 'Impossible d\'envoyer le message.'),
         variant: 'destructive',
       });
     }

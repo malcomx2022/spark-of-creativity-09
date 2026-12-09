@@ -55,19 +55,23 @@ export function EditAddressDialog({ address, userId, open, onOpenChange }: EditA
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    await updateAddress.mutateAsync({
-      addressId: address.id,
-      userId,
-      data: {
-        label: formData.label,
-        address: formData.address,
-        city: formData.city || null,
-        postal_code: formData.postal_code || null,
-        latitude: formData.latitude,
-        longitude: formData.longitude,
-        is_default: formData.is_default,
-      },
-    });
+    try {
+      await updateAddress.mutateAsync({
+        addressId: address.id,
+        userId,
+        data: {
+          label: formData.label,
+          address: formData.address,
+          city: formData.city || null,
+          postal_code: formData.postal_code || null,
+          latitude: formData.latitude,
+          longitude: formData.longitude,
+          is_default: formData.is_default,
+        },
+      });
+    } catch {
+      return; // Message affiché par useUpdateAddress ; la saisie reste ouverte.
+    }
 
     onOpenChange(false);
   };

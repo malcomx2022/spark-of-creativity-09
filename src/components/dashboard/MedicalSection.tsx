@@ -180,12 +180,8 @@ export function MedicalSection() {
         title: 'Profil médical mis à jour',
         description: 'Vos informations médicales ont été enregistrées.',
       });
-    } catch (error) {
-      toast({
-        title: 'Erreur',
-        description: 'Impossible de mettre à jour le profil médical.',
-        variant: 'destructive',
-      });
+    } catch {
+      // Document 15 §49 : useUpdateMedicalProfile affiche le message de l'API.
     }
   };
 

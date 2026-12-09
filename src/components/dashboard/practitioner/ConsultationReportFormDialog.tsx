@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { errorMessage } from '@/lib/api';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -86,7 +87,7 @@ export const ConsultationReportFormDialog = ({
       console.error('Erreur lors de la création du rapport:', error);
       toast({
         title: 'Erreur',
-        description: 'Impossible de créer le rapport de consultation',
+        description: errorMessage(error, 'Impossible de créer le rapport de consultation'),
         variant: 'destructive',
       });
     }
