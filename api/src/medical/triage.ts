@@ -1,5 +1,5 @@
 /**
- * Barème et seuils du questionnaire de src/types/triage.ts (le score maximal réel est 37, l'affichage historique indique /25).
+ * Barème et seuils du questionnaire de src/types/triage.ts.
  * Document 15 §64 : recommandations adaptées au Bénin (SAMU-Bénin au 112, liste ARCEP des numéros courts).
  */
 import type { TriageAnswers } from './medical.dto';
@@ -13,7 +13,12 @@ const SCORES: Record<string, Record<string, number>> = {
   symptoms: { fever: 2, vomiting: 1, dizzy: 2, confusion: 3, paralysis: 5 },
 };
 
-export const TRIAGE_MAX_SCORE = 25;
+/** Plafond du barème : la pire réponse de chaque question à choix unique, plus tous les symptômes (37). Document 15 §65. */
+const MULTIPLE_CHOICE = new Set(['symptoms']);
+export const TRIAGE_MAX_SCORE = Object.entries(SCORES).reduce((total, [question, table]) => {
+  const points = Object.values(table);
+  return total + (MULTIPLE_CHOICE.has(question) ? points.reduce((a, b) => a + b, 0) : Math.max(...points));
+}, 0);
 
 /** Numéro court du SAMU-Bénin, celui que l'en-tête et le pied de page du site affichent déjà. */
 export const EMERGENCY_NUMBER = '112';

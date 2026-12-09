@@ -3035,3 +3035,62 @@ textes. Cette copie n'était plus appelée nulle part depuis que l'API calcule l
     boutons du résultat tiennent sur une ligne.
 - Reste à faire sur un téléphone réel : vérifier que le lien ouvre bien le composeur sur le 112 (document 12,
   point 7).
+
+## 65. Triage : score rapporté au vrai maximum, historique accessible depuis le résultat — 9 décembre 2026
+
+**Constat 1 : score supérieur au maximum affiché.** Le barème du triage atteint 37 points :
+
+- 5 points au plus pour chacune des quatre premières questions ;
+- 4 pour la douleur ;
+- 13 si tous les symptômes sont cochés.
+
+L'API annonçait pourtant `maxScore: 25` (`TRIAGE_MAX_SCORE`). Le front écrivait de son côté « /25 » en dur :
+
+- dans le résultat ;
+- sur chaque ligne de l'historique ;
+- dans la moyenne.
+
+Une évaluation grave affichait donc un score supérieur au maximum. Constat dans Chromium sur `main` :
+
+- évaluation anonyme avec les pires réponses : « Score de triage: 37/25 » (1280 et 390 px) ;
+- historique d'un patient : « Score: 31/25 » et « Score moyen 31.0/25 ».
+
+**Constat 2 : « Voir l'historique » sans effet après une évaluation.** L'écran de résultat de `TriageForm` est un
+rendu distinct du questionnaire, et seul le questionnaire contenait la fenêtre `TriageHistory`. Après une
+évaluation, le bouton « Voir l'historique » passait donc `showHistory` à `true` sans rien afficher. Constat dans
+Chromium sur `main` : aucune fenêtre ne s'ouvre au clic.
+
+**Correction :**
+
+- API (`api/src/medical/triage.ts`) : `TRIAGE_MAX_SCORE` est calculé à partir du barème. Il additionne la pire
+  réponse de chaque question à choix unique et la totalité des symptômes, soit 37. Le barème, les seuils (15, 10,
+  5) et la structure des réponses `POST /triage` et `GET /triage/history` sont inchangés.
+- Le front reprend le maximum renvoyé par l'API :
+  - `maxScore` de `POST /triage` pour le résultat ;
+  - `stats.maxScore` de `GET /triage/history` pour l'historique et la moyenne. La requête de l'historique garde
+    désormais toute la réponse, pas seulement `data`.
+- Écran de résultat : il contient maintenant la fenêtre `TriageHistory`, comme le questionnaire.
+- Les scores enregistrés ne changent pas. Une évaluation affichée « 31/25 » s'affiche désormais « 31/37 ».
+
+**Preuves :**
+
+- `api/src/medical/triage.spec.ts` : `TRIAGE_MAX_SCORE` vaut 37 et égale le score des pires réponses. Le test
+  échoue sur le code antérieur (25).
+- `api/test/medical.e2e-spec.ts` : `maxScore: 37` dans la réponse de `POST /api/triage`.
+- `TriageHistory.test.tsx` (nouveau) : « Score: 30/37 », « Score: 4/37 » et « 17.0/37 » avec `maxScore: 37`
+  renvoyé par l'API, aucun « /25 ». Le test échoue sur le code antérieur.
+- `TriageForm.test.tsx` : deux tests qui échouent sur le code antérieur :
+  - « Score de triage: 30/37 » ;
+  - après une évaluation, « Voir l'historique » ouvre la fenêtre d'historique.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 326 tests ok, `npm run lint` ok,
+  `npm run build` ok, Playwright chromium 40/40.
+- API : `npm run typecheck` ok, `npm test` 203 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npm run test:e2e` sur la base locale dédiée `domicares_e2e` : 176 ok, 5 sautés (essais S3, joués par la CI).
+- Chromium, préversion locale :
+  - évaluation anonyme avec les pires réponses : « 37/25 » avant, « 37/37 » après (1280 et 390 px) ;
+  - patient connecté, 390 px : historique « Score: 31/25 » et « Score moyen 31.0/25 » avant, « 31/37 » et
+    « 31.0/37 » après ;
+  - « Voir l'historique » depuis le résultat : sans effet avant, fenêtre ouverte après.
+
+  Les 6 évaluations créées pour ces essais dans la base locale `domicares_rev` ont été supprimées : la table
+  `triage_results` est revenue à 0 ligne, son état initial.

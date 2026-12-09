@@ -37,7 +37,7 @@ type FormValues = z.output<typeof formSchema>;
 export function TriageForm() {
   const { data: user } = useAuthUser();
   const queryClient = useQueryClient();
-  const [result, setResult] = useState<TriageResult | null>(null);
+  const [result, setResult] = useState<(TriageResult & { maxScore: number }) | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -65,6 +65,7 @@ export function TriageForm() {
         urgencyLevel: triageResult.urgencyLevel,
         message: triageResult.message,
         recommendations: triageResult.recommendations,
+        maxScore: triageResult.maxScore,
       });
 
       if (user?.id) {
@@ -124,7 +125,7 @@ export function TriageForm() {
             {getUrgencyIcon(result.urgencyLevel)}
           </div>
           <CardTitle as="h2" className="text-2xl">{result.message}</CardTitle>
-          <CardDescription>Score de triage: {result.score}/25</CardDescription>
+          <CardDescription>Score de triage: {result.score}/{result.maxScore}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div>
@@ -165,6 +166,9 @@ export function TriageForm() {
             )}
           </div>
         </CardContent>
+
+        {/* Document 15 §65 : sans cette fenêtre, « Voir l'historique » du résultat restait sans effet. */}
+        <TriageHistory open={showHistory} onOpenChange={setShowHistory} />
       </Card>
     );
   }

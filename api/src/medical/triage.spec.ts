@@ -1,4 +1,4 @@
-import { calculateTriageScore } from './triage';
+import { calculateTriageScore, TRIAGE_MAX_SCORE } from './triage';
 
 // Document 15 §64 : le triage renvoyait vers le 15 (SAMU français) et SOS Médecins, injoignables au Bénin.
 describe('calculateTriageScore : recommandations adaptées au Bénin', () => {
@@ -23,5 +23,14 @@ describe('calculateTriageScore : recommandations adaptées au Bénin', () => {
         expect(rec).not.toMatch(/\b15\b|SOS Médecins/);
       }
     }
+  });
+});
+
+// Document 15 §65 : le score était affiché sur 25 alors que le barème atteint 37 (« 30/25 » possible).
+describe('TRIAGE_MAX_SCORE', () => {
+  it('vaut le score des pires réponses, symptômes compris', () => {
+    const worst = { consciousness: 'unconscious', breathing: 'severe', 'chest-pain': 'severe', bleeding: 'major', 'pain-level': 'severe', symptoms: ['fever', 'vomiting', 'dizzy', 'confusion', 'paralysis'] };
+    expect(TRIAGE_MAX_SCORE).toBe(37);
+    expect(calculateTriageScore(worst as never).score).toBe(TRIAGE_MAX_SCORE);
   });
 });
