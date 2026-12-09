@@ -2179,3 +2179,60 @@ requête `["practitioner", …]`.
     enregistrement est couvert par le test unitaire.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 303 tests ok, `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
+
+## 48. Notes de soin SOAP : section corrigée et branchée dans le tableau de bord praticien — 9 décembre 2026
+
+**Constat.** `CareNotesSection` (notes SOAP rapides, distinctes des comptes rendus de l'onglet « Rapports ») n'était
+importée nulle part : le tableau de bord la déclarait « removed ». L'API `/care-notes` (création, modification, partage
+avec notification et message au patient, lecture côté patient) était donc inaccessible au praticien. Relue avant de la
+brancher, la section présentait aussi ces défauts :
+- *Badge faux.* Chaque consultation affichait « Note complétée » ou « Sans note » selon la note de la consultation
+  *sélectionnée* : toutes les lignes changeaient ensemble, et toutes indiquaient « Sans note » à l'ouverture.
+- *Partage sans confirmation.* Interrupteur « Partager avec le patient » actif, « Sauvegarder » envoyait
+  `sharedWithPatient: true` : l'API notifiait le patient sans passer par la fenêtre « Confirmer le partage ».
+- *Saisie effacée.* Le formulaire était réécrit à chaque nouvel objet note (même classe que §46 et §47).
+- *Double création possible.* Une seconde sauvegarde avant le rechargement de la note tentait une nouvelle création (409).
+- *Requête en conflit.* La section lisait `GET /practitioners/me` sous la clé `['practitioner', user.id]`, déjà utilisée
+  par le tableau de bord avec une autre forme de données ; un `console.log` de débogage restait actif.
+- *Accessibilité.* Ligne de note cliquable contenant un bouton (rôles imbriqués) ; aide « Quand utiliser les notes
+  SOAP ? » non focalisable ; en-tête sans retour à la ligne.
+
+**Correction.**
+- Onglet « Notes de soin » (« Notes » sous 640 px), chargé à la demande, après « Rapports » ; `?tab=care-notes` suit
+  `useDashboardTab`. La section reçoit `practitionerId` du tableau de bord ; l'API déduit toujours le praticien du jeton.
+- Badge calculé pour chaque consultation à partir de la liste `GET /care-notes`, indexée par rendez-vous.
+- Consultations proposées : `completed` et `awaiting_confirmation`, les deux statuts terminés acceptés par `createCareNote`.
+- Formulaire rempli une fois par consultation choisie ; un rechargement de la note ne remplace plus la saisie.
+- Après création ou modification, la note renvoyée remplace le cache de la consultation : la sauvegarde suivante est
+  un `PATCH` de la même note.
+- Partage : « Sauvegarder » avec l'interrupteur actif ouvre la confirmation ; seul « Oui, partager » appelle
+  `POST /care-notes/:id/share`. Une note déjà partagée l'indique et ne propose plus « Partager ». Désactiver
+  l'interrupteur puis sauvegarder retire le partage, comme avant.
+- Lignes de notes : bouton unique (`pressableProps`), icône décorative ; aide focalisable ; en-têtes et boutons
+  renvoyés à la ligne ; `console.log`/`console.error` retirés.
+- Ne changent pas : les routes `/care-notes`, leurs contrôles d'appartenance et de statut, la notification au patient,
+  le journal de partage, la lecture côté patient.
+
+**Contrôles** (09/12/2026, Node 22).
+- `components/__tests__/CareNotesSection.test.tsx` (nouveau), 4 tests :
+  - chaque consultation affiche l'état de sa propre note ;
+  - un rechargement de la note avec des données changées conserve la saisie ;
+  - « Sauvegarder » avec l'interrupteur actif affiche la confirmation, sans `POST` ni `PATCH` ;
+  - une note enregistrée est un bouton unique, ouvert par Entrée.
+  - Sur le code antérieur, les 3 premiers échouent. Le quatrième passait déjà : l'ancien bouton imbriqué
+    recevait le focus ; le test protège la nouvelle structure.
+- Preview Chromium à 1280 et 390 px, compte praticien de recette, API et PostgreSQL 16 locaux.
+  - Préparation : un rendez-vous `confirmed` passé temporairement en `completed`, pour avoir une consultation sans note
+    à côté de celle qui en a une.
+  - Avant (build antérieur) : `?tab=care-notes` retombe sur « RDV » ; la section est absente du bundle.
+  - Après : l'onglet s'ouvre. Les badges indiquent « Note complétée » pour l'une et « Sans note » pour l'autre.
+  - Création puis seconde sauvegarde immédiate : `POST /care-notes` puis `PATCH /care-notes/:id`, et le badge passe
+    à « Note complétée ».
+  - Interrupteur actif puis « Sauvegarder » : la confirmation s'affiche, aucune écriture, et « Annuler » ne partage rien.
+  - Note enregistrée ouverte par Tab et Entrée ; pas de débordement horizontal à 390 px.
+  - Rechargement pendant la saisie : non reproductible dans le navigateur sans mutation, car l'application désactive
+    le rechargement au retour sur la fenêtre (`refetchOnWindowFocus: false`). Le test unitaire couvre ce cas.
+  - Remise en état : note de test supprimée, sans partage, notification ni message créés ; rendez-vous remis en
+    `confirmed` ; `updated_at` de la note existante restauré, déclencheur suspendu le temps de cette mise à jour.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 307 tests ok, `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
