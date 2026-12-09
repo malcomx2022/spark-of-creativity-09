@@ -401,6 +401,20 @@ describe('Medical record, reviews & payment methods (e2e)', () => {
     expect(remaining.json()).toEqual([expect.objectContaining({ id: m2.json().id, is_default: true })]);
   });
 
+  it('moyens de paiement : un numéro sans indicatif est refusé, plus enregistré « +0166000001 » (doc 15 §67)', async () => {
+    const before = await app.inject({ method: 'GET', url: '/api/payment-methods', headers: auth('patient') });
+    const local = await app.inject({ method: 'POST', url: '/api/payment-methods', headers: auth('patient'), payload: { provider: 'mtn', phoneNumber: '0166000001' } });
+    expect(local.statusCode).toBe(400);
+    expect(JSON.stringify(local.json())).toContain('+22901XXXXXXXX');
+    const after = await app.inject({ method: 'GET', url: '/api/payment-methods', headers: auth('patient') });
+    expect(after.json()).toHaveLength(before.json().length);
+    const tenDigits = await app.inject({ method: 'POST', url: '/api/payment-methods', headers: auth('patient'), payload: { provider: 'mtn', phoneNumber: '+229 01 66 00 00 01' } });
+    expect(tenDigits.statusCode).toBe(201);
+    methodIds.push(tenDigits.json().id);
+    const reveal = await app.inject({ method: 'GET', url: `/api/payment-methods/${tenDigits.json().id}/phone`, headers: auth('patient') });
+    expect(reveal.json().phone).toBe('+2290166000001');
+  });
+
   it('partage d’une note de soin : l’échec du message de conversation n’annule ni le partage, ni son journal, ni la notification', async () => {
     const created = await app.inject({ method: 'POST', url: '/api/care-notes', headers: auth('nurse'), payload: { appointmentId: appointments['completed2'], subjective: 'Suivi', plan: 'Contrôle' } });
     expect(created.statusCode).toBe(201);
