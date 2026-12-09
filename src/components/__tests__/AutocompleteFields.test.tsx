@@ -51,7 +51,6 @@ it('les champs du payeur ont les jetons du payeur, ceux d’un tiers sont exclus
   const tokens = (file: string) => [...readFileSync(file, 'utf8').matchAll(/id="([\w-]+)"\s+autoComplete="([\w-]+)"/g)]
     .map(([, id, token]) => `${id}=${token}`);
   expect(tokens('src/components/FedaPayWidget.tsx')).toEqual(expect.arrayContaining(['payerName=name', 'payerEmail=email', 'phone=tel']));
-  expect(tokens('src/components/PaymentDialog.tsx')).toEqual(expect.arrayContaining(['payer-name=name', 'payer-email=email', 'phone=tel']));
   expect(tokens('src/components/AddAddressDialog.tsx')).toEqual(expect.arrayContaining(['city=address-level2', 'postal_code=postal-code']));
   expect(tokens('src/components/AddEmergencyContactDialog.tsx')).toEqual(['name=off', 'phone=off']);
 });

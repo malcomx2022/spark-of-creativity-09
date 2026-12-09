@@ -40,6 +40,11 @@ levés. Le `.env` du VPS était alors en live ; depuis, la production tourne en 
 | Historique | `legacy/supabase/functions/{create-payment,payment-webhook,create-payout,process-payout-batch,process-refund,reconcile-fedapay,apply-ledger-entries}` |
 | Documentation FedaPay | `integration-api/fr/payouts-management-fr`, `api-reference/payouts/update-start`, `integration-api/fr/webhooks-fr`, `integration-api/fr/collects-management-fr`, `dashboard/fr/refunds-fr`, `api-reference/transactions/create` |
 
+> Note du 9 décembre 2026 : `PaymentDialog.tsx` n'était monté par aucun écran (le paiement d'un rendez-vous
+> passe par `FedaPayWidget.tsx`, celui d'une séance de groupe par les widgets de séance). Il est supprimé avec
+> `PaymentAttemptsHistory.tsx` et `usePaymentAttempts.ts`, qu'il était seul à utiliser (document 15 §52). Les
+> références à `PaymentDialog.tsx` ci-dessous restent celles du code relu le 18/09/2026.
+
 ### 1.3 Ce qui est solide
 
 Pour situer les constats, ce qui a été vérifié et tient :

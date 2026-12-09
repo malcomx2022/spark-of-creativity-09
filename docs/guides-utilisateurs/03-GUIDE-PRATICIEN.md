@@ -18,12 +18,13 @@ visite, rapports, revenus et reversements. Les coachs sportifs ont un
 7. [Coordonnées de reversement](#7-coordonnées-de-reversement)
 8. [Revenus et reversements](#8-revenus-et-reversements)
 9. [Rapports de consultation](#9-rapports-de-consultation)
-10. [Messages](#10-messages)
-11. [Avis](#11-avis)
-12. [Notifications](#12-notifications)
-13. [Support](#13-support)
-14. [DomiCares Academy](#14-domicares-academy)
-15. [Sur téléphone](#15-sur-téléphone)
+10. [Notes de soin](#10-notes-de-soin)
+11. [Messages](#11-messages)
+12. [Avis](#12-avis)
+13. [Notifications](#13-notifications)
+14. [Support](#14-support)
+15. [DomiCares Academy](#15-domicares-academy)
+16. [Sur téléphone](#16-sur-téléphone)
 
 ## 1. Avant la validation du dossier
 
@@ -142,7 +143,29 @@ La liste de vos rapports, classés par gravité, avec recherche par patient ou d
 fait au moment de **Terminer**) ; l'œil ouvre un rapport pour le relire ou le compléter. Le patient
 est notifié et retrouve le rapport dans son module **Rapports**.
 
-## 10. Messages
+## 10. Notes de soin
+
+![Note de soin au format SOAP](captures/bureau/praticien-06c-note-soin.png)
+
+L'onglet **Notes de soin** sert aux notes cliniques courtes de suivi, au format SOAP ; le compte
+rendu formel reste dans **Rapports**.
+
+1. Dans **Rendez-vous récents**, cliquez sur une consultation terminée. Le badge indique si elle a
+   déjà une note (**Note complétée**) ou non (**Sans note**).
+2. Renseignez **Subjectif (S)** (ce que rapporte le patient), **Objectif (O)** (vos constats et
+   mesures), **Analyse (A)** et **Plan (P)**. Le point d'interrogation rappelle quand utiliser ce
+   format.
+3. **Sauvegarder** enregistre la note ; tant que **Partager avec le patient** reste désactivé,
+   elle n'est visible que par vous et vous pouvez la reprendre plus tard.
+4. Pour la partager, activez **Partager avec le patient**, puis cliquez sur **Partager** (ou
+   **Sauvegarder**) : une confirmation est toujours demandée. Le patient est alors notifié et
+   retrouve la note dans son module **Rapports** ; le formulaire indique ensuite qu'elle est
+   partagée.
+
+**Notes de soin enregistrées** liste vos notes (badge **Partagé** le cas échéant) ; l'œil ouvre le
+détail et permet de la télécharger.
+
+## 11. Messages
 
 ![Messagerie praticien](captures/bureau/praticien-07b-conversation.png)
 
@@ -150,14 +173,14 @@ Une conversation par rendez-vous ; les messages arrivent en temps réel. **Entr�
 **Maj+Entrée** passe à la ligne, le trombone joint une image ou un PDF (5 Mo maximum). Restez
 factuel : la messagerie sert à organiser la visite, pas à remplacer la consultation.
 
-## 11. Avis
+## 12. Avis
 
 ![Avis](captures/bureau/praticien-08-avis.png)
 
 Les évaluations laissées par vos patients après les consultations : note moyenne, répartition
 des notes et commentaires. La note moyenne apparaît dans la recherche de praticiens.
 
-## 12. Notifications
+## 13. Notifications
 
 ![Notifications](captures/bureau/praticien-09-notifications.png)
 
@@ -165,14 +188,14 @@ Nouvelles demandes, paiements reçus, messages, décisions de validation… Un c
 concerné. Réglez vos canaux (e-mail, SMS, push) et activez les notifications push sur votre
 téléphone pour ne manquer aucune demande.
 
-## 13. Support
+## 14. Support
 
 ![Support](captures/bureau/praticien-10-support.png)
 
 **Nouveau ticket** pour toute question (zone d'intervention, paiement, compte…) ; la réponse de
 l'équipe arrive en notification et sur le ticket.
 
-## 14. DomiCares Academy
+## 15. DomiCares Academy
 
 ![DomiCares Academy](captures/bureau/praticien-11-academy.png)
 
@@ -181,7 +204,7 @@ validé. Choisissez une formation dans le **Catalogue**, inscrivez-vous : le cou
 la plateforme Akambi et l'attestation se télécharge depuis DomiCares à la fin. Le catalogue est
 vide tant qu'aucune formation n'est publiée.
 
-## 15. Sur téléphone
+## 16. Sur téléphone
 
 Les onglets défilent horizontalement sous les compteurs ; chaque module garde ses fonctions.
 
