@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { FileText, Share2, HelpCircle, Info, Eye, Download } from "lucide-react";
+import { FileText, Share2, HelpCircle, Info, Eye } from "lucide-react";
 import { CareNoteDetailDialog } from '../CareNoteDetailDialog';
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -14,66 +14,51 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useAuthUser } from '@/hooks/useAuthUser';
 import { usePractitionerAppointments } from '@/hooks/useAppointments';
-import { useCareNoteByAppointment, useCreateCareNote, useUpdateCareNote, useShareCareNote, useCareNotes, type CareNoteWithAppointment } from '@/hooks/useCareNotes';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCareNoteByAppointment, useCreateCareNote, useUpdateCareNote, useShareCareNote, useCareNotes, type CareNote, type CareNoteWithAppointment } from '@/hooks/useCareNotes';
+import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { api, isApiError, errorMessage } from '@/lib/api';
+import { errorMessage } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import { CareNotesConfirmDialog } from './CareNotesConfirmDialog';
 import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
 
-/** Fiche praticien de l'utilisateur connecté (GET /practitioners/me). */
-interface PractitionerMe {
-  id: string;
-  user_id: string;
-  name: string;
+const EMPTY_SOAP = { subjective: '', objective: '', assessment: '', plan: '' };
+
+/** Statuts d'une consultation terminée que l'API accepte de documenter (`createCareNote`). */
+const DOCUMENTABLE_STATUSES = new Set(['completed', 'awaiting_confirmation']);
+
+interface CareNotesSectionProps {
+  /** Fiche praticien déjà chargée par le tableau de bord (l'API déduit le praticien du jeton). */
+  practitionerId: string;
 }
 
-export default function CareNotesSection() {
-  const { data: user } = useAuthUser();
+export default function CareNotesSection({ practitionerId }: CareNotesSectionProps) {
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null);
   const [shareWithPatient, setShareWithPatient] = useState(false);
   const [notesLimit, setNotesLimit] = useState(10);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [selectedNoteForDetail, setSelectedNoteForDetail] = useState<CareNoteWithAppointment | null>(null);
-  const [formData, setFormData] = useState({
-    subjective: '',
-    objective: '',
-    assessment: '',
-    plan: '',
-  });
+  const [formData, setFormData] = useState(EMPTY_SOAP);
+  // Document 15 §48 : le formulaire n'est rempli qu'une fois par consultation choisie ; un rechargement
+  // de la note (partage, autre onglet) ne doit pas effacer la saisie en cours.
+  const loadedAppointmentId = useRef<string | null>(null);
 
-  const { data: practitioner } = useQuery<PractitionerMe | null>({
-    queryKey: ['practitioner', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return null;
-      try {
-        return await api.get<PractitionerMe>('/practitioners/me');
-      } catch (error) {
-        // Pas de fiche praticien pour cet utilisateur
-        if (isApiError(error, 404) || isApiError(error, 403)) return null;
-        throw error;
-      }
-    },
-    enabled: !!user?.id,
-  });
+  const { data: appointmentsResult, isLoading: appointmentsLoading } = usePractitionerAppointments(practitionerId, 0, 100);
+  const appointments = useMemo(() => appointmentsResult?.data || [], [appointmentsResult?.data]);
+  const completedAppointments = useMemo(
+    () => appointments.filter(a => DOCUMENTABLE_STATUSES.has(a.status)),
+    [appointments],
+  );
+  const selectedAppointment = completedAppointments.find((apt) => apt.id === selectedAppointmentId);
 
-  // Utiliser l'ID du praticien (conversion en string pour correspondre au format text de la table appointments)
-  const practitionerIdStr = practitioner?.id;
-  
-  const { data: appointmentsResult, isLoading: appointmentsLoading } = usePractitionerAppointments(practitionerIdStr, 0, 100);
-  const appointments = appointmentsResult?.data || [];
-  const completedAppointments = appointments.filter(a => a.status === 'completed');
-  
-  // Debug: Log pour vérifier les données
-  console.log('CareNotesSection - practitioner:', practitioner?.id, 'appointments:', appointments.length, 'completed:', completedAppointments.length);
-
-  const { data: currentNote } = useCareNoteByAppointment(selectedAppointmentId || undefined);
-  const { data: allNotes = [] } = useCareNotes(practitioner?.id);
+  const { data: currentNote, isSuccess: currentNoteLoaded } = useCareNoteByAppointment(selectedAppointmentId || undefined);
+  const { data: allNotes = [] } = useCareNotes(practitionerId);
+  // Badge de chaque consultation d'après sa propre note (et non celle de la consultation sélectionnée).
+  const noteByAppointment = useMemo(() => new Map(allNotes.map((note) => [note.appointment_id, note])), [allNotes]);
+  const alreadyShared = currentNote?.shared_with_patient ?? false;
 
   const handleViewNoteDetail = (note: CareNoteWithAppointment) => {
     setSelectedNoteForDetail(note);
@@ -86,31 +71,28 @@ export default function CareNotesSection() {
 
   useEffect(() => {
     if (!selectedAppointmentId) {
-      setFormData({ subjective: '', objective: '', assessment: '', plan: '' });
+      loadedAppointmentId.current = null;
+      setFormData(EMPTY_SOAP);
       setShareWithPatient(false);
       return;
     }
-
-    if (currentNote) {
-      setFormData({
-        subjective: currentNote.subjective || '',
-        objective: currentNote.objective || '',
-        assessment: currentNote.assessment || '',
-        plan: currentNote.plan || '',
-      });
-      setShareWithPatient(currentNote.shared_with_patient || false);
-    } else {
-      setFormData({ subjective: '', objective: '', assessment: '', plan: '' });
-      setShareWithPatient(false);
-    }
-  }, [currentNote, selectedAppointmentId]);
+    if (!currentNoteLoaded || loadedAppointmentId.current === selectedAppointmentId) return;
+    loadedAppointmentId.current = selectedAppointmentId;
+    setFormData({
+      subjective: currentNote?.subjective || '',
+      objective: currentNote?.objective || '',
+      assessment: currentNote?.assessment || '',
+      plan: currentNote?.plan || '',
+    });
+    setShareWithPatient(currentNote?.shared_with_patient ?? false);
+  }, [currentNote, currentNoteLoaded, selectedAppointmentId]);
 
   const handleSelectAppointment = (appointmentId: string) => {
     setSelectedAppointmentId(appointmentId);
   };
 
-  const persistNote = async (forceShare = shareWithPatient) => {
-    if (!selectedAppointmentId || !practitioner?.id) {
+  const persistNote = async (sharedWithPatient: boolean): Promise<CareNote> => {
+    if (!selectedAppointmentId) {
       throw new Error('Aucun rendez-vous sélectionné');
     }
 
@@ -119,28 +101,28 @@ export default function CareNotesSection() {
       objective: formData.objective || null,
       assessment: formData.assessment || null,
       plan: formData.plan || null,
-      shared_with_patient: forceShare,
+      shared_with_patient: sharedWithPatient,
     };
 
-    if (currentNote) {
-      return updateNote.mutateAsync({
-        id: currentNote.id,
-        data: payload,
-      });
-    }
-
-    // Le praticien est déduit du jeton par l'API
-    return createNote.mutateAsync({
-      appointment_id: selectedAppointmentId,
-      ...payload,
-    });
+    const note = currentNote
+      ? await updateNote.mutateAsync({ id: currentNote.id, data: payload })
+      // Le praticien est déduit du jeton par l'API
+      : await createNote.mutateAsync({ appointment_id: selectedAppointmentId, ...payload });
+    // Une seconde sauvegarde avant le rechargement doit modifier cette note, pas en recréer une (409).
+    queryClient.setQueryData(['care-note', 'appointment', selectedAppointmentId], note);
+    return note;
   };
 
   const handleSave = async () => {
-    if (!selectedAppointmentId || !practitioner?.id) return;
+    if (!selectedAppointmentId) return;
+    // Partager notifie le patient : jamais sans la confirmation explicite.
+    if (shareWithPatient && !alreadyShared) {
+      setShowConfirmDialog(true);
+      return;
+    }
 
     try {
-      await persistNote();
+      await persistNote(shareWithPatient);
       toast({
         title: 'Note sauvegardée',
         description: 'La note de soin a été enregistrée avec succès.',
@@ -154,8 +136,8 @@ export default function CareNotesSection() {
     }
   };
 
-  const handleShare = async () => {
-    if (!selectedAppointmentId || !practitioner?.id || !user?.id) {
+  const handleShare = () => {
+    if (!selectedAppointmentId) {
       toast({
         title: 'Partage impossible',
         description: 'Veuillez sélectionner une consultation et vérifier votre session.',
@@ -168,27 +150,26 @@ export default function CareNotesSection() {
   };
   
   const confirmShare = async () => {
-    if (!selectedAppointmentId || !practitioner?.id || !user?.id) return;
+    if (!selectedAppointmentId) return;
 
     setShowConfirmDialog(false);
 
     try {
       // ✅ CORRECTION P1-1: Persister le contenu AVANT le partage (l'API vérifie que le RDV appartient au praticien)
-      const note = await persistNote(currentNote?.shared_with_patient ?? false);
+      const note = await persistNote(alreadyShared);
 
       // POST /care-notes/:id/share : notification in-app + message au patient, journal de partage côté API
-      await shareNote.mutateAsync(note.id);
+      const shared = await shareNote.mutateAsync(note.id);
 
       // ✅ CORRECTION P1-1: Mettre à jour l'état APRÈS succès du partage
       setShareWithPatient(true);
-      queryClient.invalidateQueries({ queryKey: ['care-note', 'appointment', selectedAppointmentId] });
+      queryClient.setQueryData(['care-note', 'appointment', selectedAppointmentId], shared);
 
       toast({
         title: 'Note partagée',
         description: 'Le patient a été notifié de la note de soin.',
       });
     } catch (error) {
-      console.error(error);
       toast({
         title: 'Erreur lors du partage',
         description: errorMessage(error, 'Impossible de partager la note pour le moment.'),
@@ -220,18 +201,18 @@ export default function CareNotesSection() {
                 <div
                   key={apt.id}
                   {...pressableProps(() => handleSelectAppointment(apt.id), { pressed: selectedAppointmentId === apt.id })}
-                  className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${PRESSABLE_FOCUS} ${
+                  className={`flex items-center justify-between gap-3 p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${PRESSABLE_FOCUS} ${
                     selectedAppointmentId === apt.id ? 'bg-primary/5 border-primary' : ''
                   }`}
                 >
-                  <div>
-                    <p className="font-medium">{apt.patientName}</p>
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{apt.patientName}</p>
                     <p className="text-sm text-muted-foreground">
                       {new Date(apt.date).toLocaleDateString('fr-FR')} • {apt.specialty}
                     </p>
                   </div>
-                  <Badge variant={currentNote ? 'default' : 'secondary'}>
-                    {currentNote ? 'Note complétée' : 'Sans note'}
+                  <Badge variant={noteByAppointment.has(apt.id) ? 'default' : 'secondary'}>
+                    {noteByAppointment.has(apt.id) ? 'Note complétée' : 'Sans note'}
                   </Badge>
                 </div>
               ))
@@ -257,15 +238,17 @@ export default function CareNotesSection() {
       {/* Formulaire SOAP */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <CardTitle>
                 <div className="flex items-center gap-2">
                   Note de soin (Format SOAP)
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                        <button type="button" aria-label="Quand utiliser les notes SOAP ?" className={`rounded-sm text-muted-foreground cursor-help ${PRESSABLE_FOCUS}`}>
+                          <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                        </button>
                       </TooltipTrigger>
                       <TooltipContent className="max-w-xs" side="right">
                         <div className="space-y-2">
@@ -297,6 +280,7 @@ export default function CareNotesSection() {
                 id="share"
                 checked={shareWithPatient}
                 onCheckedChange={setShareWithPatient}
+                disabled={!selectedAppointmentId}
               />
             </div>
           </div>
@@ -359,7 +343,10 @@ export default function CareNotesSection() {
                 />
               </div>
 
-              <div className="flex gap-2 pt-4">
+              {alreadyShared && (
+                <p className="text-sm text-muted-foreground">Cette note est déjà partagée avec le patient.</p>
+              )}
+              <div className="flex flex-wrap gap-2 pt-4">
                 <Button
                   className="flex-1"
                   onClick={handleSave}
@@ -367,7 +354,7 @@ export default function CareNotesSection() {
                 >
                   {createNote.isPending || updateNote.isPending ? 'Sauvegarde...' : 'Sauvegarder'}
                 </Button>
-                {shareWithPatient && (
+                {shareWithPatient && !alreadyShared && (
                   <Button
                     variant="outline"
                     onClick={handleShare}
@@ -400,11 +387,12 @@ export default function CareNotesSection() {
               {allNotes.map((note) => (
                 <div
                   key={note.id}
-                  className="flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
-                  onClick={() => handleViewNoteDetail(note)}
+                  {...pressableProps(() => handleViewNoteDetail(note))}
+                  aria-label={`Voir la note de soin de ${note.appointments?.patient_name || 'Patient'}${note.appointments?.date ? ` du ${format(new Date(note.appointments.date), 'PPP', { locale: fr })}` : ''}`}
+                  className={`flex items-center justify-between gap-3 p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${PRESSABLE_FOCUS}`}
                 >
-                  <div className="flex-1">
-                    <p className="font-medium">{note.appointments?.patient_name || 'Patient'}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium break-words">{note.appointments?.patient_name || 'Patient'}</p>
                     <p className="text-sm text-muted-foreground">
                       {note.appointments?.date && format(new Date(note.appointments.date), 'PPP', { locale: fr })}
                       {note.appointments?.specialty && ` • ${note.appointments.specialty}`}
@@ -419,9 +407,8 @@ export default function CareNotesSection() {
                     {note.shared_with_patient && (
                       <Badge variant="secondary">Partagé</Badge>
                     )}
-                    <Button aria-label={`Voir la note de soin de ${note.appointments?.patient_name || 'Patient'}${note.appointments?.date ? ` du ${format(new Date(note.appointments.date), 'PPP', { locale: fr })}` : ''}`} variant="ghost" size="icon">
-                      <Eye className="h-4 w-4" />
-                    </Button>
+                    {/* Icône décorative : la ligne entière est le bouton (pas de rôles imbriqués). */}
+                    <Eye className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                 </div>
               ))}
@@ -434,16 +421,8 @@ export default function CareNotesSection() {
         open={showConfirmDialog}
         onOpenChange={setShowConfirmDialog}
         onConfirm={confirmShare}
-        patientName={
-          completedAppointments.find((apt) => apt.id === selectedAppointmentId)?.patientName || ''
-        }
-        appointmentDate={
-          selectedAppointmentId
-            ? new Date(
-                completedAppointments.find((apt) => apt.id === selectedAppointmentId)?.date || ''
-              ).toLocaleDateString('fr-FR')
-            : ''
-        }
+        patientName={selectedAppointment?.patientName || ''}
+        appointmentDate={selectedAppointment ? new Date(selectedAppointment.date).toLocaleDateString('fr-FR') : ''}
       />
 
       <CareNoteDetailDialog

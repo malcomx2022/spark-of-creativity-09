@@ -39,7 +39,8 @@ const ProfessionalProfileSection = lazy(() => import('@/components/dashboard/pra
 const AvailabilitySection = lazy(() => import('@/components/dashboard/practitioner/AvailabilitySection'));
 const PayoutsSection = lazy(() => import('@/components/dashboard/practitioner/PayoutsSection'));
 const PaymentInfoSection = lazy(() => import('@/components/dashboard/practitioner/PaymentInfoSection').then(m => ({ default: m.PaymentInfoSection })));
-// CareNotesSection removed - using only ConsultationReportSection
+// Notes SOAP rapides (document 15 §48) ; les comptes rendus formels restent dans « Rapports ».
+const CareNotesSection = lazy(() => import('@/components/dashboard/practitioner/CareNotesSection'));
 const ReviewsSection = lazy(() => import('@/components/dashboard/practitioner/ReviewsSection'));
 const NotificationsSection = lazy(() => import('@/components/dashboard/NotificationsSection').then(m => ({ default: m.NotificationsSection })));
 const PractitionerMessagesSection = lazy(() => import('@/components/dashboard/practitioner/PractitionerMessagesSection').then(m => ({ default: m.PractitionerMessagesSection })));
@@ -49,7 +50,7 @@ const LocationSection = lazy(() => import('@/components/dashboard/practitioner/L
 const AcademySection = lazy(() => import('@/components/dashboard/practitioner/AcademySection').then(m => ({ default: m.AcademySection })));
 const DocumentsSection = lazy(() => import('@/components/dashboard/practitioner/DocumentsSection').then(m => ({ default: m.DocumentsSection })));
 
-const PRACTITIONER_TABS = ['appointments', 'profile', 'availability', 'payment-info', 'payouts', 'reports', 'messages', 'reviews', 'notifications', 'support', 'academy'] as const;
+const PRACTITIONER_TABS = ['appointments', 'profile', 'availability', 'payment-info', 'payouts', 'reports', 'care-notes', 'messages', 'reviews', 'notifications', 'support', 'academy'] as const;
 
 export default function PractitionerDashboard() {
   // Onglet Academy (lien des notifications ?tab=academy) seulement quand l'intégration Akambi est activée.
@@ -422,6 +423,11 @@ export default function PractitionerDashboard() {
                   <ClipboardCheck className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Rapports</span>
                 </TabsTrigger>
+                <TabsTrigger value="care-notes" className="flex items-center gap-1.5 px-3 py-2.5 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent">
+                  <FileText className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm hidden sm:inline">Notes de soin</span>
+                  <span className="text-sm sm:hidden">Notes</span>
+                </TabsTrigger>
                 <TabsTrigger value="messages" className="flex items-center gap-1.5 px-3 py-2.5 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent">
                   <MessageSquare className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Messages</span>
@@ -657,6 +663,12 @@ export default function PractitionerDashboard() {
           <TabsContent value="reports">
             <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
               <ConsultationReportSection practitionerId={practitionerId || ''} />
+            </Suspense>
+          </TabsContent>
+
+          <TabsContent value="care-notes">
+            <Suspense fallback={<LoadingState label="Chargement de la section…" visibleLabel={false} className="flex items-center justify-center py-12" iconClassName="h-4 w-4 text-current" />}>
+              <CareNotesSection practitionerId={practitioner.id} />
             </Suspense>
           </TabsContent>
 
