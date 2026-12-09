@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { errorMessage } from '@/lib/api';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Camera, Loader2, User } from "lucide-react";
@@ -76,7 +77,7 @@ export function AvatarUpload({
       console.error("Avatar upload error:", error);
       toast({
         title: "Erreur",
-        description: "Impossible d'enregistrer la photo.",
+        description: errorMessage(error, "Impossible d'enregistrer la photo."),
         variant: "destructive",
       });
     } finally {

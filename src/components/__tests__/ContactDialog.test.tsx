@@ -6,7 +6,8 @@ import type { Appointment } from '@/types/appointment';
 import { ContactDialog } from '../ContactDialog';
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), toast: vi.fn() }));
-vi.mock('@/lib/api', () => ({
+vi.mock('@/lib/api', async (importOriginal) => ({
+  errorMessage: (await importOriginal<typeof import('@/lib/api')>()).errorMessage,
   api: { post: mocks.post },
   onTableChange: vi.fn(), subscribeAppointment: vi.fn(), emitTyping: vi.fn(), onTyping: vi.fn(), uploadFile: vi.fn(), getSignedFileUrl: vi.fn(),
 }));
@@ -40,7 +41,8 @@ it("échec de l'envoi : message conservé et erreur affichée", async () => {
   await user.type(screen.getByRole('textbox'), 'Bonjour');
   await user.click(screen.getByRole('button', { name: /Envoyer le message/ }));
 
-  await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erreur', variant: 'destructive' })));
+  // Document 15 §49 : le motif de l'échec est affiché, pas seulement « Impossible d'envoyer le message ».
+  await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erreur', description: 'Hors ligne', variant: 'destructive' })));
   expect(onOpenChange).not.toHaveBeenCalled();
   expect(screen.getByRole('textbox')).toHaveValue('Bonjour');
 });

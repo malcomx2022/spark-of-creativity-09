@@ -1,4 +1,5 @@
 import type { PractitionerProfile } from "@/types/practitioner";
+import { errorMessage } from '@/lib/api';
 import { useEffect, useState, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -171,7 +172,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
     } catch (error) {
       toast({
         title: "Erreur",
-        description: "Impossible de mettre à jour le profil.",
+        description: errorMessage(error, "Impossible de mettre à jour le profil."),
         variant: "destructive",
       });
     } finally {

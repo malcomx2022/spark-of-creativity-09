@@ -43,11 +43,11 @@ export function EditEmergencyContactDialog({ contact, userId, open, onOpenChange
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    await updateContact.mutateAsync({
-      contactId: contact.id,
-      userId,
-      data: formData,
-    });
+    try {
+      await updateContact.mutateAsync({ contactId: contact.id, userId, data: formData });
+    } catch {
+      return; // Message affiché par useUpdateEmergencyContact ; la saisie reste ouverte.
+    }
 
     onOpenChange(false);
   };

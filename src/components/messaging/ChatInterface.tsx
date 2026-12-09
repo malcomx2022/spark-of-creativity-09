@@ -1,4 +1,5 @@
 import { scrollBehavior } from '@/lib/motion';
+import { errorMessage } from '@/lib/api';
 import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -89,7 +90,7 @@ export function ChatInterface({ conversation, currentUserId, userType }: ChatInt
       console.error('Error sending message:', error);
       toast({
         title: 'Erreur',
-        description: 'Impossible d\'envoyer le message',
+        description: errorMessage(error, 'Impossible d\'envoyer le message'),
         variant: 'destructive',
       });
     }
