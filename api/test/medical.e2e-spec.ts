@@ -299,14 +299,14 @@ describe('Medical record, reviews & payment methods (e2e)', () => {
   it('triage : score serveur, enregistré uniquement pour un utilisateur connecté, historique', async () => {
     const anon = await app.inject({ method: 'POST', url: '/api/triage', payload: { consciousness: 'conscious', breathing: 'normal', 'chest-pain': 'none', bleeding: 'none', 'pain-level': 'mild', symptoms: [] } });
     expect(anon.statusCode).toBe(201);
-    // douleur légère = 1 point (barème src/types/triage.ts)
+    // douleur légère = 1 point (barème api/src/medical/triage.ts)
     expect(anon.json()).toMatchObject({ score: 1, urgencyLevel: 'non-urgent', saved: false, id: null, maxScore: 25 });
     expect((await app.inject({ method: 'POST', url: '/api/triage', payload: { consciousness: 'conscious' } })).statusCode).toBe(400);
     const vital = await app.inject({ method: 'POST', url: '/api/triage', headers: auth('patient'), payload: { consciousness: 'unconscious', breathing: 'severe', 'chest-pain': 'severe', bleeding: 'major', 'pain-level': 'severe', symptoms: ['paralysis', 'confusion'] } });
     expect(vital.statusCode).toBe(201);
     expect(vital.json()).toMatchObject({ urgencyLevel: 'immediate', saved: true });
     expect(vital.json().score).toBeGreaterThanOrEqual(15);
-    expect(vital.json().recommendations[0]).toContain('SAMU');
+    expect(vital.json().recommendations[0]).toBe('Appeler le 112 (SAMU) immédiatement');
     triageId = vital.json().id;
     const history = await app.inject({ method: 'GET', url: '/api/triage/history', headers: auth('patient') });
     expect(history.json().stats).toMatchObject({ total: 1, distribution: expect.objectContaining({ immediate: 1 }) });

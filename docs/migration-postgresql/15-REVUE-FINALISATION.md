@@ -2985,3 +2985,53 @@ utiliser une base distincte pour la recette, ou relancer le test après le premi
 identifié du premier passage du §61, lancé lui aussi après une recette sur la même base, relève très
 probablement de la même cause.
 
+
+## 64. Triage d'urgence : le 112 du SAMU-Bénin, plus le 15 français — 9 décembre 2026
+
+**Constat.** Une évaluation classée « URGENCE VITALE » (pages `/triage` et onglet du tableau de bord patient)
+renvoyait vers le **15**, numéro du SAMU en France :
+
+- première recommandation calculée par l'API (`api/src/medical/triage.ts`) : « Appeler le 15 (SAMU) immédiatement » ;
+- bouton du résultat (`TriageForm.tsx`) : « Appeler le 15 », qui composait `tel:15`.
+
+Le niveau « URGENCE » conseillait aussi « appeler SOS Médecins », service français sans équivalent au Bénin. Le
+reste du site affiche pourtant déjà le **112** : bouton « Urgence 112 » de l'en-tête, lien du pied de page. Dans la
+liste officielle des numéros courts d'urgence publiée par l'ARCEP Bénin, le 112 est celui du SAMU-Bénin (urgences
+médicales), le 117 celui de la police et le 118 celui des sapeurs-pompiers. Constat dans Chromium sur le code de
+`main`, à 1280 et 390 px, avec l'en-tête « Urgence 112 » et le résultat « Appeler le 15 » sur le même écran.
+
+Le front gardait aussi une copie du calcul (`calculateTriageScore` dans `src/types/triage.ts`) avec les mêmes
+textes. Cette copie n'était plus appelée nulle part depuis que l'API calcule le score.
+
+**Correction :**
+
+- API : constante `EMERGENCY_NUMBER = '112'`. Recommandation vitale : « Appeler le 112 (SAMU) immédiatement ».
+  Niveau urgent : « Se rendre au service des urgences le plus proche ». Barème, seuils, messages et structure de
+  réponse sont inchangés.
+- Front : le bouton devient un lien `tel:112`, « Appeler le 112 » (`Button asChild`), comme celui du pied de
+  page. La copie morte `calculateTriageScore` est supprimée ; le questionnaire (`triageQuestions`) reste en place.
+- Les évaluations déjà enregistrées gardent le texte calculé à leur date, ce qui peut inclure « Appeler le 15 ».
+  Aucune réécriture des données n'est faite.
+
+**Preuves :**
+
+- `api/src/medical/triage.spec.ts` (nouveau), 3 tests :
+  - recommandation vitale exacte ;
+  - niveau urgent sans SOS Médecins ;
+  - aucun niveau ne cite le 15 ni SOS Médecins.
+
+  Les 3 tests échouent sur le code antérieur.
+- `api/test/medical.e2e-spec.ts` : la recommandation vitale renvoyée par `POST /api/triage` est vérifiée mot
+  pour mot. Le test se contentait jusqu'ici de chercher « SAMU ».
+- `TriageForm.test.tsx` : pour un résultat `immediate`, le lien « Appeler le 112 » pointe vers `tel:112`, et
+  « Appeler le 15 » n'apparaît plus. Ce test échoue sur le code antérieur.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 324 tests ok, `npm run lint` ok,
+  `npm run build` ok, Playwright chromium 40/40.
+- API : `npm run typecheck` ok, `npm test` 202 tests ok (199 + 3), `npm run lint` ok, `npm run build` ok,
+  `npm run test:e2e` sur la base locale dédiée `domicares_e2e` : 176 ok, 5 sautés (essais S3, joués par la CI).
+- Chromium, préversion locale, évaluation anonyme (rien n'est enregistré en base), 1280 et 390 px :
+  - avant (`main`) : recommandation « Appeler le 15 (SAMU) », bouton « Appeler le 15 », aucun lien `tel:` ;
+  - après : recommandation « Appeler le 112 (SAMU) », lien `tel:112` « Appeler le 112 ». À 390 px, les trois
+    boutons du résultat tiennent sur une ligne.
+- Reste à faire sur un téléphone réel : vérifier que le lien ouvre bien le composeur sur le 112 (document 12,
+  point 7).
