@@ -208,6 +208,9 @@ describe('Support, disputes & stats (e2e)', () => {
     const notif = await app.inject({ method: 'GET', url: '/api/notifications', headers: auth('support') });
     const list = Array.isArray(notif.json()) ? notif.json() : notif.json().data;
     expect(list.some((n: { type: string }) => n.type === 'dispute_created')).toBe(true);
+    // Document 15 §58 : aucun fonds encaissé sur ce rendez-vous, donc aucune notification de retenue au coach.
+    const holds = await db.db.selectFrom('notifications').select('id').where('user_id', '=', userIds['coach']).where('title', '=', 'Fonds retenus : signalement en cours').execute();
+    expect(holds).toHaveLength(0);
   });
 
   it('litige : traitement admin (investigating → resolved), escalade SLA, journal d’audit', async () => {
@@ -284,6 +287,8 @@ describe('Support, disputes & stats (e2e)', () => {
     const status = async () => (await db.db.selectFrom('appointments').select('status').where('id', '=', appointment.id).executeTakeFirstOrThrow()).status;
     const autoConfirm = () => db.runAs({ role: 'service_role' }, (trx) => sql`select auto_confirm_consultations()`.execute(trx));
     const balance = () => db.db.selectFrom('practitioner_balances').select(['balance_available', 'balance_on_hold']).where('practitioner_id', '=', coachId).executeTakeFirst();
+    const since = new Date();
+    const coachNotes = (title: string) => db.db.selectFrom('notifications').select(['message', 'link']).where('user_id', '=', userIds['coach']).where('title', '=', title).where('created_at', '>=', since).execute();
     try {
       const created = await app.inject({ method: 'POST', url: '/api/disputes', headers: auth('patient'), payload: { appointmentId: appointment.id, description: 'La séance n’a pas eu lieu.', priority: 'high' } });
       expect(created.statusCode).toBe(201);
@@ -293,6 +298,12 @@ describe('Support, disputes & stats (e2e)', () => {
       const events = await db.db.selectFrom('payment_events').select('event_type').where('payment_id', '=', payment.id).execute();
       expect(events.map((e) => e.event_type)).toContain('funds_held_dispute');
       expect(await balance()).toMatchObject({ balance_available: 0, balance_on_hold: 8_500 });
+      // Document 15 §58 : le coach est prévenu de la retenue, sans le contenu du signalement.
+      const holdNotes = await coachNotes('Fonds retenus : signalement en cours');
+      expect(holdNotes).toHaveLength(1);
+      expect(holdNotes[0].message).toMatch(/8\s?500 XOF/u);
+      expect(holdNotes[0].message).not.toContain('n’a pas eu lieu');
+      expect(holdNotes[0].link).toBe('/dashboard/coach?tab=revenue');
       // Document 15 §59 : le suivi des retenues signale le litige et ne compte pas ces fonds comme libérables.
       const heldRow = async () => {
         const held = await app.get(FinanceService).heldPayments();
@@ -309,6 +320,7 @@ describe('Support, disputes & stats (e2e)', () => {
       expect(await status()).toBe('awaiting_confirmation');
       const investigating = await app.inject({ method: 'PATCH', url: `/api/admin/disputes/${id}`, headers: auth('support'), payload: { status: 'investigating' } });
       expect(investigating.statusCode).toBe(200);
+      expect(await coachNotes('Fonds retenus : signalement en cours')).toHaveLength(1);
       await app.get(FinanceService).releaseHeldFunds();
       await autoConfirm();
       expect((await read()).payout_status).toBe('held');
@@ -316,6 +328,9 @@ describe('Support, disputes & stats (e2e)', () => {
       // Résolu : les jobs reprennent.
       const resolved = await app.inject({ method: 'PATCH', url: `/api/admin/disputes/${id}`, headers: auth('support'), payload: { status: 'resolved', resolution: 'Séance reprogrammée.' } });
       expect(resolved.statusCode).toBe(200);
+      const lifted = await coachNotes('Retenue levée');
+      expect(lifted).toHaveLength(1);
+      expect(lifted[0].message).toMatch(/8\s?500 XOF/u);
       expect(await heldRow()).toMatchObject({ under_dispute: false });
       await app.get(FinanceService).releaseHeldFunds();
       await autoConfirm();

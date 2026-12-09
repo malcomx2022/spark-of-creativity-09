@@ -1,11 +1,12 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
 import { AuditService } from '../audit/audit.service';
+import { toDateOnly } from '../common/utils/date-only';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { DB } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { BalancesService } from '../payments/balances.service';
-import { holdReadyFundsForDispute, isActiveDisputeStatus } from '../payments/dispute-hold';
+import { ACTIVE_DISPUTE_STATUSES, holdReadyFundsForDispute, isActiveDisputeStatus } from '../payments/dispute-hold';
 import { PaymentsService } from '../payments/payments.service';
 import { SupportService } from '../support/support.service';
 import type { AdminDisputesQuery, CreateDisputeDto, DisputeMessageDto, MyDisputesQuery, UpdateDisputeDto } from './disputes.dto';
@@ -34,9 +35,38 @@ export class DisputesService {
   private async holdFunds(trx: Transaction<DB>, appointmentId: string | null, disputeId: string) {
     if (!appointmentId) return;
     const held = await holdReadyFundsForDispute(trx, appointmentId, disputeId);
-    if (!held.length) return;
     const practitionerId = await this.payments.practitionerOf(trx, appointmentId);
-    if (practitionerId) await this.balances.recompute(trx, practitionerId);
+    if (held.length && practitionerId) await this.balances.recompute(trx, practitionerId);
+    await this.notifyPractitionerOfHold(trx, appointmentId, practitionerId, 'held');
+  }
+
+  /**
+   * Document 15 §58 : le praticien (ou le coach) est prévenu quand un litige bloque les fonds encaissés du
+   * rendez-vous, puis quand la retenue liée au litige est levée. Texte générique : montant et date, sans le
+   * contenu du signalement. Rien n'est envoyé si aucun fonds n'est en retenue pour ce rendez-vous.
+   */
+  private async notifyPractitionerOfHold(trx: Transaction<DB>, appointmentId: string, practitionerId: string | null, kind: 'held' | 'lifted') {
+    if (!practitionerId) return;
+    const pr = await trx.selectFrom('practitioners').select(['user_id', 'practitioner_type']).where('id', '=', practitionerId).executeTakeFirst();
+    if (!pr?.user_id) return;
+    const total = await trx
+      .selectFrom('payments')
+      .select((eb) => eb.fn.coalesce(eb.fn.sum<string>(sql<number>`coalesce(net_amount, amount)`), sql<string>`0`).as('amount'))
+      .where('appointment_id', '=', appointmentId)
+      .where('payout_status', '=', 'held')
+      .where('status', 'in', ['paid', 'partially_refunded'])
+      .executeTakeFirstOrThrow();
+    const amount = Number(total.amount);
+    if (!amount) return;
+    const apt = await trx.selectFrom('appointments').select('date').where('id', '=', appointmentId).executeTakeFirst();
+    const day = toDateOnly(apt?.date ?? null);
+    const when = day ? ` du ${new Date(`${day}T12:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' })}` : '';
+    const sum = `${amount.toLocaleString('fr-FR')} XOF`;
+    const link = pr.practitioner_type === 'coach_sportif' ? '/dashboard/coach?tab=revenue' : '/dashboard/practitioner?tab=payouts';
+    const n = kind === 'held'
+      ? { title: 'Fonds retenus : signalement en cours', message: `Un problème a été signalé sur la consultation${when}. Les fonds correspondants (${sum}) restent retenus jusqu'à la fin de son examen par notre équipe.` }
+      : { title: 'Retenue levée', message: `Le signalement sur la consultation${when} a été traité. Les fonds correspondants (${sum}) suivent de nouveau le calendrier habituel de libération.` };
+    await this.inApp.notifyUser(trx, pr.user_id, { ...n, type: 'payout', link });
   }
 
   private async loadForUser(trx: Transaction<DB>, userId: string, disputeId: string, allowAdmin = true) {
@@ -162,6 +192,11 @@ export class DisputesService {
       // Litige rouvert : les fonds libérés entre-temps sont de nouveau retenus. À la résolution ou à la
       // fermeture, le job funds.release les libère (hold_until dépassé, plus de litige actif).
       if (isActiveDisputeStatus(status) && !isActiveDisputeStatus(current.status)) await this.holdFunds(trx, current.appointment_id, id);
+      else if (!isActiveDisputeStatus(status) && isActiveDisputeStatus(current.status) && current.appointment_id) {
+        // Dernier litige actif du rendez-vous clos : la retenue liée au litige est levée (document 15 §58).
+        const other = await trx.selectFrom('disputes').select('id').where('appointment_id', '=', current.appointment_id).where('id', '!=', id).where('status', 'in', [...ACTIVE_DISPUTE_STATUSES]).executeTakeFirst();
+        if (!other) await this.notifyPractitionerOfHold(trx, current.appointment_id, await this.payments.practitionerOf(trx, current.appointment_id), 'lifted');
+      }
       await this.audit.log(trx, { adminId, action: `Dispute ${status}`, entityType: 'dispute', entityId: id, ip, details: { status, resolution: patch.resolution ?? null, priority: dto.priority ?? null } });
       if (status !== current.status) {
         const messages: Record<string, string> = { investigating: 'est pris en charge par notre équipe.', resolved: `a été résolu.${patch.resolution ? ` Résolution : ${String(patch.resolution).slice(0, 200)}` : ''}`, closed: 'a été fermé.', open: 'a été rouvert.' };
