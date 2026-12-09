@@ -15,4 +15,11 @@ describe('benin-phone', () => {
     expect(toBeninTenDigits('+33612345678')).toBe('+33612345678');
     expect(toBeninTenDigits(null)).toBe('');
   });
+
+  it('ajoute l’indicatif à un numéro enregistré au format local (document 15 §53)', () => {
+    expect(toBeninTenDigits('0198722762')).toBe('+2290198722762');
+    expect(toBeninTenDigits('+0198722762')).toBe('+2290198722762');
+    expect(toBeninTenDigits('98722762')).toBe('+2290198722762');
+    expect(toBeninTenDigits('0298722762')).toBe('0298722762');
+  });
 });
