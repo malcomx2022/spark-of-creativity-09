@@ -30,7 +30,7 @@ it('chaque message d’erreur de champ porte l’identifiant que le champ réfé
 
 const sessionData: GroupSessionFormData = {
   session_name: '', session_type: 'groupe', max_participants: 10, min_participants: 3, scheduled_date: '',
-  start_time: '', end_time: '', price_per_person: 5000, location: '', description: '',
+  start_time: '', end_time: '', price_per_person: 10000, location: '', description: '',
 };
 
 it('formulaire de séance : chaque champ en erreur est invalide et décrit par son message', () => {

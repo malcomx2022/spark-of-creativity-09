@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 const saved = {
   id: 's1', session_name: 'Yoga matinal', session_type: 'groupe', max_participants: 10, min_participants: 3,
-  scheduled_date: '2026-12-20', start_time: '08:00', end_time: '09:00', price_per_person: 5000, location: 'Cotonou',
+  scheduled_date: '2026-12-20', start_time: '08:00', end_time: '09:00', price_per_person: 10000, location: 'Cotonou',
   description: '',
 };
 
