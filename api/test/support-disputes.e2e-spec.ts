@@ -304,6 +304,15 @@ describe('Support, disputes & stats (e2e)', () => {
       expect(holdNotes[0].message).toMatch(/8\s?500 XOF/u);
       expect(holdNotes[0].message).not.toContain('n’a pas eu lieu');
       expect(holdNotes[0].link).toBe('/dashboard/coach?tab=revenue');
+      // Document 15 §59 : le suivi des retenues signale le litige et ne compte pas ces fonds comme libérables.
+      const heldRow = async () => {
+        const held = await app.get(FinanceService).heldPayments();
+        const now = Date.now();
+        expect(held.ready_count).toBe(held.data.filter((r) => !r.under_dispute && r.hold_until && r.hold_until.getTime() <= now).length);
+        expect(held.disputed_count).toBe(held.data.filter((r) => r.under_dispute).length);
+        return held.data.find((r) => r.id === payment.id);
+      };
+      expect(await heldRow()).toMatchObject({ under_dispute: true });
       // Ni libération (hold_until dépassé) ni confirmation automatique (plus de 24 h) tant que le litige est actif.
       await app.get(FinanceService).releaseHeldFunds();
       await autoConfirm();
@@ -322,6 +331,7 @@ describe('Support, disputes & stats (e2e)', () => {
       const lifted = await coachNotes('Retenue levée');
       expect(lifted).toHaveLength(1);
       expect(lifted[0].message).toMatch(/8\s?500 XOF/u);
+      expect(await heldRow()).toMatchObject({ under_dispute: false });
       await app.get(FinanceService).releaseHeldFunds();
       await autoConfirm();
       expect((await read()).payout_status).toBe('ready');
