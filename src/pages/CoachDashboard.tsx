@@ -12,7 +12,6 @@ import {
   Bell,
   HelpCircle,
   Users,
-  DollarSign,
   ClipboardList,
   Loader2,
   Wallet
@@ -35,7 +34,8 @@ import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import { useGroupSessions } from "@/hooks/useGroupSessions";
 import { usePractitionerAppointments, useMutateAppointment } from "@/hooks/useAppointments";
-import { COACH_REVENUE_RATE } from "@/lib/session-validation";
+import { useCoachStats } from "@/hooks/useCoachStats";
+import { CoachStatsCards } from "@/components/coach/CoachStatsCards";
 
 // Lazy load tabs
 const SessionsTab = lazy(() => import("@/components/dashboard/coach/tabs/SessionsTab"));
@@ -98,28 +98,9 @@ export default function CoachDashboard() {
   const [processingAppointment, setProcessingAppointment] = useState<string | null>(null);
   const [sessionsLimit, setSessionsLimit] = useState(10);
 
-  // Memoize stats calculations
-  const stats = useMemo(() => {
-    const now = new Date();
-    
-    return {
-      upcomingSessions: sessions?.filter(s => {
-        const sessionDate = new Date(s.scheduled_date);
-        return (s.status === 'planifiee' || s.status === 'confirmee') && sessionDate >= now;
-      }).length || 0,
-      upcomingAppointments: appointments?.filter(a => 
-        a.status === 'confirmed' || a.status === 'pending' || a.status === 'awaiting_practitioner'
-      ).length || 0,
-      totalParticipants: sessions?.reduce((sum, s) => 
-        sum + (s.current_participants || 0), 0
-      ) || 0,
-      // 95% pour le coach (5% commission plateforme)
-      totalRevenue: sessions?.filter(s => s.status === 'terminee')
-        .reduce((sum, s) => sum + (s.price_per_person * (s.current_participants || 0) * COACH_REVENUE_RATE), 0) || 0,
-      appointmentsRevenue: appointments?.filter(a => a.status === 'completed')
-        .reduce((sum, a) => sum + ((a.paymentAmount || 0) * COACH_REVENUE_RATE), 0) || 0,
-    };
-  }, [sessions, appointments]);
+  // Document 15 §62 : indicateurs calculés par l'API (GET /stats/coach), sur toutes les données et avec la
+  // commission configurée, et non plus ici sur les 100 derniers éléments avec un taux fixe.
+  const { data: coachStats } = useCoachStats(!!coach);
 
   const handleCancelSession = (sessionId: string) => {
     setSelectedSessionId(sessionId);
@@ -291,65 +272,7 @@ export default function CoachDashboard() {
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <Card className="shadow-medical">
-              <CardHeader className="pb-3">
-                <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
-                  Séances à venir
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-3xl font-bold">{stats.upcomingSessions + stats.upcomingAppointments}</span>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {stats.upcomingSessions} séances + {stats.upcomingAppointments} RDV
-                    </p>
-                  </div>
-                  <Calendar className="h-8 w-8 text-primary" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-medical">
-              <CardHeader className="pb-3">
-                <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
-                  Participants totaux
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <span className="text-3xl font-bold">{stats.totalParticipants}</span>
-                  <Users className="h-8 w-8 text-secondary" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-medical">
-              <CardHeader className="pb-3">
-                <CardTitle as="p" className="text-sm font-medium text-muted-foreground">
-                  Revenus (net, 100 derniers)
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    {Math.round(stats.totalRevenue + stats.appointmentsRevenue) > 0 ? (
-                      <>
-                        <span className="text-3xl font-bold">{Math.round(stats.totalRevenue + stats.appointmentsRevenue).toLocaleString()} FCFA</span>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Séances + consultations
-                        </p>
-                      </>
-                    ) : (
-                      <span className="text-2xl text-muted-foreground">Aucun revenu</span>
-                    )}
-                  </div>
-                  <DollarSign className="h-8 w-8 text-green-500" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <CoachStatsCards stats={coachStats} />
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <div className="overflow-x-auto">

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-export const COACH_REVENUE_RATE = 0.63; // 63% pour le coach, 37% commission plateforme (taux officiel Domicares)
 // Plancher aligné sur l'API (api/src/group-sessions/group-sessions.dto.ts) et la contrainte SQL
 // group_sessions_price_per_person_check : un prix inférieur serait refusé à l'enregistrement.
 export const MIN_SESSION_PRICE = 10000; // Prix minimum en FCFA
