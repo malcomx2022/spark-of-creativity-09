@@ -20,11 +20,15 @@ export const BENIN_PHONE_PLACEHOLDER = '01 XX XX XX XX';
 export const BENIN_PHONE_ERROR =
   'Le numéro doit compter 10 chiffres et commencer par 01 (ex. +229 01 97 00 00 00)';
 
-/** Convertit un numéro béninois enregistré à 8 chiffres au format à 10 chiffres ; sinon inchangé. */
+/**
+ * Convertit un numéro béninois enregistré à 8 chiffres au format à 10 chiffres ; sinon inchangé.
+ * Une saisie locale enregistrée sans indicatif (« 0197000000 », ou « +0197000000 » avant le
+ * document 15 §53) reçoit aussi l'indicatif +229.
+ */
 export function toBeninTenDigits(value: string | null | undefined): string {
   if (!value) return '';
   const compact = value.replace(/[\s.-]/g, '');
-  const legacy = /^\+229(\d{8})$/.exec(compact);
+  const legacy = /^\+229(\d{8})$/.exec(compact) ?? /^\+?(?:01)?(\d{8})$/.exec(compact);
   return legacy ? `+22901${legacy[1]}` : value;
 }
 

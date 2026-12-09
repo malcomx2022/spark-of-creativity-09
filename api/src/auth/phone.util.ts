@@ -20,6 +20,10 @@ export function normalizePhoneNumber(phone: string): string {
  * 8 chiffres est converti au format à 10 chiffres, seul joignable depuis la migration.
  */
 export function normalizeAccountPhone(phone: string): string {
+  // Saisie locale béninoise, sans indicatif (« 01 97 00 00 00 » ou l'ancien « 97 00 00 00 ») :
+  // sans ce cas, le « + » ajouté produisait un numéro invalide (+0197000000, document 15 §53).
+  const local = /^(?:01)?(\d{8})$/.exec(phone.trim().startsWith('+') ? '' : phone.replace(/[\s.()-]/g, ''));
+  if (local) return `+22901${local[1]}`;
   const normalized = normalizePhoneNumber(phone);
   const legacy = BENIN_LEGACY.exec(normalized);
   return legacy ? `+22901${legacy[1]}` : normalized;

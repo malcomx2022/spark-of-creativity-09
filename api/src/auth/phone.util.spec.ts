@@ -13,6 +13,15 @@ describe('phone.util — plan de numérotation béninois à 10 chiffres', () => 
     expect(isValidE164(normalizeAccountPhone('+22997000000'))).toBe(true);
   });
 
+  it('normalizeAccountPhone ajoute l’indicatif à une saisie locale béninoise (document 15 §53)', () => {
+    expect(normalizeAccountPhone('0198722761')).toBe('+2290198722761');
+    expect(normalizeAccountPhone('01 98 72 27 61')).toBe('+2290198722761');
+    expect(normalizeAccountPhone('98 72 27 61')).toBe('+2290198722761');
+    expect(isValidE164(normalizeAccountPhone('0198722761'))).toBe(true);
+    // Une autre saisie sans indicatif n'est pas devinée : elle reste invalide et l'API la refuse.
+    expect(isValidE164(normalizeAccountPhone('0298722761'))).toBe(false);
+  });
+
   it('normalizeAccountPhone laisse les autres pays inchangés', () => {
     expect(normalizeAccountPhone('+33612345678')).toBe('+33612345678');
     expect(normalizeAccountPhone('+2289000000')).toBe('+2289000000');

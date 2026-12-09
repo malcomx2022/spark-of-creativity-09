@@ -1,6 +1,6 @@
-import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
-import { normalizeAccountPhone, phoneLookupVariants } from '../auth/phone.util';
+import { isValidE164, normalizeAccountPhone, phoneLookupVariants } from '../auth/phone.util';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { DB, Practitioner, PractitionerUpdate } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
@@ -60,6 +60,8 @@ export class PractitionersService {
   async register(userId: string, dto: RegisterPractitionerDto) {
     const phone = normalizeAccountPhone(dto.practitioner.phone);
     const profilePhone = normalizeAccountPhone(dto.profile.phone);
+    // Document 15 §53 : un numéro qui n'est pas au format international n'est pas enregistré.
+    if (!isValidE164(phone) || !isValidE164(profilePhone)) throw new BadRequestException('Format de numéro invalide (ex : +2290190123456)');
 
     // Décodage + validation (type, taille 5 Mo, magic bytes) avant toute écriture.
     const decoded = new Map<DocumentKey, { contentType: string; body: Buffer }>();
