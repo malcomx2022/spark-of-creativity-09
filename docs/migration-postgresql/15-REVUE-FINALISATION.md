@@ -2773,3 +2773,69 @@ son défilement interne ; aucune donnée, règle ni appel d'API ne change.
   `npm run build` ok, `npx playwright test --project chromium` 40 ok ;
   `npm run test:recette` (`--project chromium --project chromium-iphone`) 34 ok, dont les 2 nouveaux.
 - API : non modifiée.
+
+## 61. Release des fonds : informations conformes à l'API actuelle — 9 décembre 2026
+
+**Constat.** L'onglet Finances de l'administration décrivait encore l'ancienne pile, et une durée qui peut être
+fausse :
+
+- carte « Informations » de « Release Fonds » :
+  - « Période de hold : par défaut 48h après le paiement (configurable dans create-payment) ». `create-payment`
+    était une fonction Supabase, supprimée. La durée réelle se lit dans la clé
+    `system_config.payment_hold_period_days`, modifiable par un administrateur (onglet Conformité), et vaut
+    sinon `PAYMENT_HOLD_PERIOD_DAYS` (2 jours par défaut) ;
+  - « s'exécute toutes les heures (à minute 0) ». Le job `funds.release` du worker tourne toutes les heures à
+    compter du démarrage du worker, sans alignement sur la minute 0 ;
+  - « l'opération est rollback ». Chaque paiement est libéré dans sa propre transaction : un échec n'annule que
+    celui-là ;
+  - rien sur les litiges, qui bloquent pourtant la libération depuis le §55 ;
+- indicateur « Fonds en rétention (48h) » et étape « 2. Fonds retenus 48h » du parcours de reversement : la
+  durée était codée en dur.
+
+**Décision.** L'écran affiche la durée réellement appliquée, fournie par l'API, et décrit le fonctionnement
+actuel. Les deux autres libellés ne reprennent plus de durée : ils l'affirmaient sans la connaître, et la carte
+de « Release Fonds » la donne.
+
+**Correction :**
+
+- API :
+  - `PaymentsService.holdPeriodDays` devient public, sans changement de calcul ;
+  - `GET /admin/finance/held-funds` ajoute `hold_period_days` à sa réponse. Les champs existants ne changent pas.
+- Front :
+  - `FundsReleaseSection` lit `hold_period_days` et réécrit la carte « Informations » : libération horaire par
+    le worker, durée de rétention et clé de réglage, règle des litiges, effet sur le solde, traitement des
+    erreurs. Sans valeur renvoyée, la carte écrit « selon la configuration », sans inventer de durée ;
+  - la description de la carte mentionne l'exception des litiges ;
+  - `FinanceSection` : « Fonds en rétention » et « 2. Fonds retenus », sans durée.
+
+**Preuves :**
+
+- `test/group-sessions-finance.e2e-spec.ts`, libération des fonds à l'échéance :
+  - sans clé en base, `hold_period_days` vaut 2 ;
+  - avec `{"days": 3}`, il vaut 3 ;
+  - la valeur antérieure de la clé est restaurée en fin de test.
+
+  Ce test échoue sur le code antérieur : `hold_period_days` absent.
+- `components/__tests__/FundsReleaseSection.test.tsx`, 2 tests ajoutés :
+  - avec `hold_period_days: 3`, la carte affiche « 3 jours (72 h) » et la règle des litiges, sans
+    `create-payment`, « 48 h » ni « minute 0 » ;
+  - sans valeur, « selon la configuration » s'affiche, sans « 48 h ».
+
+  Ces 2 tests échouent sur le code antérieur.
+- Chromium, recette locale, API réelle, `payment_hold_period_days` réglé à 3 jours :
+  - avant : « Fonds en rétention (48h) », « 2. Fonds retenus 48h », « Par défaut 48h … (configurable dans
+    create-payment) » ;
+  - après : « Fonds en rétention », « 2. Fonds retenus », « Période de rétention : 3 jours (72 h) après le
+    paiement » et la règle des litiges.
+
+  Le débordement à 390 px encore mesuré ici est celui que corrige le §60, fusionné depuis. Données de recette
+  restaurées : la clé de configuration, les paiements et le litige ajoutés sont supprimés, ainsi que les jetons
+  de la séance.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 320 tests ok (318 + 2), `npm run lint` ok,
+  `npm run build` ok, `npx playwright test --project chromium` 40 ok.
+- API (`api/`) : `npm run typecheck` ok, `npm test` 196 tests ok, `npm run lint` ok, `npm run build` ok ;
+  `npm run test:e2e` complet sur une base locale dédiée (`domicares_e2e`) : 176 ok, 5 sautés (essais S3,
+  sans MinIO local ; joués par la CI). Ce résultat est celui des deuxième et troisième passages. Le premier, lancé
+  pendant la reconstruction et la relance du serveur de recette local, a compté 1 échec. Le nom du test n'a pas été
+  capturé, si bien que la cause n'est pas établie.
+
