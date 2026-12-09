@@ -346,6 +346,7 @@ export class AuthService {
   // ---------------------------------------------------------------------------
   async sendOtp(dto: SendOtpDto, meta: RequestMeta): Promise<{ sent: true; remaining?: number }> {
     const phone = normalizeAccountPhone(dto.phoneNumber);
+    if (!isValidE164(phone)) throw new BadRequestException('Format de numéro invalide (ex : +2290190123456)');
     // Chaque écriture est commitée dans sa propre transaction : le journal otp_attempts et le
     // compteur de check_otp_rate_limit() doivent persister même quand la requête échoue.
     const log = (status: string, error?: string, sid?: string | null) =>
