@@ -58,7 +58,7 @@ export function useGroupSessionRegistration() {
       queryClient.invalidateQueries({ queryKey: ['group-sessions'] });
       queryClient.invalidateQueries({ queryKey: ['patient-group-sessions'] });
 
-      // ✅ Plus de redirection automatique - géré par PaymentDialog
+      // ✅ Plus de redirection automatique - géré par le widget de paiement de la séance
       console.log('✅ Inscription créée avec succès:', data);
     },
     onError: (error: unknown) => {
