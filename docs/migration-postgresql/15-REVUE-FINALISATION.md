@@ -2390,6 +2390,36 @@ aucun écran :
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 311 tests ok (avec les tests du §49, après retrait des 4 tests du §50), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
 
+## 52. `PaymentDialog` supprimé — 9 décembre 2026
+
+**Constat.** `PaymentDialog` (1 631 lignes) n'est monté par aucun écran (§50). Le paiement d'un rendez-vous passe par
+`FedaPayWidget` (tableau de bord patient), celui d'une séance de groupe par `GroupSessionPaymentWidget` et
+`RetryGroupSessionPaymentWidget`. Le composant n'était plus importé que par son test et par deux tests de formulaires.
+Il était aussi le seul à utiliser `PaymentAttemptsHistory` et le hook `usePaymentAttempts`, et le seul à écrire l'état
+de paiement conservé dans le navigateur (`setPersistedPaymentState`).
+
+**Correction.**
+- Suppression de quatre fichiers :
+  - composants : `PaymentDialog.tsx`, `PaymentAttemptsHistory.tsx` ;
+  - hook : `usePaymentAttempts.ts` ;
+  - test propre au dialogue : `__tests__/PaymentDialog.test.tsx` (8 tests, voir §18).
+- Tests de formulaires (`Autocomplete`, `AutocompleteFields`) et des zones de chargement (`LoadingState`) : les
+  attentes propres aux fichiers supprimés sont retirées, les autres sont inchangées.
+- Document 08 : une note en tête de revue signale la suppression ; ses références de ligne restent celles du
+  18 septembre.
+- Ne changent pas :
+  - l'API, dont `GET /payments/attempts` et la création de paiement ;
+  - les widgets de paiement en service ;
+  - `lib/payment-storage.ts`. La lecture de l'état conservé par `PatientDashboard` et `AppointmentsTab` ne trouve
+    plus rien à reprendre, puisque plus aucun écran ne l'écrit, comme avant ce lot. Son retrait éventuel relève d'un
+    lot distinct.
+
+**Contrôles** (09/12/2026, Node 22).
+- Aucun import restant des fichiers supprimés (`grep`).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 303 tests ok (8 tests retirés avec le dialogue),
+  `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé
+  localement ; il est couvert par la CI.
+
 ## 54. Consultation terminée : plus d'annulation par le patient ou le praticien — 9 décembre 2026
 
 **Constat.** `POST /appointments/:id/cancel` acceptait un rendez-vous en `awaiting_confirmation`, c'est-à-dire une
