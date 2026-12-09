@@ -2387,5 +2387,5 @@ aucun écran :
     - suppression du litige, des deux notifications (patiente et administrateur) et des sessions ouvertes par le
       test ;
     - les compteurs de litiges, de notifications et de messages sont revenus à leurs valeurs initiales.
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 307 tests ok (après retrait des 4 tests de `CompleteConsultationForm`, §50), `npm run lint` ok, `npm run build` ok,
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 311 tests ok (avec les tests du §49, après retrait des 4 tests du §50), `npm run lint` ok, `npm run build` ok,
   `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.
