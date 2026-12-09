@@ -68,9 +68,9 @@ export const AppointmentSelectionDialog = ({
 }: AppointmentSelectionDialogProps) => {
   const { data: appointmentsResult, isLoading } = usePractitionerAppointments(practitionerId, 0, 100);
   
-  // Filtrer uniquement les rendez-vous complétés
+  // Consultations terminées, y compris en attente de confirmation du patient : l'API accepte le compte rendu.
   const completedAppointments = (appointmentsResult?.data || []).filter(
-    apt => apt.status === 'completed'
+    apt => apt.status === 'completed' || apt.status === 'awaiting_confirmation'
   );
 
   return (

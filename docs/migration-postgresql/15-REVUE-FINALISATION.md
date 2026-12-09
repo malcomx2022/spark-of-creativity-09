@@ -2329,3 +2329,63 @@ avec les parcours existants et l'existence d'un écran qui fait déjà le travai
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 303 tests ok (4 tests retirés avec le formulaire),
   `npm run lint` ok, `npm run build` ok, `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé
   localement ; il est couvert par la CI.
+
+## 51. Confirmation de la consultation par le patient — 9 décembre 2026
+
+**Constat.** Quand le praticien termine une consultation (« Terminer »), l'API passe le rendez-vous en
+`awaiting_confirmation` et notifie le patient : « Merci de confirmer la consultation… Sans réponse sous 24 h, elle
+sera confirmée automatiquement. » Le patient peut alors confirmer (`POST /appointments/:id/confirm`) ou signaler un
+problème (`POST /disputes`) ; sinon `auto_confirm_consultations()` confirme après 24 h. Côté front, ce parcours n'avait
+aucun écran :
+- *Patient.* Le composant prévu, `ConsultationConfirmation`, n'était branché nulle part (§50). La carte affichait le
+  statut brut `awaiting_confirmation`, et aucun filtre ne le retenait. Elle proposait aussi « Annuler » sur une
+  consultation déjà réalisée, que l'API accepte d'annuler. Résultat : la confirmation était toujours automatique, et
+  le patient ne pouvait rien signaler sur sa consultation.
+- *Praticien.* La consultation terminée disparaissait de tous les onglets du tableau de bord jusqu'à la confirmation.
+  L'onglet « Rapports » ne la proposait pas non plus pour un compte rendu, alors que l'API l'accepte.
+- *Textes erronés du composant.* « En confirmant, vous permettez le versement des fonds au praticien. » Or les fonds
+  passent de « retenus » à « prêts » après le délai de retenue du paiement (`hold_until`), que le patient confirme ou
+  non. Un litige ouvert ne suspend ni la confirmation automatique ni cette libération : c'est une règle de l'API,
+  hors de ce lot, à arbitrer selon les documents 08 et 09.
+
+**Correction.**
+- *Carte du rendez-vous* (`AppointmentCard`) :
+  - libellés « À confirmer » (patient) et « En attente du patient » (praticien), plus « Annulé (non payé) » pour
+    `cancelled_unpaid` ;
+  - encadré qui rappelle le délai de 24 h ;
+  - côté patient, bouton « Confirmer la consultation » et plus de bouton « Annuler » sur ce statut.
+- *`ConsultationConfirmation` branché* depuis la carte du patient :
+  - la confirmation passe par `useMutateAppointment` (`action: 'confirm'`), qui rafraîchit les listes du patient et
+    du praticien ;
+  - le signalement crée un litige sur ce rendez-vous ;
+  - les textes décrivent les règles réelles : plus de promesse sur le versement, confirmation automatique après 24 h ;
+  - la fenêtre ne se ferme pas pendant un envoi, et les boutons longs passent à la ligne.
+- *Patient* : filtre « À confirmer » dans l'onglet des rendez-vous.
+- *Praticien* :
+  - l'onglet « Terminés » inclut les consultations en attente de confirmation ;
+  - la sélection d'une consultation pour un compte rendu aussi.
+- Ne changent pas : l'API (routes, confirmation automatique, litiges, libération des fonds) et les autres parcours.
+
+**Contrôles** (09/12/2026, Node 22).
+- `components/__tests__/ConsultationConfirmation.test.tsx` (nouveau), 4 tests :
+  - patient : la carte affiche « À confirmer » et « Confirmer la consultation », sans « Annuler » ;
+  - patient : la confirmation appelle `/appointments/rdv-1/confirm` et aucun texte ne parle de versement ;
+  - patient : un signalement sans description n'envoie rien, puis le litige est créé avec le bon corps ;
+  - praticien : « En attente du patient », sans action de confirmation.
+  - Sur le code antérieur, les 4 tests échouent.
+- Preview Chromium, comptes praticien (1280 px) et patiente (390 px) de recette, API et PostgreSQL 16 locaux, sur un
+  rendez-vous `confirmed` du 6 décembre :
+  - Après :
+    - le praticien clique « Terminer » (200) et la consultation apparaît dans « Terminés » avec « En attente du
+      patient » ;
+    - la patiente voit « À confirmer », « Confirmer la consultation » et pas « Annuler », sans débordement à 390 px ;
+    - signalement : 201, litige créé sur le rendez-vous ; confirmation : 200, statut `completed`.
+  - Avant (build antérieur), même statut : la patiente voit le libellé brut `awaiting_confirmation` et « Annuler »,
+    sans bouton de confirmation ; chez le praticien, la consultation n'apparaît dans aucun onglet.
+  - Remise en état :
+    - rendez-vous restauré à partir de sa copie JSON, ligne identique champ par champ ;
+    - suppression du litige, des deux notifications (patiente et administrateur) et des sessions ouvertes par le
+      test ;
+    - les compteurs de litiges, de notifications et de messages sont revenus à leurs valeurs initiales.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 307 tests ok (après retrait des 4 tests de `CompleteConsultationForm`, §50), `npm run lint` ok, `npm run build` ok,
+  `npx playwright test --project chromium` 40 ok. WebKit n'a pas été lancé localement ; il est couvert par la CI.

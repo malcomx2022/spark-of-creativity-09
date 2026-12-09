@@ -250,7 +250,8 @@ export default function PractitionerDashboard() {
     pendingPayment: appointments.filter(apt => apt.status === 'pending_payment'),
     // Confirmés et consultations commencées : le praticien doit pouvoir suivre puis terminer la visite.
     confirmed: appointments.filter(apt => apt.status === 'confirmed' || apt.status === 'in-progress'),
-    completed: appointments.filter(apt => apt.status === 'completed'),
+    // Terminées : confirmées par le patient, ou en attente de sa confirmation (24 h, document 15 §51).
+    completed: appointments.filter(apt => apt.status === 'completed' || apt.status === 'awaiting_confirmation'),
   }), [appointments]);
 
   const isLoading = isLoadingUser || isLoadingAppointments || practitionerLoading;
