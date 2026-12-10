@@ -3359,3 +3359,47 @@ sont pas modifiés, aucun changement SQL.
   - après : le navigateur bloque l'envoi (minimum 1 000), aucun `POST`, et la description du tarif appliqué
     s'affiche.
   - La table `practitioner_rates` de la base de recette est revenue à 0 ligne.
+
+## 71. Remboursements : un paiement partiellement remboursé propose son restant, plus son montant initial — 10 décembre 2026
+
+**Constat :**
+
+- L'écran « Finance » → « Remboursements » (`RefundsSection`) liste aussi les paiements `partially_refunded`.
+  Pour ceux-ci, la fenêtre affichait « Montant Maximum » avec le montant initial du paiement, le pré-remplissait,
+  et le contrôle du front ne bornait que par ce montant.
+- L'API, elle, refuse tout montant supérieur au restant remboursable (`FinanceService.refund`).
+- Reproduit en local : paiement de 15 000 XOF déjà remboursé de 10 000 XOF. La fenêtre propose 15 000 XOF ;
+  envoyés par le canal manuel, l'API répond 400 « Le montant ne peut pas dépasser 5 000 XOF ». L'administrateur
+  devait deviner le restant, que l'écran n'affichait nulle part.
+
+**Correction :**
+
+- API (`FinanceService.listPayments`) : chaque ligne de `GET /admin/finance/payments` porte `refunded_amount`, la
+  somme des remboursements `completed`. C'est la même règle que `refundContext`, utilisée pour le plafond. Le champ
+  est ajouté sans modifier les autres ; aucun changement SQL.
+- Front (`RefundsSection`) : le restant (`amount - refunded_amount`) est pré-rempli, sert de `max` au champ et de
+  plafond au contrôle avant envoi. Le libellé l'indique, avec « déjà remboursé : … XOF », et la liste affiche le
+  montant déjà remboursé sous le montant du paiement.
+
+**Preuves :**
+
+- `api/test/group-sessions-finance.e2e-spec.ts` : après les remboursements du paiement `p1` (confirmés, refusés
+  et en attente), `refunded_amount` vaut la somme des seuls remboursements confirmés. Toutes les lignes portent
+  ce champ numérique. Sur le code antérieur, la valeur est absente (`undefined` au lieu de 10 000).
+- `src/components/__tests__/AdminRowDialogs.test.tsx`, nouveau test : paiement de 15 000 XOF remboursé de
+  10 000. La liste affiche « Déjà remboursé : 10 000 XOF » ; la fenêtre affiche « Montant Maximum: 5 000 XOF
+  (déjà remboursé : 10 000 XOF) », pré-remplit 5 000 avec `max=5000` ; 6 000 XOF est refusé sans appel à
+  l'API. Ce test échoue sur le composant antérieur.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 348 tests ok (362 après fusion de main et du §70), `npm run lint` ok,
+  `npm run build` ok ; Playwright Chromium (`npx playwright test --project chromium --trace off`) 40/40.
+- API (`api/`) : `npm run typecheck` ok, `npm test -- --runInBand` 222 tests ok, `npm run lint` ok,
+  `npm run build` ok ; `npm run test:e2e` complet sur `domicares_e2e` : 177 ok, 5 sautés (essais S3, sans
+  MinIO local ; joués par la CI).
+- Chromium à 1280 px, preview et API locales, administrateur de recette. Données temporaires : un paiement de
+  15 000 XOF `partially_refunded` avec un remboursement confirmé de 10 000 XOF, insérés pour l'essai puis
+  supprimés.
+  - Avant (origin/main) : « Montant Maximum: 15 000 XOF », 15 000 pré-rempli et envoyé.
+  - Après : « Montant Maximum: 5 000 XOF (déjà remboursé : 10 000 XOF) », 5 000 pré-rempli et envoyé.
+  - Dans les deux cas, l'API refuse ensuite le canal FedaPay, car ce paiement d'essai n'a pas de transaction.
+    Le 400 « ne peut pas dépasser 5 000 XOF » a été obtenu par le canal manuel sur l'API antérieure.
+  - Après l'essai, la base de recette compte 0 paiement, 0 remboursement et aucune entrée d'audit liée.

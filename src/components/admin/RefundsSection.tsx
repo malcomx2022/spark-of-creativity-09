@@ -33,7 +33,12 @@ interface RefundablePayment {
   patient_phone: string | null;
   appointment_practitioner_name: string | null;
   appointment_specialty: string | null;
+  /** Remboursements confirmés de ce paiement (XOF). */
+  refunded_amount?: number;
 }
+
+/** Restant remboursable : l'API refuse tout montant supérieur (`FinanceService.refund`). */
+const refundableAmount = (payment: RefundablePayment) => payment.amount - (payment.refunded_amount ?? 0);
 
 /** Ligne de GET /admin/finance/refunds. */
 interface PaymentRefund {
@@ -61,7 +66,7 @@ export function RefundsSection() {
   // saisis pour un autre paiement ne doivent jamais être repris (document 15 §45).
   const openRefund = (payment: RefundablePayment) => {
     setSelectedPayment(payment);
-    setRefundAmount(payment.amount.toString());
+    setRefundAmount(refundableAmount(payment).toString());
     setRefundReason("");
     setChannel('fedapay');
     setProviderReference("");
@@ -102,8 +107,9 @@ export function RefundsSection() {
         if (isNaN(parsedAmount) || parsedAmount <= 0) {
           throw new Error('Le montant du remboursement doit être un nombre positif');
         }
-        if (parsedAmount > selectedPayment.amount) {
-          throw new Error(`Le montant ne peut pas dépasser ${selectedPayment.amount.toLocaleString()} XOF`);
+        const remaining = refundableAmount(selectedPayment);
+        if (parsedAmount > remaining) {
+          throw new Error(`Le montant ne peut pas dépasser ${remaining.toLocaleString()} XOF`);
         }
       }
 
@@ -211,6 +217,11 @@ export function RefundsSection() {
                     </TableCell>
                     <TableCell className="font-semibold">
                       {payment.amount.toLocaleString()} XOF
+                      {(payment.refunded_amount ?? 0) > 0 && (
+                        <p className="text-xs font-normal text-muted-foreground">
+                          Déjà remboursé : {payment.refunded_amount!.toLocaleString()} XOF
+                        </p>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge variant={payment.status === 'paid' ? 'outline' : 'secondary'}>
@@ -244,7 +255,8 @@ export function RefundsSection() {
                           <div className="space-y-4 py-4">
                             <div className="space-y-2">
                               <label htmlFor="refund-amount" className="text-sm font-medium">
-                                Montant Maximum: {payment.amount.toLocaleString()} XOF
+                                Montant Maximum: {refundableAmount(payment).toLocaleString()} XOF
+                                {(payment.refunded_amount ?? 0) > 0 && ` (déjà remboursé : ${payment.refunded_amount!.toLocaleString()} XOF)`}
                               </label>
                               <Input
                                 id="refund-amount"
@@ -252,7 +264,8 @@ export function RefundsSection() {
                                 placeholder="Montant du remboursement"
                                 value={refundAmount}
                                 onChange={(e) => setRefundAmount(e.target.value)}
-                                max={payment.amount}
+                                min={1}
+                                max={refundableAmount(payment)}
                               />
                             </div>
                             <div className="space-y-2">
