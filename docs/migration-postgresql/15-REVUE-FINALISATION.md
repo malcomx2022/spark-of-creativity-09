@@ -3499,3 +3499,67 @@ erreurs. Aucun changement de comportement, d'API ni de données.
 - API : `npm run typecheck` ok, `npm test -- --runInBand` 222 tests ok, `npm run build` ok, lint ok.
   `npm run test:e2e` sur `domicares_e2e` : 180 tests ok, 5 sautés (MinIO absent).
   Le front n'est pas modifié.
+
+## 75. Export ICS du planning : fichier conforme, indisponibilités d'une journée entière, motif intact — 10 décembre 2026
+
+**Constat.** Le bouton « Exporter ICS » de l'onglet Disponibilités produisait un fichier qui ne respectait pas la
+norme iCalendar (RFC 5545). Le fichier est généré dans le navigateur.
+
+- Les lignes étaient séparées par LF (`\n`) au lieu de CRLF (§3.1), et n'étaient pas pliées à 75 octets.
+- Une journée d'indisponibilité avait `DTEND` égal à `DTSTART`. Or `DTEND` est exclusif : l'événement durait
+  zéro jour (§3.6.1). Certains agendas le rejettent ou ne l'affichent pas.
+- Le motif n'était pas échappé (§3.3.11) :
+  - une virgule ou un point-virgule changeait sa lecture ;
+  - un retour à la ligne coupait la propriété ;
+  - la suite du motif devenait une ligne parasite. Un motif contenant `END:VEVENT` fermait donc l'événement.
+- Les dates « AAAA-MM-JJ » des exceptions étaient lues en UTC (`new Date('2027-03-01')`). C'était le cas pour
+  l'export, les marqueurs du calendrier, la liste des exceptions et le compteur « à venir ».
+- Les créneaux désactivés (`is_active = false`) étaient exportés, alors que la recherche de praticien les ignore.
+
+Reproduit dans Chromium, fuseau Africa/Porto-Novo, sur la preview et l'API d'origin/main.
+
+- Praticien de recette : exception ajoutée le lundi 28 décembre 2026, motif « Congé, formation » puis
+  « Suite; jour 2 » sur une seconde ligne, puis export.
+- Le fichier, relu avec `icalendar` 7.3.3 (Python, environnement isolé), donne :
+  - 122 sauts de ligne LF isolés et une ligne de plus de 75 octets ;
+  - 3 indisponibilités sur 13 événements avec `DTEND` égal à `DTSTART` (28 décembre, 5 et 12 janvier) ;
+  - le motif relu se réduit à « Congé, formation » : la seconde ligne est perdue.
+
+**Correction :**
+
+- `src/lib/availability-ics.ts` (nouveau) : `buildAvailabilityIcs` produit le fichier sans effet de bord.
+  - CRLF et lignes pliées à 75 octets, sans couper un caractère accentué.
+  - Texte échappé (`\`, `;`, `,`, retours à la ligne).
+  - Journée d'indisponibilité de `DTSTART` au lendemain, y compris en fin de mois.
+  - Créneaux ignorés :
+    - désactivés ;
+    - sur un jour d'indisponibilité ;
+    - dont la fin n'est pas après le début (comptés comme ignorés, comme les heures illisibles).
+  - `parseDateOnly` lit une date « AAAA-MM-JJ » en heure locale.
+- `AvailabilitySection` :
+  - l'export appelle `buildAvailabilityIcs` ; les `console.warn` des créneaux illisibles sont retirés, le
+    toast « avec avertissement » les compte toujours ;
+  - les marqueurs du calendrier, la liste des exceptions et le compteur des exceptions à venir lisent la date
+    en heure locale. Le compteur inclut désormais une exception du jour même.
+- API et données inchangées.
+
+**Preuves :**
+
+- `src/lib/__tests__/availability-ics.test.ts` (nouveau, 7 tests) : CRLF, `DTEND` au lendemain d'un
+  28 février, échappement (un `END:VEVENT` dans le motif ne ferme plus l'événement), pliage d'un nom long et
+  accentué, créneaux ignorés, date locale.
+- Même parcours Chromium après correction :
+  - aucun LF isolé, aucune ligne de plus de 75 octets ;
+  - 13 événements, aucun avec `DTEND` inférieur ou égal à `DTSTART` ;
+  - le motif relu est « Congé, formation\nSuite; jour 2 », sans propriété parasite ;
+  - aucun créneau exporté le 28 décembre.
+  - Les exceptions de test sont supprimées. Les deux exceptions initiales du praticien de recette sont
+    inchangées.
+- Front :
+  - `npx tsc --noEmit -p tsconfig.app.json` ok ;
+  - `npm test` : 371 tests ok ;
+  - `npm run lint` ok, `npm run build` ok ;
+  - Playwright Chromium : 40/40.
+- L'API n'est pas modifiée.
+- Non vérifié : import du fichier dans Google Agenda, Outlook ou Apple Calendrier. La conformité est établie
+  par la relecture du fichier avec `icalendar`.
