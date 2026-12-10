@@ -16,7 +16,7 @@ vi.mock('@/hooks/useAuthUser', () => ({ useAuthUser: () => ({ data: { id: 'patie
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const base = {
-  appointment_id: 'rdv-1', resolved_at: null, updated_at: null, appointment_time: '09:00:00', practitioner_name: 'Inf. Koffi', specialty: 'infirmier',
+  raised_by: 'patient-1', appointment_id: 'rdv-1', resolved_at: null, updated_at: null, appointment_time: '09:00:00', practitioner_name: 'Inf. Koffi', specialty: 'infirmier',
   created_at: '2026-12-08T10:15:00.000Z', appointment_date: '2026-12-07',
 };
 const investigating = { ...base, id: 'l-1', subject: 'Problème avec la consultation - Inf. Koffi', description: 'Soin écourté.', status: 'investigating', resolution: null };
@@ -69,4 +69,19 @@ it('erreur de chargement : message de l’API et nouvel essai', async () => {
   expect(await screen.findByText('Service momentanément indisponible')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('Retard important')).toBeInTheDocument();
+});
+
+it('« Échanges avec notre équipe » ouvre le fil du signalement', async () => {
+  mocks.get.mockImplementation((url: string) => Promise.resolve(url === '/disputes' ? { data: [investigating], count: 1 } : [
+    { id: 'm1', dispute_id: 'l-1', sender_id: 'admin-1', sender_name: 'Bio Admin', message: 'Pouvez-vous préciser l’heure d’arrivée ?', created_at: '2026-12-08T11:00:00.000Z' },
+  ]));
+  const user = mount();
+  const toggle = await screen.findByRole('button', { name: 'Échanges avec notre équipe sur « Problème avec la consultation - Inf. Koffi »' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(mocks.get).not.toHaveBeenCalledWith('/disputes/l-1/messages');
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(await screen.findByText('Pouvez-vous préciser l’heure d’arrivée ?')).toBeInTheDocument();
+  expect(screen.getByText('Équipe DomiCares')).toBeInTheDocument();
+  expect(screen.getByLabelText('Écrire à notre équipe')).toBeInTheDocument();
 });
