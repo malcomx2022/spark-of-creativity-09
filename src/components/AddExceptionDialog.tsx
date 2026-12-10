@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
 import { useCreateException } from '@/hooks/useAvailability';
 import { Plus } from 'lucide-react';
+import { ApiError, errorMessage } from '@/lib/api';
 
 interface AddExceptionDialogProps {
   practitionerId: string;
@@ -28,7 +29,8 @@ export function AddExceptionDialog({ practitionerId, trigger }: AddExceptionDial
     e.preventDefault();
 
     // Validation: la date ne doit pas être dans le passé
-    const selectedDate = new Date(formData.date);
+    // Date du champ lue en heure locale (« AAAA-MM-JJ » seule serait lue en UTC).
+    const selectedDate = new Date(`${formData.date}T00:00:00`);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -55,17 +57,10 @@ export function AddExceptionDialog({ practitionerId, trigger }: AddExceptionDial
       setFormData({ date: '', is_available: false, reason: '' });
       setOpen(false);
     } catch (error: unknown) {
-      // Détecter l'erreur de contrainte UNIQUE (code PostgreSQL 23505)
-      const errorMessage = (error instanceof Error ? error.message : String(error ?? "")) || '';
-      const isUniqueViolation =
-        errorMessage.includes('23505') ||
-        errorMessage.includes('unique') ||
-        errorMessage.includes('duplicate') ||
-        errorMessage.includes('already exists') ||
-        (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505');
-
-      if (isUniqueViolation) {
-        const formattedDate = new Date(formData.date).toLocaleDateString('fr-FR', {
+      // Document 15 §74 : l'API refuse une seconde exception pour la même date (409). Les autres refus
+      // (motif trop long, date invalide…) affichent le message de l'API plutôt qu'un texte générique.
+      if (error instanceof ApiError && error.status === 409) {
+        const formattedDate = selectedDate.toLocaleDateString('fr-FR', {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
@@ -73,14 +68,13 @@ export function AddExceptionDialog({ practitionerId, trigger }: AddExceptionDial
         });
         toast({
           title: 'Exception déjà existante',
-          description: `Une exception existe déjà pour le ${formattedDate}. Supprimez-la d'abord ou modifiez-la.`,
+          description: `Une exception existe déjà pour le ${formattedDate}. Supprimez-la avant d'en ajouter une autre.`,
           variant: 'destructive',
         });
       } else {
-        console.error('[Exception] Erreur lors de l\'ajout de l\'exception:', error);
         toast({
           title: 'Erreur',
-          description: 'Impossible d\'ajouter l\'exception. Veuillez réessayer.',
+          description: errorMessage(error, 'Impossible d\'ajouter l\'exception. Veuillez réessayer.'),
           variant: 'destructive',
         });
       }

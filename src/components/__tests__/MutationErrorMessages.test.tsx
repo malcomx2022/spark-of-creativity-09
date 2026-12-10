@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { ApiError } from '@/lib/api';
 import { AddAvailabilityDialog } from '@/components/AddAvailabilityDialog';
+import { AddExceptionDialog } from '@/components/AddExceptionDialog';
 import { AddEmergencyContactDialog } from '@/components/AddEmergencyContactDialog';
 import { EditEmergencyContactDialog } from '@/components/EditEmergencyContactDialog';
 import { ProfileSection } from '@/components/dashboard/ProfileSection';
@@ -41,6 +42,29 @@ it('disponibilité : le chevauchement signalé par l’API reste affiché', asyn
   expect(await screen.findByText('Ce créneau chevauche une disponibilité existante')).toBeInTheDocument();
   expect(screen.queryByText(/Impossible d'ajouter le créneau/)).toBeNull();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+async function submitException(date: string) {
+  const user = userEvent.setup();
+  mount(<AddExceptionDialog practitionerId="p1" />);
+  await user.click(screen.getByRole('button', { name: 'Ajouter une exception' }));
+  await user.type(await screen.findByLabelText('Date'), date);
+  await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+}
+
+it('exception : une date déjà prise (409) est annoncée comme telle, la fenêtre reste ouverte (§74)', async () => {
+  mocks.post.mockRejectedValue(new ApiError(409, 'Une exception existe déjà pour cette date : supprimez-la avant d’en ajouter une autre'));
+  await submitException('2099-02-14');
+  expect(await screen.findByText('Exception déjà existante')).toBeInTheDocument();
+  expect(screen.getByText(/Une exception existe déjà pour le samedi 14 février 2099/)).toBeInTheDocument();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+it('exception : un autre refus de l’API affiche son message, pas un texte générique (§74)', async () => {
+  mocks.post.mockRejectedValue(new ApiError(400, 'Données invalides', [{ path: 'reason', message: 'Trop long' }]));
+  await submitException('2099-02-14');
+  expect(await screen.findByText('Données invalides : Trop long')).toBeInTheDocument();
+  expect(screen.queryByText(/Impossible d'ajouter l'exception/)).toBeNull();
 });
 
 it('profil : « numéro déjà utilisé » reste affiché', async () => {

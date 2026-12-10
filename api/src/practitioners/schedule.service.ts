@@ -5,6 +5,8 @@ import { AVAILABILITY_ORDER_MESSAGE, type AvailabilityDto, type AvailabilityUpda
 import { withDateOnly } from '../common/utils/date-only';
 import type { DB } from '../database/types';
 
+export const EXCEPTION_EXISTS_MESSAGE = 'Une exception existe déjà pour cette date : supprimez-la avant d’en ajouter une autre';
+
 /** « 08:00 » et « 08:00:00 » se comparent sur la même forme (la base renvoie les secondes). */
 const withSeconds = (time: string) => (time.length === 5 ? `${time}:00` : time);
 
@@ -95,10 +97,19 @@ export class ScheduleService {
     return rows.map((r) => withDateOnly(owner ? r : { ...r, reason: null }, 'date'));
   }
 
-  addException(userId: string, practitionerId: string, dto: ExceptionDto) {
-    return this.database.runAs({ role: 'authenticated', userId }, (trx) =>
-      trx.insertInto('practitioner_exceptions').values({ practitioner_id: practitionerId, date: dto.date, reason: dto.reason ?? null, is_available: dto.isAvailable }).returningAll().executeTakeFirstOrThrow(),
-    ).then((row) => withDateOnly(row, 'date'));
+  /**
+   * Document 15 §74 : une seule exception par date. Deux exceptions du même jour se contredisaient (« indisponible »
+   * et « disponible ») et la recherche de praticien retenait l'une ou l'autre. Contrôle et écriture sous le verrou
+   * du praticien, comme les créneaux (§73).
+   */
+  async addException(userId: string, practitionerId: string, dto: ExceptionDto) {
+    const row = await this.database.runAs({ role: 'authenticated', userId }, async (trx) => {
+      await sql`select pg_advisory_xact_lock(hashtextextended(${`practitioner_exceptions:${practitionerId}`}, 0))`.execute(trx);
+      const existing = await trx.selectFrom('practitioner_exceptions').select('id').where('practitioner_id', '=', practitionerId).where('date', '=', dto.date).executeTakeFirst();
+      if (existing) throw new ConflictException(EXCEPTION_EXISTS_MESSAGE);
+      return trx.insertInto('practitioner_exceptions').values({ practitioner_id: practitionerId, date: dto.date, reason: dto.reason ?? null, is_available: dto.isAvailable }).returningAll().executeTakeFirstOrThrow();
+    });
+    return withDateOnly(row, 'date');
   }
 
   async deleteException(userId: string, practitionerId: string, id: string) {

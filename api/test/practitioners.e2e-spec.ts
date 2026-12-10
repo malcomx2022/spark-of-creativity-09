@@ -287,6 +287,30 @@ describe('Practitioners, files, KYC (e2e)', () => {
     }
   });
 
+  it('une seule exception par date, y compris en simultané ; la date se libère à la suppression (document 15 §74)', async () => {
+    const post = (payload: object) => app.inject({ method: 'POST', url: '/api/practitioners/me/exceptions', headers: auth('practitioner'), payload });
+    const del = (id: string) => app.inject({ method: 'DELETE', url: `/api/practitioners/me/exceptions/${id}`, headers: auth('practitioner') });
+    const rows = (date: string) => db.db.selectFrom('practitioner_exceptions').select('id').where('practitioner_id', '=', practitionerId).where('date', '=', date).execute();
+    try {
+      const first = await post({ date: '2033-02-14', reason: 'Congé', isAvailable: false });
+      expect(first.statusCode).toBe(201);
+      // Une exception contraire le même jour : refusée, la première reste seule.
+      const contrary = await post({ date: '2033-02-14', isAvailable: true });
+      expect(contrary.statusCode).toBe(409);
+      expect(contrary.json().message).toBe('Une exception existe déjà pour cette date : supprimez-la avant d’en ajouter une autre');
+      expect(await rows('2033-02-14')).toHaveLength(1);
+      // Après suppression, la date accepte une nouvelle exception.
+      expect((await del(first.json().id)).statusCode).toBe(200);
+      expect((await post({ date: '2033-02-14', isAvailable: true })).statusCode).toBe(201);
+
+      const simultaneous = await Promise.all([false, true, false, true].map((isAvailable) => post({ date: '2033-02-15', isAvailable })));
+      expect(simultaneous.map((r) => r.statusCode).sort()).toEqual([201, 409, 409, 409]);
+      expect(await rows('2033-02-15')).toHaveLength(1);
+    } finally {
+      await db.db.deleteFrom('practitioner_exceptions').where('practitioner_id', '=', practitionerId).where('date', 'in', ['2033-02-14', '2033-02-15']).execute();
+    }
+  });
+
   it('recherche de praticien disponible (distance + créneau + exception)', async () => {
     // Il faut être en ligne (PATCH /me) : 2030-01-07 est un lundi (dayOfWeek 1).
     await app.inject({ method: 'PATCH', url: '/api/practitioners/me', headers: auth('practitioner'), payload: { isOnline: true, available: true } });

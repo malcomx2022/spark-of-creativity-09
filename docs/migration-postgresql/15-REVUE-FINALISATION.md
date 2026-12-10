@@ -3499,3 +3499,65 @@ erreurs. Aucun changement de comportement, d'API ni de données.
 - API : `npm run typecheck` ok, `npm test -- --runInBand` 222 tests ok, `npm run build` ok, lint ok.
   `npm run test:e2e` sur `domicares_e2e` : 180 tests ok, 5 sautés (MinIO absent).
   Le front n'est pas modifié.
+
+## 74. Exceptions de planning : une seule par date, et le refus est expliqué — 10 décembre 2026
+
+**Constat :**
+
+- Une exception de planning (`practitioner_exceptions`) dit si le praticien est disponible ou non un jour donné,
+  en dehors de ses créneaux hebdomadaires. Ni la table ni l'API n'empêchaient deux exceptions pour la même
+  date. La table n'a ni contrainte unique, ni index sur (praticien, date).
+- Reproduit avec le praticien de recette, dans Chromium sur la preview et l'API d'origin/main : « Ajouter une
+  exception » pour le 1er mars 2027, d'abord « Indisponibilité », puis « Disponibilité exceptionnelle ».
+  - Deux 201 et deux toasts « Exception ajoutée ».
+  - Deux lignes contradictoires en base. La route publique `GET /practitioners/:id/exceptions` renvoie les
+    deux (`is_available` : false et true).
+  - La recherche de praticien disponible retient la première ligne renvoyée par la base, sans ordre défini.
+    Le tableau de bord retient la dernière.
+- `AddExceptionDialog` prévoyait un message « Exception déjà existante » sur une erreur de contrainte unique
+  (texte `23505`, « duplicate »…). L'API ne renvoie jamais ce texte : le message ne s'affichait pas. Tout autre
+  refus de l'API, par exemple un motif trop long, était remplacé par « Impossible d'ajouter l'exception ».
+
+**Correction :**
+
+- `api/src/practitioners/schedule.service.ts` : `addException` refuse une seconde exception pour la même date.
+  Réponse 409 : « Une exception existe déjà pour cette date : supprimez-la avant d'en ajouter une autre ».
+  - Contrôle et insertion se font dans la même transaction, sous un verrou par praticien
+    (`pg_advisory_xact_lock`, comme les créneaux du §73).
+  - Pas de contrainte SQL ajoutée. Une contrainte échouerait sur une base qui contient déjà des doublons, et
+    sa mise en place demanderait une procédure de dédoublonnage. La base de recette locale n'en contient aucun.
+    La base de production n'a pas été vérifiée.
+- `src/components/AddExceptionDialog.tsx` :
+  - un 409 (`ApiError`) affiche « Exception déjà existante » avec la date en toutes lettres, et la fenêtre
+    reste ouverte ;
+  - les autres refus affichent le message de l'API (`errorMessage`) ;
+  - la date du champ est lue en heure locale.
+
+**Preuves :**
+
+- `api/test/practitioners.e2e-spec.ts`, nouveau test :
+  - une exception, puis une exception contraire à la même date : 409, une seule ligne en base ;
+  - après suppression, la date accepte une nouvelle exception ;
+  - quatre ajouts simultanés sur une autre date : un 201, trois 409, une ligne en base.
+  - Sur origin/main, le fichier échoue (201 au lieu de 409, deux exécutions). Avec la correction : 18/18, trois
+    exécutions consécutives.
+- `src/components/__tests__/MutationErrorMessages.test.tsx`, deux tests :
+  - 409 : « Exception déjà existante » et « … le samedi 14 février 2099 », fenêtre ouverte ;
+  - 400 : « Données invalides : Trop long », sans le texte générique.
+  - Les deux échouent sur le composant d'origin/main.
+- Chromium à 390 px, fuseau Africa/Porto-Novo, preview et API locales, praticien de recette, onglet
+  Disponibilités, mêmes deux ajouts pour le 1er mars 2027 :
+  - avant : 201 puis 201, deux toasts « Exception ajoutée », deux lignes contradictoires ;
+  - après : 201 puis 409, toast « Exception déjà existante — Une exception existe déjà pour le lundi 1 mars
+    2027 », fenêtre ouverte, une seule ligne (« Congé », indisponible).
+  - Les exceptions de test sont supprimées. Les deux exceptions initiales du praticien de recette sont
+    inchangées.
+- Front :
+  - `npx tsc --noEmit -p tsconfig.app.json` ok ;
+  - `npm test` : 366 tests ok ;
+  - `npm run lint` ok, `npm run build` ok ;
+  - Playwright Chromium : 40/40.
+- API :
+  - `npm test -- --runInBand` : 222 tests ok ;
+  - `npm run build` ok ;
+  - `npm run test:e2e` sur `domicares_e2e` : 181 tests ok, 5 sautés (MinIO absent).
