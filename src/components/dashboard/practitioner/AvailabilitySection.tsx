@@ -28,6 +28,7 @@ import { usePractitionerAvailability, usePractitionerExceptions, useDeleteAvaila
 import { useQueryClient } from "@tanstack/react-query";
 import { format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
+import { buildAvailabilityIcs, parseDateOnly } from "@/lib/availability-ics";
 
 interface AvailabilitySectionProps {
   practitionerId: string;
@@ -53,7 +54,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
 
   const exceptionDates = useMemo(() =>
     exceptions.reduce<Record<string, boolean>>((acc, exception) => {
-      const dateKey = new Date(exception.date).toDateString();
+      const dateKey = parseDateOnly(exception.date).toDateString();
       acc[dateKey] = exception.is_available ?? false;
       return acc;
     }, {}), [exceptions]);
@@ -76,7 +77,9 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
     });
     const totalHours = Math.round(totalMinutes / 60 * 10) / 10;
 
-    const upcomingExceptions = exceptions.filter(e => new Date(e.date) >= new Date()).length;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const upcomingExceptions = exceptions.filter(e => parseDateOnly(e.date) >= today).length;
     const unavailableExceptions = exceptions.filter(e => !e.is_available).length;
 
     return { totalSlots, daysWithSlots, totalHours, upcomingExceptions, unavailableExceptions };
@@ -111,7 +114,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
 
   // Formater la date d'exception
   const formatExceptionDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = parseDateOnly(dateString);
     const now = new Date();
     if (date < now) {
       return format(date, "d MMMM yyyy", { locale: fr });
@@ -120,7 +123,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
   };
 
   const formatFullExceptionDate = (dateString: string) => {
-    return format(new Date(dateString), "EEEE d MMMM yyyy", { locale: fr });
+    return format(parseDateOnly(dateString), "EEEE d MMMM yyyy", { locale: fr });
   };
 
   // Confirmer la suppression
@@ -162,13 +165,6 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
     }
   };
 
-  const formatICSDateTime = (date: Date) => {
-    const iso = date.toISOString();
-    return iso.replace(/[-:]/g, "").split(".")[0] + "Z";
-  };
-
-  const formatICSDate = (date: Date) => format(date, "yyyyMMdd");
-
   const handleExportICS = () => {
     if (!practitionerId || availabilities.length === 0) {
       toast({
@@ -179,97 +175,15 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
       return;
     }
 
-    const daysToGenerate = 30;
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
+    // Document 15 §75 : fichier conforme RFC 5545 (CRLF, texte échappé, journée d'indisponibilité de 24 h).
+    const { content, eventCount, skippedSlots } = buildAvailabilityIcs({
+      practitionerId,
+      practitionerName: practitionerData?.name,
+      availabilities,
+      exceptions,
+    });
 
-    const events: string[] = [];
-    let uidCounter = 0;
-    // ✅ CORRECTION P2-3: Compteur pour créneaux ignorés
-    let skippedSlots = 0;
-
-    for (let i = 0; i < daysToGenerate; i += 1) {
-      const currentDate = new Date(now);
-      currentDate.setDate(now.getDate() + i);
-      const dateKey = currentDate.toDateString();
-
-      if (exceptionDates[dateKey] === false) {
-        // Indisponibilité totale déclarée, ne pas générer d'événements pour cette journée
-        continue;
-      }
-
-      const dayAvailabilities = availabilities.filter((a) => a.day_of_week === currentDate.getDay());
-      for (const availability of dayAvailabilities) {
-        // ✅ CORRECTION P1-10: Validation des heures avant split
-        if (!availability.start_time || !availability.end_time) {
-          console.warn('Créneau avec heures invalides ignoré:', availability);
-          skippedSlots++;
-          continue;
-        }
-
-        const startParts = availability.start_time.split(":");
-        const endParts = availability.end_time.split(":");
-
-        if (startParts.length < 2 || endParts.length < 2) {
-          console.warn('Format d\'heure invalide:', availability.start_time, availability.end_time);
-          skippedSlots++;
-          continue;
-        }
-
-        const [startHour, startMinute] = startParts.map(Number);
-        const [endHour, endMinute] = endParts.map(Number);
-
-        // Vérifier que les valeurs sont des nombres valides
-        if (isNaN(startHour) || isNaN(startMinute) || isNaN(endHour) || isNaN(endMinute)) {
-          console.warn('Valeurs d\'heure non numériques:', availability);
-          skippedSlots++;
-          continue;
-        }
-
-        const start = new Date(currentDate);
-        start.setHours(startHour, startMinute, 0, 0);
-        const end = new Date(currentDate);
-        end.setHours(endHour, endMinute, 0, 0);
-
-        const summary = `Disponibilité ${practitionerData?.name ?? "Praticien"}`;
-        const description = `Créneau disponible pour les rendez-vous (${DAYS_FR[currentDate.getDay()]})`;
-
-        events.push([
-          "BEGIN:VEVENT",
-          `UID:${practitionerId}-${uidCounter}@domicares`,
-          `DTSTAMP:${formatICSDateTime(new Date())}`,
-          `DTSTART:${formatICSDateTime(start)}`,
-          `DTEND:${formatICSDateTime(end)}`,
-          `SUMMARY:${summary}`,
-          `DESCRIPTION:${description}`,
-          "TRANSP:OPAQUE",
-          "END:VEVENT",
-        ].join("\n"));
-        uidCounter += 1;
-      }
-    }
-
-    for (const exception of exceptions) {
-      if (exception.is_available) {
-        continue;
-      }
-
-      const exceptionDate = new Date(exception.date);
-      events.push([
-        "BEGIN:VEVENT",
-        `UID:${practitionerId}-exception-${uidCounter}@domicares`,
-        `DTSTAMP:${formatICSDateTime(new Date())}`,
-        `DTSTART;VALUE=DATE:${formatICSDate(exceptionDate)}`,
-        `DTEND;VALUE=DATE:${formatICSDate(exceptionDate)}`,
-        "SUMMARY:Indisponibilité",
-        `DESCRIPTION:${exception.reason ?? "Indisponibilité déclarée"}`,
-        "TRANSP:OPAQUE",
-        "END:VEVENT",
-      ].join("\n"));
-      uidCounter += 1;
-    }
-
-    if (events.length === 0) {
+    if (eventCount === 0) {
       toast({
         title: "Rien à exporter",
         description: "Aucun événement à générer pour la période sélectionnée.",
@@ -278,16 +192,7 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
       return;
     }
 
-    const calendar = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//DomiCares//Availability//FR",
-      "CALSCALE:GREGORIAN",
-      ...events,
-      "END:VCALENDAR",
-    ].join("\n");
-
-    const blob = new Blob([calendar], { type: "text/calendar;charset=utf-8" });
+    const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -297,7 +202,6 @@ export default function AvailabilitySection({ practitionerId, practitionerData }
     link.remove();
     URL.revokeObjectURL(url);
 
-    // ✅ CORRECTION P2-3: Message approprié selon le résultat
     if (skippedSlots > 0) {
       toast({
         title: "Export réussi avec avertissement",
