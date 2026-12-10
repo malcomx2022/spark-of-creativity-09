@@ -74,3 +74,27 @@ it('localisation : l’enregistrement recharge les données du praticien', async
   expect(mocks.patch).toHaveBeenCalledWith('/practitioners/me', { address: 'Haie Vive, Cotonou', latitude: 6.36, longitude: 2.4 });
   await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['practitioner', 'u1'] }));
 });
+
+it('localisation GPS : sans jeton au build, l’adresse est retrouvée avec le jeton de l’API', async () => {
+  const user = userEvent.setup();
+  vi.stubEnv('VITE_MAPBOX_TOKEN', '');
+  const { api } = await import('@/lib/api');
+  vi.mocked(api.get).mockResolvedValueOnce({ mapboxToken: 'pk.api' });
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify({ features: [{ place_name: 'Fidjrossè, Cotonou' }] })));
+  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), {
+    geolocation: { getCurrentPosition: (ok: PositionCallback) => ok({ coords: { latitude: 6.35, longitude: 2.38 } } as GeolocationPosition) },
+  }));
+  try {
+    setup((data) => <LocationSection practitionerId="p1" practitionerData={data} />);
+    await user.click(screen.getByRole('button', { name: 'Modifier ma localisation' }));
+    await user.click(screen.getByRole('button', { name: /position GPS actuelle/i }));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/2.38,6.35.json?access_token=pk.api')));
+    expect(api.get).toHaveBeenCalledWith('/config/public', { auth: false });
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(mocks.patch).toHaveBeenCalledWith('/practitioners/me', { address: 'Fidjrossè, Cotonou', latitude: 6.35, longitude: 2.38 });
+  } finally {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  }
+});

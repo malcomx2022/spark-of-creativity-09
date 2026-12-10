@@ -358,6 +358,9 @@ describe('Practitioners, files, KYC (e2e)', () => {
     const config = await app.inject({ method: 'GET', url: '/api/config/public' });
     expect(config.statusCode).toBe(200);
     expect(config.json()).toMatchObject({ features: expect.any(Object) });
+    // Jeton Mapbox : public (pk.) ou null, jamais un jeton secret.
+    const { mapboxToken } = config.json() as { mapboxToken: unknown };
+    expect(mapboxToken === null || (typeof mapboxToken === 'string' && mapboxToken.startsWith('pk.'))).toBe(true);
     const attempts = await app.inject({ method: 'GET', url: '/api/payments/attempts', headers: auth('patient') });
     expect(attempts.statusCode).toBe(200);
     expect(attempts.json()).toEqual([]);

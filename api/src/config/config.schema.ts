@@ -87,8 +87,15 @@ export const configSchema = z.object({
   REALTIME_AUTH_CHECK_MS: z.coerce.number().int().min(100).max(60_000).default(5_000),
   // Chiffrement des numéros Mobile Money enregistrés (ex secure-phone) : clé AES-256-GCM en base64 (32 octets)
   PHONE_ENCRYPTION_KEY: z.string().optional(),
-  /** Jeton public Mapbox exposé au front par GET /config/public (ex Edge Function get-mapbox-token). */
-  MAPBOX_TOKEN: z.string().optional(),
+  /**
+   * Jeton public Mapbox exposé au front par GET /config/public et intégré au bundle (VITE_MAPBOX_TOKEN).
+   * Seul un jeton public « pk. » est accepté : un jeton secret « sk. » serait publié à tout visiteur.
+   * La chaîne vide vaut « non renseigné » (MAPBOX_TOKEN= dans .env) : la carte est alors désactivée.
+   */
+  MAPBOX_TOKEN: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v),
+    z.string().startsWith('pk.', 'MAPBOX_TOKEN doit être un jeton public Mapbox (pk.…) : il est exposé au navigateur').optional(),
+  ),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;
