@@ -4510,3 +4510,26 @@ En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF rembo
 **Hors périmètre.**
 - Ces onglets lisent au plus 200 paiements, puis filtrent et calculent dans le navigateur. Un total calculé par l'API serait plus juste au-delà de ce volume.
 - Les paiements remboursés intégralement (`refunded`) restent exclus, comme avant.
+
+## 92. Revenus du praticien : totaux calculés sur tous les paiements, pas sur la page du tableau — 10 décembre 2026
+
+**Constat.** Dans l'onglet « Revenus » du praticien, une seule requête servait le tableau et les statistiques. Elle était coupée à la taille de la page du tableau (20 paiements, puis +20 par « Voir plus »). La carte « Total revenus nets », le nombre de paiements, la tendance mensuelle, les deux graphiques, le compteur de l'onglet « Paiements » et l'export PDF ne portaient donc que sur les 20 derniers paiements. Un praticien avec 25 paiements de 8 500 F CFA nets voyait 170 000 F CFA au lieu de 212 500. L'onglet du coach n'a pas ce défaut : il calcule déjà sur les 200 derniers paiements.
+
+**Correction** (`src/components/dashboard/practitioner/PayoutsSection.tsx`) :
+- Une requête lit les paiements acquis (`paid,partially_refunded`, au plus 200, comme l'onglet du coach), filtrés par praticien et par période. Sa clé ne dépend plus de la pagination du tableau.
+- Les totaux, la tendance, les graphiques, le compteur de l'onglet et l'export PDF portent sur ces paiements.
+- Le tableau en affiche une page (`slice(0, paymentsLimit)`). « Voir plus » n'apparaît que s'il reste des paiements à afficher ; avant, il apparaissait aussi quand la page était exactement pleine.
+- L'API n'est pas modifiée.
+
+**Preuves :**
+- `src/components/dashboard/practitioner/PayoutsSection.test.tsx`, nouveau cas avec 25 paiements : « 25 paiement(s) », total 212 500, 20 lignes et un bouton « Voir plus ». Ce cas échoue sur l'ancien code (« 25 paiement(s) » introuvable : seuls 20 étaient comptés).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK (0 avertissement), `npm test` 92 fichiers et 412 tests OK, `npm run build` OK, `npx playwright test --project chromium` 40/40.
+- Recette (`playwright.recette.config.ts`, Chromium) : 17/17.
+- Navigateur Chromium à 390 px, API réelle, base `domicares_rev`, praticien de recette. Ajout temporaire de 25 paiements `paid` marqués `S92` (10 000 XOF, 8 500 nets) :
+  - **Avant (`origin/main`) :** « Total revenus nets » 170 000 F CFA, « 20 paiement(s) », onglet « Paiements » 20.
+  - **Après :** 212 500 F CFA, « 25 paiement(s) », onglet 25. Le tableau affiche 20 lignes, « Voir plus » en ajoute 5 puis disparaît. Aucun débordement horizontal.
+  - Nettoyage : les 25 paiements ont été supprimés. État final : 0 paiement, 0 écriture comptable, solde du praticien à 0.
+
+**Hors périmètre.**
+- Au-delà de 200 paiements, les deux onglets (praticien et coach) restent limités par la route `GET /payments`. Un total calculé par l'API reste à faire pour ce volume.
+- Le filtre de période est appliqué après la lecture des 200 derniers paiements. Pour un historique plus long, la période « Tout » est donc tronquée de la même façon.

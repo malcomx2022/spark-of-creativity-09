@@ -166,21 +166,23 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
     return subMonths(new Date(), months).toISOString();
   }, [periodFilter]);
 
-  // Fetch payments using payout_payments junction table for accurate practitioner filtering
-  const { data: payments, isLoading: paymentsLoading } = useQuery({
-    queryKey: ["practitioner-payments", practitionerId, paymentsLimit, dateFilter],
+  // Document 15 §92 : les totaux, la tendance, les graphiques et l'export portent sur tous les paiements lus
+  // (au plus 200, comme l'onglet du coach) ; seul le tableau est paginé. Auparavant, tout était calculé
+  // sur la page affichée (20 paiements) : le « Total revenus nets » sous-estimait les revenus.
+  const { data: earnedPayments, isLoading: paymentsLoading } = useQuery({
+    queryKey: ["practitioner-payments", practitionerId, dateFilter],
     queryFn: async () => {
       // GET /payments renvoie les paiements des rendez-vous du praticien (et des séances de groupe du coach)
       const rows = await api.get<(PaymentWithAppointment & { appointment_practitioner_id?: string | null })[]>('/payments', {
-        query: { status: EARNED_PAYMENT_STATUSES, limit: Math.min(paymentsLimit * 2, 200) },
+        query: { status: EARNED_PAYMENT_STATUSES, limit: 200 },
       });
       return rows
         .filter((p) => p.appointment_practitioner_id === practitionerId)
         .map(withoutRefunds)
-        .filter((p) => !dateFilter || p.created_at >= dateFilter)
-        .slice(0, paymentsLimit);
+        .filter((p) => !dateFilter || p.created_at >= dateFilter);
     },
   });
+  const payments = useMemo(() => earnedPayments?.slice(0, paymentsLimit), [earnedPayments, paymentsLimit]);
 
   // Fetch payouts history
   const { data: payouts, isLoading: payoutsLoading } = useQuery({
@@ -193,7 +195,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
 
   // Calculate total statistics with trends
   const stats = useMemo(() => {
-    if (!payments) return {
+    if (!earnedPayments) return {
       totalRevenue: 0, totalCommissions: 0, totalFees: 0, totalNet: 0, paidCount: 0,
       trend: { revenue: 0, net: 0 }
     };
@@ -205,7 +207,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
     let thisMonthNet = 0;
     let lastMonthNet = 0;
 
-    const result = payments.reduce((acc, payment) => {
+    const result = earnedPayments.reduce((acc, payment) => {
       const paymentDate = new Date(payment.created_at);
       const netAmount = payment.net_amount || 0;
 
@@ -231,18 +233,18 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
       : thisMonthNet > 0 ? 100 : 0;
 
     return { ...result, trend: { revenue: trendNet, net: trendNet } };
-  }, [payments]);
+  }, [earnedPayments]);
 
   // Check if any data is loading
   const isLoading = balanceLoading || paymentsLoading || payoutsLoading;
 
   // Prepare chart data for revenue evolution - FIXED: sort chronologically
   const revenueChartData = useMemo(() => {
-    if (!payments) return [];
+    if (!earnedPayments) return [];
     
     const monthlyData: Record<string, { month: string; date: Date; montant: number; commission: number }> = {};
     
-    payments.forEach(payment => {
+    earnedPayments.forEach(payment => {
       const date = new Date(payment.created_at);
       const monthKey = format(date, "yyyy-MM");
       const monthLabel = format(date, "MMM yyyy", { locale: fr });
@@ -262,13 +264,13 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
     
     // Sort by date ascending for proper chart display
     return Object.values(monthlyData).sort((a, b) => a.date.getTime() - b.date.getTime());
-  }, [payments]);
+  }, [earnedPayments]);
 
   // Prepare payment status distribution
   const pieChartData = useMemo(() => {
-    if (!payments) return [];
+    if (!earnedPayments) return [];
     
-    const statusDistribution = payments.reduce((acc: Record<string, number>, payment) => {
+    const statusDistribution = earnedPayments.reduce((acc: Record<string, number>, payment) => {
       const status = payment.payout_status || "pending";
       acc[status] = (acc[status] || 0) + 1;
       return acc;
@@ -278,7 +280,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
       name: PAYOUT_STATUS_LABELS[status as keyof typeof PAYOUT_STATUS_LABELS] || status,
       value: count,
     }));
-  }, [payments]);
+  }, [earnedPayments]);
 
   const COLORS = ["#10b981", "#f59e0b", "#3b82f6", "#ef4444", "#8b5cf6"];
 
@@ -380,14 +382,14 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
       doc.text(`Total net: ${formatAmount(stats.totalNet)}`, 100, 88);
       
       // Payments table
-      if (payments && payments.length > 0) {
+      if (earnedPayments && earnedPayments.length > 0) {
         doc.setFontSize(12);
         doc.text("Historique des Paiements", 14, 100);
         
         autoTable(doc, {
           startY: 105,
           head: [["Date", "Patient", "Montant", "Commission", "Net", "Statut"]],
-          body: payments.slice(0, 50).map(payment => [
+          body: earnedPayments.slice(0, 50).map(payment => [
             format(new Date(payment.created_at), "dd/MM/yyyy", { locale: fr }),
             payment.payer_name || "Patient",
             formatAmount(payment.amount),
@@ -826,7 +828,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
             <TabsTrigger value="payments" className="flex items-center gap-2">
               <DollarSign className="h-4 w-4" />
               Paiements
-              <Badge variant="secondary" className="ml-1">{payments?.length || 0}</Badge>
+              <Badge variant="secondary" className="ml-1">{earnedPayments?.length || 0}</Badge>
             </TabsTrigger>
             <TabsTrigger value="payouts" className="flex items-center gap-2">
               <Wallet className="h-4 w-4" />
@@ -906,7 +908,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
                     )}
                   </TableBody>
                 </Table>
-                {payments && payments.length >= paymentsLimit && (
+                {earnedPayments && earnedPayments.length > paymentsLimit && (
                   <div className="mt-4 flex justify-center">
                     <Button
                       variant="outline"

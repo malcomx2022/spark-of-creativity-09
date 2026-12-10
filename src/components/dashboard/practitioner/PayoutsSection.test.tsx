@@ -26,3 +26,20 @@ it('compte la part non remboursée d’un paiement remboursé en partie', async 
   expect(within(net).getByText(/21\s?250/)).toBeInTheDocument();
   expect(mocks.get).toHaveBeenCalledWith('/payments', expect.objectContaining({ query: expect.objectContaining({ status: 'paid,partially_refunded' }) }));
 });
+
+// Document 15 §92 : les totaux portaient sur la page affichée du tableau (20 paiements), pas sur tous les revenus.
+it('calcule les totaux sur tous les paiements, pas sur la page du tableau', async () => {
+  const many = Array.from({ length: 25 }, (_, i) => ({ ...paid, id: `m${i}`, created_at: new Date(Date.now() - i * 60_000).toISOString() }));
+  mocks.get.mockImplementation(async (path: string) => {
+    if (path === '/payments') return many;
+    if (path === '/finance/me/balance') return { balance_available: 212500, balance_pending: 0, balance_on_hold: 0, currency: 'XOF', last_payout_at: null };
+    return [];
+  });
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PayoutsSection practitionerId="pr-1" /></QueryClientProvider>);
+  expect(await screen.findByText('25 paiement(s)')).toBeInTheDocument();
+  const net = screen.getByText('Total revenus nets').closest('[class*="card"], div')!.parentElement!;
+  expect(within(net).getByText(/212\s?500/)).toBeInTheDocument();
+  // Le tableau reste paginé : 20 lignes et un bouton pour la suite.
+  expect(screen.getByRole('button', { name: 'Voir plus' })).toBeInTheDocument();
+  expect(screen.getAllByRole('row')).toHaveLength(21);
+});
