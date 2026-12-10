@@ -3445,3 +3445,57 @@ erreurs. Aucun changement de comportement, d'API ni de données.
 - Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 363 tests ok (364 après fusion de main et du §71), `npm run lint` ok,
   `npm run build` ok ; Playwright Chromium (`npx playwright test --project chromium --trace off`) 40/40.
   L'API n'est pas modifiée.
+
+## 73. Disponibilités : une modification de créneau suit les règles de l'ajout, y compris en simultané — 10 décembre 2026
+
+**Constat :**
+
+- L'ajout d'un créneau (`POST /practitioners/me/availability`) refuse une heure de fin avant le début (400) et
+  un chevauchement avec un créneau du même jour (409).
+- La modification (`PATCH /practitioners/me/availability/:id`, utilisée par `useUpdateAvailability` et ouverte
+  aux clients mobiles) ne contrôlait rien : ni l'ordre des heures, ni le chevauchement. La table n'a pas de
+  contrainte qui s'y oppose (seul le créneau identique est unique).
+- Reproduit avec le praticien de recette, dans Chromium sur la preview et l'API d'origin/main :
+  - deux créneaux du vendredi, 08:00-10:00 et 14:00-16:00 ;
+  - `PATCH { endTime: '13:00' }` sur le second : 200, la liste affiche « 14:00 - 13:00 ». Le total d'heures
+    de la semaine compte alors une durée négative, et la recherche de praticien disponible ne le trouve plus ;
+  - `PATCH { endTime: '15:00' }` sur le premier : 200, deux créneaux du même jour se chevauchent.
+- L'ajout contrôlait le chevauchement par une lecture, puis insérait dans une autre transaction. Deux ajouts
+  simultanés passaient tous deux le contrôle. Sur origin/main, quatre ajouts simultanés qui se chevauchent
+  tous ont enregistré trois créneaux (201, 201, 201, 409).
+
+**Correction :**
+
+- `api/src/practitioners/schedule.service.ts` :
+  - ajout et modification prennent un verrou transactionnel par praticien (`pg_advisory_xact_lock`, comme les
+    jetons et les fichiers), contrôlent le chevauchement et écrivent dans la même transaction ;
+  - la modification calcule le créneau résultant (heures envoyées, sinon heures enregistrées), puis :
+    - refuse une fin qui n'est pas après le début (400, même message qu'à l'ajout) ;
+    - refuse un chevauchement avec un autre créneau du même jour (409, même message) ;
+    - ne compare pas le créneau à lui-même, et des créneaux qui se touchent restent permis.
+- `practitioners.dto.ts` : le message d'ordre est partagé (`AVAILABILITY_ORDER_MESSAGE`). Le schéma de
+  modification vérifie l'ordre quand les deux heures sont envoyées.
+- Front et schéma SQL inchangés : routes, réponses et messages restent ceux de l'ajout.
+
+**Preuves :**
+
+- `api/test/practitioners.e2e-spec.ts`, deux tests ajoutés :
+  - modification : fin avant le début avec une seule heure envoyée (400 pour chacune) ou les deux (400) ;
+    chevauchement 409, sans écriture ; extension du créneau sur lui-même jusqu'au créneau voisin : 200 ;
+  - quatre ajouts simultanés (`Promise.all`) qui se chevauchent tous : un 201, trois 409, une ligne en base.
+  - Sur origin/main, le fichier complet échoue :
+    - modification : 200 au lieu de 400 ;
+    - ajouts simultanés : [201, 201, 201, 409] dans une des deux exécutions. La course n'apparaît pas à chaque
+      fois.
+  - Avec la correction : 17/17, trois exécutions consécutives.
+- Chromium à 390 px, preview et API locales, praticien de recette, onglet Disponibilités, fenêtre « Ajouter un
+  créneau » :
+  - les ajouts 08:00-10:00 et 14:00-16:00 du vendredi : 201 avant comme après. L'ajout de 09:00-11:00 :
+    409 et toast « Ce créneau chevauche une disponibilité existante », avant comme après ;
+  - `PATCH` fin 13:00 : avant 200, après 400 ;
+  - `PATCH` fin 15:00 : avant 200, après 409 ;
+  - liste rechargée : avant « 08:00 - 15:00, 14:00 - 13:00 » ; après « 08:00 - 10:00, 14:00 - 16:00 ».
+  - Créneaux de test supprimés : les trois créneaux initiaux du praticien de recette sont inchangés.
+- API : `npm run typecheck` ok, `npm test -- --runInBand` 222 tests ok, `npm run build` ok, lint ok.
+  `npm run test:e2e` sur `domicares_e2e` : 180 tests ok, 5 sautés (MinIO absent).
+  Le front n'est pas modifié.
