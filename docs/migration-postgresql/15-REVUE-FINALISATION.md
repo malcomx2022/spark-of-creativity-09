@@ -4092,3 +4092,55 @@ sa consultation du 7 décembre, puis l'administrateur le marque « résolu » av
   - Données de recette remises en état : litige, journal d'audit et notifications créés pendant l'essai supprimés. Le rendez-vous n'a
     pas de paiement, donc aucune retenue n'a été posée.
 - L'API n'est pas modifiée.
+
+## 85. Séances collectives : le coach retrouve ses séances passées et les clôture — 10 décembre 2026
+
+**Constat.** Les revenus des séances du coach (`GET /stats/coach`, `sessionsRevenue`) ne comptent que les séances au statut `terminee`. Le seul passage à ce statut est `POST /group-sessions/:id/complete`, réservé au coach une fois l'heure de début passée. Or le tableau de bord du coach :
+- lisait le catalogue public `GET /group-sessions?coachId=`, qui ne renvoie que les séances planifiées ou confirmées non passées : une séance disparaissait de l'écran le lendemain ;
+- ne proposait aucune action de clôture.
+
+Les séances collectives n'étaient donc jamais comptées dans les revenus affichés au coach (« Aucun revenu »), même après avoir eu lieu et été payées. La route `GET /group-sessions/coach` (tous statuts, compteurs payés et en attente) existait déjà, mais seule la section des versements l'utilisait.
+
+**Correction (front uniquement, API inchangée).**
+- `src/hooks/useGroupSessions.ts` :
+  - nouveau `useCoachGroupSessions(enabled)`, qui lit `GET /group-sessions/coach` (100 séances au plus, limite de l'API) ;
+  - il porte les mutations confirmer, annuler et clôturer (`POST /group-sessions/:id/complete`), qui rechargent les séances et `['coach-stats']` ;
+  - `useGroupSessions` reste le catalogue public de la recherche de coachs, sans les mutations du coach qu'il était seul à exposer ;
+  - `groupSessionStarted`, `groupSessionAwaitingClosure` et `orderCoachSessions` appliquent la règle de l'API (`isPast` : date et heure de début dépassées).
+- `src/components/coach/GroupSessionCard.tsx` : une séance ouverte dont l'heure de début est passée affiche « Clôturer la séance ».
+  - « Confirmer » et « Modifier » disparaissent ;
+  - « Annuler » reste proposé pour une séance planifiée qui n'a pas eu lieu, ce qui déclenche les remboursements.
+- `src/components/dashboard/coach/tabs/SessionsTab.tsx` :
+  - ordre d'affichage : les séances à clôturer, puis les séances à venir (la plus proche d'abord), puis l'historique (la plus récente d'abord) ;
+  - un bandeau compte les séances passées qui attendent une clôture.
+- `src/pages/CoachDashboard.tsx` : fenêtre de confirmation « Clôturer la séance ? ». Elle explique que la séance doit avoir eu lieu, que ses revenus seront comptés et que la clôture est définitive.
+
+**Preuves.**
+- `src/components/__tests__/CoachSessionClosure.test.tsx` (4 tests) :
+  - une séance passée ouverte propose la clôture au lieu de confirmer et modifier ;
+  - une séance à venir ou terminée ne la propose pas ;
+  - ordre d'affichage ;
+  - le hook lit `/group-sessions/coach`, puis la clôture appelle `/complete` et recharge séances et revenus.
+- Échec sur l'ancien code : sur un worktree `origin/main`, 3 des 4 tests échouent (`useCoachGroupSessions` et `orderCoachSessions` n'existent pas, aucun bouton de clôture).
+- Contrôles :
+  - `npx tsc --noEmit -p tsconfig.app.json` : ok ;
+  - `npm run lint` : ok ;
+  - `npm test` : 87 fichiers, 395 tests réussis ;
+  - `npm run build` : ok ;
+  - Playwright chromium : 40/40 ;
+  - recette (chromium, base `domicares_e2e`) : 17/17.
+- Navigateur Chromium, API réelle et base `domicares_rev`, avec le coach de recette, une séance d'hier confirmée (2 participants à 10 000 FCFA) et une séance à venir :
+  - **Avant (`origin/main`, 390 px) :** la séance d'hier est absente de l'onglet « Séances », aucun bouton de clôture, `sessionsRevenue` = 0.
+  - **Après (320, 390 et 1280 px) :**
+    - la séance passée apparaît en tête avec le bandeau « 1 séance passée attend votre clôture » ;
+    - « Clôturer la séance » puis « Oui, clôturer » renvoie 200 ;
+    - la carte passe à « Terminée » ;
+    - les revenus nets affichent 19 000 FCFA (20 000 moins 5 % de commission) ;
+    - une seconde clôture directe est refusée par l'API (400) ;
+    - aucun débordement horizontal.
+  - Les deux séances de test ont été supprimées ensuite. La clôture ne crée ni notification ni journal.
+- L'API n'est pas modifiée.
+
+**Hors périmètre.**
+- Le tableau de bord charge au plus 100 séances, la limite de la route. La pagination de l'historique reste à faire si un coach dépasse ce volume.
+- La liste des participants (`GET /group-sessions/:id/participants`) n'est toujours pas affichée au coach.

@@ -9,6 +9,7 @@ import { RegisterSessionDialog } from "./RegisterSessionDialog";
 import { api, auth } from "@/lib/api";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "@/hooks/use-toast";
+import { groupSessionAwaitingClosure } from "@/hooks/useGroupSessions";
 
 // Traductions des statuts
 const STATUS_LABELS: Record<string, string> = {
@@ -43,10 +44,12 @@ interface GroupSessionCardProps {
   onEdit?: (sessionId: string) => void;
   onCancel?: (sessionId: string) => void;
   onConfirm?: (sessionId: string) => void;
+  /** Clôture d'une séance passée (document 15 §85). */
+  onComplete?: (sessionId: string) => void;
   isCoachView?: boolean;
 }
 
-export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, isCoachView = false }: GroupSessionCardProps) {
+export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, onComplete, isCoachView = false }: GroupSessionCardProps) {
   const [registerDialogOpen, setRegisterDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isAlreadyRegistered, setIsAlreadyRegistered] = useState(false);
@@ -115,6 +118,8 @@ export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, isCoach
   const isAlmostFull = spotsRemaining <= 2;
   const canConfirm = session.current_participants >= session.min_participants;
   const isOverbooking = session.current_participants > session.max_participants;
+  // Séance ouverte dont l'heure de début est passée : on ne la confirme ni ne la modifie plus, on la clôture.
+  const awaitingClosure = groupSessionAwaitingClosure(session);
 
   // Safe color accessors with defaults
   const sessionTypeColor = sessionTypeColors[session.session_type as keyof typeof sessionTypeColors] || "bg-gray-500";
@@ -228,7 +233,32 @@ export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, isCoach
 
           {isCoachView ? (
             <div className="flex gap-2 flex-wrap">
-              {session.status === "planifiee" && (
+              {awaitingClosure && (
+                <>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => onComplete?.(session.id)}
+                    disabled={isProcessing || !onComplete}
+                  >
+                    <CheckCircle className="h-4 w-4 mr-2" />
+                    Clôturer la séance
+                  </Button>
+                  {session.status === "planifiee" && (
+                    <Button variant="destructive" size="sm" onClick={handleCancel} disabled={isProcessing}>
+                      {isProcessing ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          Annulation...
+                        </>
+                      ) : (
+                        "Annuler"
+                      )}
+                    </Button>
+                  )}
+                </>
+              )}
+              {!awaitingClosure && session.status === "planifiee" && (
                 <>
                   {canConfirm && (
                     <Button
@@ -273,12 +303,12 @@ export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, isCoach
                   </Button>
                 </>
               )}
-              {!canConfirm && session.status === "planifiee" && (
+              {!awaitingClosure && !canConfirm && session.status === "planifiee" && (
                 <Badge variant="outline" className="text-orange-500">
                   Min {session.min_participants} participants requis
                 </Badge>
               )}
-              {session.status === "confirmee" && (
+              {!awaitingClosure && session.status === "confirmee" && (
                 <Badge className="bg-green-700">
                   Séance confirmée
                 </Badge>

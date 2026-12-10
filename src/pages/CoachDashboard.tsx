@@ -32,7 +32,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage, isApiError } from "@/lib/api";
 import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
-import { useGroupSessions } from "@/hooks/useGroupSessions";
+import { useCoachGroupSessions } from "@/hooks/useGroupSessions";
 import { usePractitionerAppointments, useMutateAppointment } from "@/hooks/useAppointments";
 import { useCoachStats } from "@/hooks/useCoachStats";
 import { CoachStatsCards } from "@/components/coach/CoachStatsCards";
@@ -57,6 +57,7 @@ export default function CoachDashboard() {
   const navigate = useNavigate();
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   // Fetch coach profile
@@ -78,13 +79,14 @@ export default function CoachDashboard() {
 
   const {
     sessions,
-    count: sessionsCount,
     isLoading: isLoadingSessions,
     cancelSessionAsync,
     isCancelling,
     confirmSessionAsync,
-    isConfirming
-  } = useGroupSessions(coach?.id, 0, 100);
+    isConfirming,
+    completeSessionAsync,
+    isCompleting,
+  } = useCoachGroupSessions(!!coach);
 
   // Fetch individual appointments for coach
   const {
@@ -124,6 +126,24 @@ export default function CoachDashboard() {
   const handleConfirmSession = (sessionId: string) => {
     setSelectedSessionId(sessionId);
     setConfirmDialogOpen(true);
+  };
+
+  // Document 15 §85 : clôture d'une séance passée (POST /group-sessions/:id/complete), seule voie vers « terminee ».
+  const handleCompleteSession = (sessionId: string) => {
+    setSelectedSessionId(sessionId);
+    setCompleteDialogOpen(true);
+  };
+
+  const handleConfirmCompleteSession = async () => {
+    if (!selectedSessionId) return;
+    try {
+      await completeSessionAsync(selectedSessionId);
+      setCompleteDialogOpen(false);
+      setSelectedSessionId(null);
+    } catch (error) {
+      // Toast affiché par le hook ; la fenêtre reste ouverte pour réessayer.
+      console.error('Erreur clôture séance:', error);
+    }
   };
 
   const handleConfirmConfirmSession = async () => {
@@ -327,6 +347,7 @@ export default function CoachDashboard() {
                   isLoadingSessions={isLoadingSessions}
                   onCancelSession={handleCancelSession}
                   onConfirmSession={handleConfirmSession}
+                  onCompleteSession={handleCompleteSession}
                 />
               </Suspense>
             </TabsContent>
@@ -407,6 +428,29 @@ export default function CoachDashboard() {
                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Annulation...</>
               ) : (
                 "Oui, annuler"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Complete Session Dialog */}
+      <AlertDialog open={completeDialogOpen} onOpenChange={(open) => !isCompleting && setCompleteDialogOpen(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clôturer la séance ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Confirmez que la séance a bien eu lieu. Elle passera au statut « Terminée » et ses revenus seront comptés
+              dans votre tableau de bord. Une séance clôturée ne peut plus être modifiée ni annulée.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isCompleting}>Non</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmCompleteSession} disabled={isCompleting}>
+              {isCompleting ? (
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Clôture...</>
+              ) : (
+                "Oui, clôturer"
               )}
             </AlertDialogAction>
           </AlertDialogFooter>
