@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { queryBoolean } from '../common/utils/query-boolean';
 
 export const practitionerTypeEnum = z.enum(['medecin', 'infirmier', 'kinesitherapeute', 'nutritionniste', 'sage_femme', 'psychologue', 'coach_sportif', 'autre']);
 const nameRegex = /^[a-zA-ZÀ-ÿ\s'-]+$/;
@@ -83,7 +84,7 @@ export type UpdatePractitionerDto = z.infer<typeof updatePractitionerSchema>;
 export const listPractitionersQuerySchema = z.object({
   type: practitionerTypeEnum.optional(),
   /** true = uniquement ceux qui peuvent recevoir des missions maintenant (usePractitioners) */
-  onlineOnly: z.coerce.boolean().optional(),
+  onlineOnly: queryBoolean().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(100),
 });
 export type ListPractitionersQuery = z.infer<typeof listPractitionersQuerySchema>;

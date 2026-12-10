@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { queryBoolean } from '../common/utils/query-boolean';
 import { isTrustedPushEndpoint } from './push-endpoint';
 
 export const listNotificationsQuerySchema = z.object({
@@ -6,7 +7,7 @@ export const listNotificationsQuerySchema = z.object({
   // Document 15 §88 : lecture des notifications plus anciennes que la première page.
   offset: z.coerce.number().int().min(0).max(100000).default(0),
   // Document 15 §87 : `z.coerce.boolean()` lisait « false » comme vrai (chaîne non vide) ; valeur explicite exigée.
-  unreadOnly: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  unreadOnly: queryBoolean().optional(),
   // Document 15 §89 : filtre par type (au plus 10, séparés par des virgules), ex. alertes KYC de l'espace administrateur.
   types: z.string().regex(/^[a-z_]{1,40}(,[a-z_]{1,40}){0,9}$/).transform((v) => v.split(',')).optional(),
 });

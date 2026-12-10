@@ -220,6 +220,9 @@ describe('Support, disputes & stats (e2e)', () => {
     expect(investigating.json()).toMatchObject({ status: 'investigating', assigned_to: userIds['support'] });
     const noResolution = await app.inject({ method: 'PATCH', url: `/api/admin/disputes/${disputeId}`, headers: auth('support'), payload: { status: 'resolved' } });
     expect(noResolution.statusCode).toBe(400);
+    // Document 15 §90 : `overdue=false` ne restreint pas aux litiges en retard (lu « vrai » par l'ancien schéma).
+    const notOverdue = await app.inject({ method: 'GET', url: '/api/admin/disputes?overdue=false', headers: auth('support') });
+    expect(notOverdue.json().data.map((d: { id: string }) => d.id)).toContain(disputeId);
     // SLA dépassé → escalade automatique (job disputes.sla)
     await db.db.updateTable('disputes').set({ sla_deadline: new Date(Date.now() - 3_600_000) }).where('id', '=', disputeId).execute();
     const escalated = await app.get(DisputesService).escalateOverdue();
