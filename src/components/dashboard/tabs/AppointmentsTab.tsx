@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/lib/routes';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { usePatientAppointments, useMutateAppointment, useCreateAppointment } from '@/hooks/useAppointments';
+import { usePatientReviews } from '@/hooks/useReviews';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
@@ -54,6 +55,9 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const { data: appointmentsResult, isLoading, refetch, isFetching } = usePatientAppointments(patientId, currentPage, pageSize);
+  // Document 15 §82 : rendez-vous déjà évalués (50 derniers avis, comme l'onglet « Mes évaluations »).
+  const { data: myReviews, isSuccess: reviewsLoaded } = usePatientReviews(patientId);
+  const reviewedAppointmentIds = useMemo(() => new Set((myReviews ?? []).map((r) => r.appointment_id)), [myReviews]);
   const appointments = useMemo(() => appointmentsResult?.data || [], [appointmentsResult?.data]);
   const mutateAppointment = useMutateAppointment();
   const createAppointment = useCreateAppointment(patientId, patientName);
@@ -628,6 +632,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
                 key={appointment.id}
                 appointment={appointment}
                 userRole="patient"
+                reviewed={reviewsLoaded ? reviewedAppointmentIds.has(appointment.id) : undefined}
               />
             ))
           )}
