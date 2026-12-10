@@ -4306,3 +4306,61 @@ L'API offrait pourtant `GET /notifications/unread-count` et le filtre `unreadOnl
   - Cet essai a aussi marqué comme lues les 6 notifications de recette existantes. Elles ont été remises en non lues par leur identifiant, et les 55 notifications de test supprimées : état final, 6 non lues comme avant l'essai.
 
 **Hors périmètre.** Il n'y a pas de pagination des notifications plus anciennes que les 50 dernières : l'API n'expose pas de décalage. L'espace administrateur garde sa propre lecture des 50 dernières pour les alertes KYC.
+
+## 88. Notifications : accès aux notifications plus anciennes que les 50 dernières — 10 décembre 2026
+
+**Constat.** Le §87 a laissé ce point hors périmètre. `GET /notifications` renvoyait au plus les 50 dernières notifications, sans décalage. Dans l'onglet Notifications, une notification plus ancienne n'était donc accessible par aucun moyen : ni lisible, ni ouvrable, ni supprimable. Les non lues restaient accessibles par le filtre « Non lues » (§87), dans la même limite de 50.
+
+Avec 60 notifications récentes lues et 6 anciennes non lues, l'onglet affichait 50 notifications sans moyen d'aller plus loin.
+
+**Correction.**
+- `api/src/notifications/notifications.dto.ts` : paramètre `offset` (entier de 0 à 100 000, 0 par défaut). Une valeur négative est refusée (400).
+- `api/src/notifications/notifications.service.ts` :
+  - `list` applique `offset` ;
+  - le tri devient total (`created_at desc, id desc`), pour que deux pages ne se recouvrent pas ni ne sautent une ligne quand deux notifications ont la même date.
+- `src/hooks/useNotifications.ts` : nouveau hook `useOlderNotifications(userId, unreadOnly, enabled)`.
+  - Requête infinie (`useInfiniteQuery`) par pages de 50, à partir du décalage 50.
+  - Elle suit le filtre « Non lues » et ne part qu'à la demande.
+  - Sa clé est sous `['notifications', userId]` : le temps réel et les mutations existantes la rechargent.
+- `src/components/dashboard/NotificationsSection.tsx` :
+  - bouton « Afficher les notifications plus anciennes » sous la liste, proposé quand la première page est pleine, puis tant que la dernière page l'est ;
+  - les pages s'ajoutent à la liste, sans doublon par identifiant (une notification arrivée entre deux lectures décale les pages) ;
+  - le filtre « Lues » s'applique aussi aux pages chargées ;
+  - changer de filtre revient à la première page ;
+  - le bouton a un état de chargement et un message d'erreur.
+
+**Preuves.**
+- `src/components/dashboard/NotificationsSection.test.tsx`, deux nouveaux cas :
+  - 50 notifications récentes et une page ancienne de 51 lignes, dont un doublon : rien n'est demandé avant le clic ; après le clic, les anciennes sont listées, le doublon une seule fois, et un second clic demande la page suivante ;
+  - avec une première page incomplète, le bouton n'est pas proposé.
+  - Avec l'ancien composant : 1 échec et 8 réussites.
+- `api/src/notifications/notifications.dto.spec.ts` : `offset` vaut 0 par défaut, `'50'` est lu 50 et `-1` est refusé.
+- `api/test/messaging-realtime.e2e-spec.ts` (test « notifications : liste, lecture… »), pages de 1 :
+  - les pages 0 et 1 restituent exactement la liste complète, dans l'ordre ;
+  - la page 2 est vide ;
+  - `unreadOnly=false` renvoie tout ;
+  - `offset=-1` renvoie 400.
+  - Avec l'ancien service et l'ancien DTO : 1 échec sur 11 dans ce fichier.
+- Contrôles front :
+  - `tsc` : ok ;
+  - `npm run lint` : ok ;
+  - `npm test` : 89 fichiers, 406 tests ;
+  - `npm run build` : ok ;
+  - Playwright chromium : 40/40 ;
+  - recette chromium : 17/17.
+- Contrôles API :
+  - `npm run typecheck` : ok ;
+  - `npm test -- --runInBand` : 227/227 ;
+  - `npm run build` : ok ;
+  - `npm run test:e2e` (`domicares_e2e`) : 187 réussis, 5 ignorés.
+- Navigateur Chromium à 390 px, API réelle, base `domicares_rev`, patiente de recette. Données : 6 non lues existantes, plus 60 notifications récentes lues marquées `§88`.
+  - **Avant (`origin/main`) :** 50 notifications `§88` affichées, ni la plus ancienne (`§88 notif 60`) ni « Ancienne notification » ; aucun bouton.
+  - **Après :**
+    - 50 notifications puis le bouton ;
+    - après un clic, les 60 notifications `§88` et les 6 anciennes sont listées, et le bouton disparaît (dernière page incomplète) ;
+    - aucun débordement horizontal (largeur de page 390).
+  - Les 60 notifications de test ont été supprimées : état final, 6 notifications, toutes non lues, comme avant l'essai.
+
+**Hors périmètre.**
+- La pagination reste par décalage. Une notification créée pendant la lecture peut décaler les pages ; la déduplication évite les doublons affichés, sans garantir l'absence de saut. Un curseur par date demanderait un changement de contrat.
+- L'espace administrateur garde sa lecture des 50 dernières pour les alertes KYC.

@@ -7,6 +7,9 @@ describe('listNotificationsQuerySchema', () => {
     expect(listNotificationsQuerySchema.parse({ unreadOnly: 'false' }).unreadOnly).toBe(false);
     expect(listNotificationsQuerySchema.parse({}).unreadOnly).toBeUndefined();
     expect(listNotificationsQuerySchema.parse({}).limit).toBe(50);
+    expect(listNotificationsQuerySchema.parse({}).offset).toBe(0);
+    expect(listNotificationsQuerySchema.parse({ offset: '50' }).offset).toBe(50);
+    expect(listNotificationsQuerySchema.safeParse({ offset: '-1' }).success).toBe(false);
   });
 
   it('refuse une valeur ambiguë', () => {
