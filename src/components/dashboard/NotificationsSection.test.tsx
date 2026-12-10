@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { NotificationsSection } from './NotificationsSection';
 
-const mocks = vi.hoisted(() => ({ markAsRead: vi.fn(), markAll: vi.fn(), unreadTotal: undefined as number | undefined, unreadList: [] as unknown[], unreadEnabled: [] as boolean[], notifications: [] as unknown[], push: { isSupported: false, isSubscribed: false }, ios: false, sendTestPush: vi.fn(), toast: vi.fn() }));
+const mocks = vi.hoisted(() => ({ markAsRead: vi.fn(), markAll: vi.fn(), unreadTotal: undefined as number | undefined, unreadList: [] as unknown[], unreadEnabled: [] as boolean[], notifications: [] as unknown[], push: { isSupported: false, isSubscribed: false }, ios: false, sendTestPush: vi.fn(), toast: vi.fn(), older: [] as unknown[][], olderCalls: [] as { unreadOnly: boolean; enabled: boolean }[], fetchNextPage: vi.fn() }));
 vi.mock('@/hooks/useAuthUser', () => ({ useAuthUser: () => ({ data: { id: 'user-1' } }) }));
 vi.mock('@/hooks/usePushNotifications', () => ({ usePushNotifications: () => ({ ...mocks.push, isLoading: false, subscribe: vi.fn(), unsubscribe: vi.fn() }) }));
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }));
@@ -19,11 +19,16 @@ vi.mock('@/hooks/useNotifications', () => ({
     mocks.unreadEnabled.push(enabled);
     return { data: enabled ? mocks.unreadList : [], isLoading: false, refetch: vi.fn() };
   },
+  useOlderNotifications: (_userId: string, unreadOnly: boolean, enabled: boolean) => {
+    mocks.olderCalls.push({ unreadOnly, enabled });
+    const pages = enabled ? mocks.older : [];
+    return { data: enabled ? { pages } : undefined, hasNextPage: enabled && (pages.at(-1)?.length ?? 0) >= 50, isFetching: false, isError: false, fetchNextPage: mocks.fetchNextPage };
+  },
   NOTIFICATIONS_PAGE_LIMIT: 50,
   useDeleteNotification: () => ({ mutate: vi.fn() }),
   useUpdateNotificationPreferences: () => ({ mutateAsync: vi.fn() }),
 }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); mocks.unreadTotal = undefined; mocks.unreadList = []; mocks.unreadEnabled = []; mocks.push = { isSupported: false, isSubscribed: false }; mocks.ios = false; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); mocks.unreadTotal = undefined; mocks.unreadList = []; mocks.unreadEnabled = []; mocks.older = []; mocks.olderCalls = []; mocks.push = { isSupported: false, isSubscribed: false }; mocks.ios = false; });
 
 const notification = (id: string, link: string | null, is_read = false) => ({ id, user_id: 'user-1', title: `Notif ${id}`, message: 'Bonjour', type: 'message', is_read, link, created_at: new Date().toISOString() });
 function Location() { const l = useLocation(); return <p data-testid="location">{l.pathname}{l.search}</p>; }
@@ -104,4 +109,26 @@ it('compte et liste les non lues au-delà des 50 dernières notifications', asyn
   expect(mocks.unreadEnabled.at(-1)).toBe(true);
   expect(await screen.findByText('Notif ancienne')).toBeInTheDocument();
   expect(screen.queryByText('Notif r0')).toBeNull();
+});
+
+// Document 15 §88 : seules les 50 dernières notifications étaient accessibles ; les plus anciennes n'avaient aucun accès.
+it('charge à la demande les notifications plus anciennes que les 50 dernières', () => {
+  mocks.notifications = Array.from({ length: 50 }, (_, i) => notification(`r${i}`, null, true));
+  mocks.older = [[notification('r49', null, true), ...Array.from({ length: 50 }, (_, i) => notification(`o${i}`, null, true))]];
+  mount();
+  expect(screen.queryByText('Notif o0')).toBeNull();
+  expect(mocks.olderCalls.every((c) => !c.enabled)).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Afficher les notifications plus anciennes' }));
+  expect(mocks.olderCalls.at(-1)).toEqual({ unreadOnly: false, enabled: true });
+  expect(screen.getByText('Notif o0')).toBeInTheDocument();
+  expect(screen.getByText('Notif o49')).toBeInTheDocument();
+  expect(screen.getAllByText('Notif r49')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Afficher les notifications plus anciennes' }));
+  expect(mocks.fetchNextPage).toHaveBeenCalledTimes(1);
+});
+
+it('ne propose pas de page plus ancienne quand la première page est incomplète', () => {
+  mocks.notifications = [notification('seule', null, true)];
+  mount();
+  expect(screen.queryByRole('button', { name: 'Afficher les notifications plus anciennes' })).toBeNull();
 });

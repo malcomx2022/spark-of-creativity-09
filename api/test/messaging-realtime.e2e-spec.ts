@@ -202,7 +202,15 @@ describe('Messaging, notifications & realtime (e2e)', () => {
     await dispatch.dispatch({ userId: userIds['patient'], title: 'Deuxième', message: 'x', channels: [] });
     expect((await app.inject({ method: 'POST', url: '/api/notifications/read-all', headers: auth('patient') })).json()).toEqual({ updated: 1 });
     expect((await app.inject({ method: 'DELETE', url: `/api/notifications/${r.notificationId}`, headers: auth('patient') })).json()).toEqual({ deleted: true });
-    expect((await app.inject({ method: 'GET', url: '/api/notifications', headers: auth('patient') })).json()).toHaveLength(2);
+    const all = (await app.inject({ method: 'GET', url: '/api/notifications', headers: auth('patient') })).json() as { id: string }[];
+    expect(all).toHaveLength(2);
+    // Document 15 §88 : pages successives par décalage, dans le même ordre que la liste complète.
+    const page = async (offset: number) => ((await app.inject({ method: 'GET', url: `/api/notifications?limit=1&offset=${offset}`, headers: auth('patient') })).json() as { id: string }[]).map((n) => n.id);
+    expect([...(await page(0)), ...(await page(1))]).toEqual(all.map((n) => n.id));
+    expect(await page(2)).toEqual([]);
+    // Document 15 §87 : unreadOnly=false ne filtre pas (toutes deux sont lues).
+    expect((await app.inject({ method: 'GET', url: '/api/notifications?unreadOnly=false', headers: auth('patient') })).json()).toHaveLength(2);
+    expect((await app.inject({ method: 'GET', url: '/api/notifications?offset=-1', headers: auth('patient') })).statusCode).toBe(400);
 
     const defaults = await app.inject({ method: 'GET', url: '/api/notifications/preferences', headers: auth('patient') });
     expect(defaults.json()).toMatchObject({ email_enabled: true, push_enabled: true });

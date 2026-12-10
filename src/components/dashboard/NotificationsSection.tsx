@@ -32,6 +32,7 @@ import {
   useUpdateNotificationPreferences,
   useUnreadNotificationsCount,
   useUnreadNotifications,
+  useOlderNotifications,
   NOTIFICATIONS_PAGE_LIMIT,
   type NotificationPreferencesUpdate,
 } from '@/hooks/useNotifications';
@@ -81,6 +82,9 @@ export function NotificationsSection() {
   // Document 15 §87 : non lues comptées et listées par l'API sur toutes les notifications, pas seulement les 50 chargées.
   const { data: unreadTotal, refetch: refetchUnreadTotal } = useUnreadNotificationsCount(user?.id);
   const { data: unreadList = [], isLoading: isLoadingUnread, refetch: refetchUnreadList } = useUnreadNotifications(user?.id, filterStatus === 'unread');
+  // Document 15 §88 : pages plus anciennes, demandées par « Afficher les notifications plus anciennes ».
+  const [olderRequested, setOlderRequested] = useState(false);
+  const older = useOlderNotifications(user?.id, filterStatus === 'unread', olderRequested);
   const refreshAll = () => {
     void refetch();
     void refetchUnreadTotal();
@@ -120,11 +124,23 @@ export function NotificationsSection() {
   const debounceTimers = useRef<{ [key: string]: NodeJS.Timeout }>({});
 
   // Filtrer les notifications
+  const firstPage = filterStatus === 'unread' ? unreadList : notifications;
+  const olderRows = useMemo(() => (olderRequested ? older.data?.pages.flat() ?? [] : []), [olderRequested, older.data]);
   const filteredNotifications = useMemo(() => {
-    if (filterStatus === 'all') return notifications;
-    if (filterStatus === 'unread') return unreadList;
-    return notifications.filter(n => n.is_read);
-  }, [notifications, unreadList, filterStatus]);
+    // Une notification arrivée entre deux lectures décale les pages : doublons écartés par identifiant.
+    const seen = new Set<string>();
+    const rows = [...firstPage, ...olderRows].filter((n) => (seen.has(n.id) ? false : (seen.add(n.id), true)));
+    return filterStatus === 'read' ? rows.filter(n => n.is_read) : rows;
+  }, [firstPage, olderRows, filterStatus]);
+  const canLoadOlder = olderRequested ? !!older.hasNextPage : firstPage.length >= NOTIFICATIONS_PAGE_LIMIT;
+  const loadOlder = () => {
+    if (!olderRequested) setOlderRequested(true);
+    else void older.fetchNextPage();
+  };
+  const changeFilter = (value: 'all' | 'unread' | 'read') => {
+    setFilterStatus(value);
+    setOlderRequested(false);
+  };
 
   // Statistiques
   const stats = useMemo(() => {
@@ -382,7 +398,7 @@ export function NotificationsSection() {
               <Badge variant="secondary">{filteredNotifications.length}</Badge>
             </CardTitle>
             <div className="flex flex-wrap items-center gap-2">
-              <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as 'all' | 'unread' | 'read')}>
+              <Select value={filterStatus} onValueChange={(v) => changeFilter(v as 'all' | 'unread' | 'read')}>
                 <SelectTrigger aria-label="Filtrer les notifications par statut" className="w-[140px]">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue />
@@ -427,7 +443,7 @@ export function NotificationsSection() {
                   </p>
                   <Button
                     variant="link"
-                    onClick={() => setFilterStatus('all')}
+                    onClick={() => changeFilter('all')}
                     className="mt-2"
                   >
                     Voir toutes les notifications
@@ -513,6 +529,19 @@ export function NotificationsSection() {
                   </div>
                 );
               })}
+              {(canLoadOlder || older.isFetching) && (
+                <div className="flex flex-col items-center gap-2 pt-2">
+                  <Button variant="outline" onClick={loadOlder} disabled={older.isFetching}>
+                    {older.isFetching ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin mr-2" /> : null}
+                    Afficher les notifications plus anciennes
+                  </Button>
+                </div>
+              )}
+              {older.isError && (
+                <p role="alert" className="text-center text-sm text-destructive">
+                  Impossible de charger les notifications plus anciennes. Réessayez.
+                </p>
+              )}
             </div>
           )}
         </CardContent>
