@@ -4,7 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Heart, User, Stethoscope, Clock, Shield, CheckCircle, Star, Phone, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { usePublicConfig } from "@/hooks/usePublicConfig";
+import type { PublicConfig } from "@/lib/public-config";
 import { Helmet } from "react-helmet-async";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -52,21 +53,15 @@ const HeroImage = () => {
 const SITE_URL = import.meta.env.VITE_SITE_URL || `https://${SITE_HOST}`;
 const OG_IMAGE_URL = `${SITE_URL}/og-image.jpg`;
 
+const selectFeatures = (config: PublicConfig) => config.features ?? {};
+
 const Index = () => {
   const navigate = useNavigate();
   const { data: user } = useAuthUser();
   const [dashboardLoading, setDashboardLoading] = useState(false);
 
-  const { data: enabledFeatures } = useQuery<Record<string, boolean>>({
-    queryKey: ['enabled-features'],
-    queryFn: async () => {
-      // Lecture anonyme des fonctionnalités de la page d'accueil (system_config) via l'API
-      const config = await api.get<{ mapboxToken: string | null; features: Record<string, boolean> }>('/config/public', { auth: false });
-      return config.features ?? {};
-    },
-    staleTime: 30 * 60 * 1000, // 30 min - les features changent rarement
-    gcTime: 60 * 60 * 1000, // 1 heure en cache
-  });
+  // Fonctionnalités de la page d'accueil (system_config), lues dans la configuration publique partagée.
+  const { data: enabledFeatures } = usePublicConfig(selectFeatures);
 
   // Utilisation des statistiques publiques sécurisées
   const { data: publicStats, isLoading: statsLoading } = usePublicStats();

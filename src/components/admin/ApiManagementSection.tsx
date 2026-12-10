@@ -11,7 +11,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { fetchPublicConfig, PUBLIC_CONFIG_QUERY_KEY, PUBLIC_CONFIG_STALE_TIME } from "@/lib/mapbox-token";
+import { usePublicConfig } from "@/hooks/usePublicConfig";
+import { getEnvMapboxToken } from "@/lib/public-config";
 import { toast } from "sonner";
 import { Settings, Key, RefreshCw, AlertCircle, CheckCircle2, Activity, Clock, History, Wifi, WifiOff, TrendingUp } from "lucide-react";
 import {
@@ -58,12 +59,8 @@ export function ApiManagementSection() {
   });
 
   // Mapbox : jeton réellement servi par l'API (MAPBOX_TOKEN) ou intégré au build (VITE_MAPBOX_TOKEN).
-  const { data: publicConfig, isLoading: isLoadingPublicConfig } = useQuery({
-    queryKey: PUBLIC_CONFIG_QUERY_KEY,
-    queryFn: fetchPublicConfig,
-    staleTime: PUBLIC_CONFIG_STALE_TIME,
-  });
-  const buildMapboxToken = Boolean(import.meta.env.VITE_MAPBOX_TOKEN);
+  const { data: publicConfig, isLoading: isLoadingPublicConfig } = usePublicConfig();
+  const buildMapboxToken = Boolean(getEnvMapboxToken());
   const apiMapboxToken = Boolean(publicConfig?.mapboxToken);
   const mapboxConfigured = buildMapboxToken || apiMapboxToken;
 

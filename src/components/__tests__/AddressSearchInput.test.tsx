@@ -1,12 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render as rtlRender, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { AddressSearchInput } from '../AddressSearchInput';
 
 vi.mock('@/lib/api', () => ({ api: { get: vi.fn() } }));
 
 afterEach(cleanup);
+
+// Le jeton Mapbox est lu dans la configuration publique partagée (TanStack Query), comme sous App.
+const render = (ui: ReactElement) => rtlRender(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>,
+);
 
 it('un champ obligatoire affiche un seul astérisque, de la couleur du libellé', () => {
   render(<AddressSearchInput label="Adresse complète" value="" onChange={vi.fn()} required />);
