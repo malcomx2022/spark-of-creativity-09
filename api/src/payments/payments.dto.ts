@@ -16,7 +16,14 @@ export type CreatePaymentDto = z.infer<typeof createPaymentSchema>;
 
 export const listPaymentsQuerySchema = z.object({
   appointmentId: z.string().optional(),
-  status: z.enum(['initiated', 'pending', 'authorized', 'paid', 'failed', 'canceled', 'refunded', 'chargeback']).optional(),
+  // Document 15 §91 : un ou plusieurs statuts séparés par des virgules (ex. `paid,partially_refunded` pour les
+  // revenus d'un praticien) ; `partially_refunded` manquait, un paiement remboursé en partie n'était pas sélectionnable.
+  status: z
+    .string()
+    .max(200)
+    .transform((v) => v.split(','))
+    .pipe(z.array(z.enum(['initiated', 'pending', 'authorized', 'paid', 'failed', 'canceled', 'refunded', 'partially_refunded', 'chargeback'])).min(1).max(9))
+    .optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 export type ListPaymentsQuery = z.infer<typeof listPaymentsQuerySchema>;
