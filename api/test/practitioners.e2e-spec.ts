@@ -240,6 +240,53 @@ describe('Practitioners, files, KYC (e2e)', () => {
     expect(rates.json()[0]).toMatchObject({ service_type: 'consultation', base_price: 15000, duration_minutes: 60 });
   });
 
+  it('modification d’un créneau : fin après début et aucun chevauchement, comme à l’ajout (document 15 §73)', async () => {
+    const post = (payload: object) => app.inject({ method: 'POST', url: '/api/practitioners/me/availability', headers: auth('practitioner'), payload });
+    const patch = (id: string, payload: object) => app.inject({ method: 'PATCH', url: `/api/practitioners/me/availability/${id}`, headers: auth('practitioner'), payload });
+    const morning = await post({ dayOfWeek: 5, startTime: '08:00', endTime: '10:00' });
+    const afternoon = await post({ dayOfWeek: 5, startTime: '14:00', endTime: '16:00' });
+    expect([morning.statusCode, afternoon.statusCode]).toEqual([201, 201]);
+    const ids = [morning.json().id as string, afternoon.json().id as string];
+    try {
+      // Fin avant le début : une seule heure envoyée (comparée à l'heure enregistrée) ou les deux.
+      const endBeforeStart = await patch(ids[1], { endTime: '13:00' });
+      expect(endBeforeStart.statusCode).toBe(400);
+      expect(endBeforeStart.json().message).toBe("L'heure de fin doit être après l'heure de début");
+      expect((await patch(ids[1], { startTime: '16:00' })).statusCode).toBe(400);
+      expect((await patch(ids[1], { startTime: '15:00', endTime: '15:00' })).statusCode).toBe(400);
+      // Chevauchement avec l'autre créneau du jour : 409, rien d'écrit.
+      const overlap = await patch(ids[0], { endTime: '15:00' });
+      expect(overlap.statusCode).toBe(409);
+      expect(overlap.json().message).toBe('Ce créneau chevauche une disponibilité existante');
+      const after = await app.inject({ method: 'GET', url: `/api/practitioners/${practitionerId}/availability` });
+      const friday = after.json().filter((a: { day_of_week: number }) => a.day_of_week === 5);
+      expect(friday.map((a: { start_time: string; end_time: string }) => `${a.start_time}-${a.end_time}`)).toEqual(['08:00:00-10:00:00', '14:00:00-16:00:00']);
+      // Le créneau ne se compare pas à lui-même ; les créneaux qui se touchent restent permis.
+      const extended = await patch(ids[0], { startTime: '07:00', endTime: '14:00' });
+      expect(extended.statusCode).toBe(200);
+      expect(extended.json()).toMatchObject({ start_time: '07:00:00', end_time: '14:00:00' });
+    } finally {
+      for (const id of ids) await app.inject({ method: 'DELETE', url: `/api/practitioners/me/availability/${id}`, headers: auth('practitioner') });
+    }
+  });
+
+  it('ajouts simultanés de créneaux qui se chevauchent : un seul est enregistré (document 15 §73)', async () => {
+    const payloads = ['09:00-11:00', '10:00-12:00', '09:30-10:30', '08:00-10:15'].map((range) => {
+      const [startTime, endTime] = range.split('-');
+      return { dayOfWeek: 6, startTime, endTime };
+    });
+    const responses = await Promise.all(
+      payloads.map((payload) => app.inject({ method: 'POST', url: '/api/practitioners/me/availability', headers: auth('practitioner'), payload })),
+    );
+    try {
+      expect(responses.map((r) => r.statusCode).sort()).toEqual([201, 409, 409, 409]);
+      const rows = await db.db.selectFrom('practitioner_availability').select('id').where('practitioner_id', '=', practitionerId).where('day_of_week', '=', 6).execute();
+      expect(rows).toHaveLength(1);
+    } finally {
+      await db.db.deleteFrom('practitioner_availability').where('practitioner_id', '=', practitionerId).where('day_of_week', '=', 6).execute();
+    }
+  });
+
   it('recherche de praticien disponible (distance + créneau + exception)', async () => {
     // Il faut être en ligne (PATCH /me) : 2030-01-07 est un lundi (dayOfWeek 1).
     await app.inject({ method: 'PATCH', url: '/api/practitioners/me', headers: auth('practitioner'), payload: { isOnline: true, available: true } });

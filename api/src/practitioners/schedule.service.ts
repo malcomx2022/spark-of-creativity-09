@@ -1,7 +1,29 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { sql, type Transaction } from 'kysely';
 import { DatabaseService } from '../database/database.service';
-import type { AvailabilityDto, AvailabilityUpdateDto, ExceptionDto, RateDto, RateUpdateDto } from './practitioners.dto';
+import { AVAILABILITY_ORDER_MESSAGE, type AvailabilityDto, type AvailabilityUpdateDto, type ExceptionDto, type RateDto, type RateUpdateDto } from './practitioners.dto';
 import { withDateOnly } from '../common/utils/date-only';
+import type { DB } from '../database/types';
+
+/** « 08:00 » et « 08:00:00 » se comparent sur la même forme (la base renvoie les secondes). */
+const withSeconds = (time: string) => (time.length === 5 ? `${time}:00` : time);
+
+/** Sérialise ajouts et modifications de créneaux d'un même praticien : le contrôle de chevauchement reste vrai jusqu'au COMMIT. */
+async function lockAvailability(trx: Transaction<DB>, practitionerId: string) {
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`practitioner_availability:${practitionerId}`}, 0))`.execute(trx);
+}
+
+async function assertNoOverlap(trx: Transaction<DB>, practitionerId: string, dayOfWeek: number, startTime: string, endTime: string, exceptId?: string) {
+  let query = trx
+    .selectFrom('practitioner_availability')
+    .select('id')
+    .where('practitioner_id', '=', practitionerId)
+    .where('day_of_week', '=', dayOfWeek)
+    .where('start_time', '<', endTime)
+    .where('end_time', '>', startTime);
+  if (exceptId) query = query.where('id', '!=', exceptId);
+  if (await query.executeTakeFirst()) throw new ConflictException('Ce créneau chevauche une disponibilité existante');
+}
 
 /** Disponibilités hebdomadaires, exceptions par date et tarifs (ex useAvailability / usePractitionerRates). */
 @Injectable()
@@ -14,37 +36,43 @@ export class ScheduleService {
   }
 
   async addAvailability(userId: string, practitionerId: string, dto: AvailabilityDto) {
-    // Chevauchement interdit sur le même jour (règle de useAvailability).
-    const overlap = await this.database.db
-      .selectFrom('practitioner_availability')
-      .select('id')
-      .where('practitioner_id', '=', practitionerId)
-      .where('day_of_week', '=', dto.dayOfWeek)
-      .where('start_time', '<', dto.endTime)
-      .where('end_time', '>', dto.startTime)
-      .executeTakeFirst();
-    if (overlap) throw new ConflictException('Ce créneau chevauche une disponibilité existante');
-    return this.database.runAs({ role: 'authenticated', userId }, (trx) =>
-      trx
+    return this.database.runAs({ role: 'authenticated', userId }, async (trx) => {
+      await lockAvailability(trx, practitionerId);
+      await assertNoOverlap(trx, practitionerId, dto.dayOfWeek, dto.startTime, dto.endTime);
+      return trx
         .insertInto('practitioner_availability')
         .values({ practitioner_id: practitionerId, day_of_week: dto.dayOfWeek, start_time: dto.startTime, end_time: dto.endTime, is_active: dto.isActive ?? true })
         .returningAll()
-        .executeTakeFirstOrThrow(),
-    );
+        .executeTakeFirstOrThrow();
+    });
   }
 
+  /**
+   * Document 15 §73 : la modification applique les règles de l'ajout (fin après début, aucun chevauchement
+   * sur le même jour) au créneau résultant, sous le même verrou que l'ajout.
+   */
   async updateAvailability(userId: string, practitionerId: string, id: string, dto: AvailabilityUpdateDto) {
-    const row = await this.database.runAs({ role: 'authenticated', userId }, (trx) =>
-      trx
+    return this.database.runAs({ role: 'authenticated', userId }, async (trx) => {
+      await lockAvailability(trx, practitionerId);
+      const current = await trx
+        .selectFrom('practitioner_availability')
+        .select(['day_of_week', 'start_time', 'end_time'])
+        .where('id', '=', id)
+        .where('practitioner_id', '=', practitionerId)
+        .executeTakeFirst();
+      if (!current) throw new NotFoundException('Disponibilité introuvable');
+      const startTime = dto.startTime ?? current.start_time;
+      const endTime = dto.endTime ?? current.end_time;
+      if (withSeconds(startTime) >= withSeconds(endTime)) throw new BadRequestException(AVAILABILITY_ORDER_MESSAGE);
+      await assertNoOverlap(trx, practitionerId, current.day_of_week, startTime, endTime, id);
+      return trx
         .updateTable('practitioner_availability')
         .set({ ...(dto.startTime ? { start_time: dto.startTime } : {}), ...(dto.endTime ? { end_time: dto.endTime } : {}), ...(dto.isActive !== undefined ? { is_active: dto.isActive } : {}) })
         .where('id', '=', id)
         .where('practitioner_id', '=', practitionerId)
         .returningAll()
-        .executeTakeFirst(),
-    );
-    if (!row) throw new NotFoundException('Disponibilité introuvable');
-    return row;
+        .executeTakeFirstOrThrow();
+    });
   }
 
   async deleteAvailability(userId: string, practitionerId: string, id: string) {

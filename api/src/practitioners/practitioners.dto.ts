@@ -101,12 +101,16 @@ export const availableQuerySchema = z.object({
 });
 export type AvailableQuery = z.infer<typeof availableQuerySchema>;
 
+export const AVAILABILITY_ORDER_MESSAGE = "L'heure de fin doit être après l'heure de début";
 const time = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/, 'Format HH:MM');
 export const availabilitySchema = z
   .object({ dayOfWeek: z.number().int().min(0).max(6), startTime: time, endTime: time, isActive: z.boolean().optional() })
-  .refine((a) => a.startTime < a.endTime, { message: "L'heure de fin doit être après l'heure de début", path: ['endTime'] });
+  .refine((a) => a.startTime < a.endTime, { message: AVAILABILITY_ORDER_MESSAGE, path: ['endTime'] });
 export type AvailabilityDto = z.infer<typeof availabilitySchema>;
-export const availabilityUpdateSchema = z.object({ startTime: time.optional(), endTime: time.optional(), isActive: z.boolean().optional() });
+// Document 15 §73 : ordre vérifié ici si les deux heures sont fournies, sinon par le service avec l'heure enregistrée.
+export const availabilityUpdateSchema = z
+  .object({ startTime: time.optional(), endTime: time.optional(), isActive: z.boolean().optional() })
+  .refine((a) => !a.startTime || !a.endTime || a.startTime < a.endTime, { message: AVAILABILITY_ORDER_MESSAGE, path: ['endTime'] });
 export type AvailabilityUpdateDto = z.infer<typeof availabilityUpdateSchema>;
 
 export const exceptionSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), reason: z.string().trim().max(200).optional(), isAvailable: z.boolean().default(false) });
