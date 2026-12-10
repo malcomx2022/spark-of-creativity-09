@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -74,6 +75,32 @@ it('remboursement : enregistré une fois pour le paiement choisi, puis la fenêt
     paymentId: 'pay1', refundAmount: 3000, reason: 'Retard du praticien', channel: 'fedapay',
   }, { timeoutMs: 60_000 });
   await vi.waitFor(() => expect(screen.queryAllByRole('dialog')).toHaveLength(0));
+});
+
+// Document 15 §71 : un paiement partiellement remboursé n'offre que son restant remboursable.
+it('remboursement : un paiement partiellement remboursé propose son restant, et un montant supérieur n’est pas envoyé', async () => {
+  const user = userEvent.setup();
+  mocks.get.mockImplementation(async (path: string, options?: { query?: { status?: string } }) => {
+    if (path === '/admin/finance/payments') {
+      return { data: options?.query?.status === 'partially_refunded' ? [{ ...payment('pay3', 'Remi Patient', 15000, 'partially_refunded'), refunded_amount: 10000 }] : [] };
+    }
+    return { data: [] };
+  });
+  const { RefundsSection } = await import('@/components/admin/RefundsSection');
+  render(<RefundsSection />, { wrapper });
+  await user.click(await screen.findByRole('button', { name: /^Rembourser Remi Patient/ }));
+  expect(screen.getByText(/Déjà remboursé : 10\D?000 XOF/)).toBeInTheDocument();
+  const dialog = await screen.findByRole('dialog');
+  const amount = within(dialog).getByLabelText(/Montant Maximum: 5\D?000 XOF \(déjà remboursé : 10\D?000 XOF\)/);
+  expect(amount).toHaveValue(5000);
+  expect(amount).toHaveAttribute('max', '5000');
+
+  await user.clear(amount);
+  await user.type(amount, '6000');
+  await user.type(within(dialog).getByLabelText('Raison'), 'Complément');
+  await user.click(within(dialog).getByRole('button', { name: 'Confirmer le Remboursement' }));
+  await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/ne peut pas dépasser 5\D?000 XOF/)));
+  expect(mocks.post).not.toHaveBeenCalled();
 });
 
 const ticket = (id: string, subject: string, response?: string) => ({
