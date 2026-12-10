@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Clock, HelpCircle, RefreshCw, Search, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, MessageSquare, RefreshCw, Search, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +9,7 @@ import { useAuthUser } from '@/hooks/useAuthUser';
 import { MY_DISPUTES_PAGE_SIZE, useMyDisputes, type DisputeStatus } from '@/hooks/useDisputes';
 import { errorMessage } from '@/lib/api';
 import { formatDateFull } from '@/lib/date-utils';
-import { ROUTES } from '@/lib/routes';
+import { DisputeThread } from '@/components/DisputeThread';
 
 const STATUS: Record<DisputeStatus, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive'; icon: typeof Clock; text: string }> = {
   open: { label: 'Ouvert', variant: 'default', icon: Clock, text: 'Reçu par notre équipe, en attente de prise en charge.' },
@@ -24,12 +23,12 @@ const dateTime = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '
 /**
  * Document 15 §83 : problèmes signalés après une consultation (`POST /disputes` depuis la confirmation),
  * leur statut et la résolution de l'équipe. Cible des notifications « Mise à jour de votre litige »
- * (`/dashboard?tab=disputes`).
+ * (`/dashboard?tab=disputes`). Fil d'échanges avec l'équipe : §84.
  */
 export function DisputesSection() {
-  const navigate = useNavigate();
   const { data: user } = useAuthUser();
   const [page, setPage] = useState(0);
+  const [openThread, setOpenThread] = useState<string | null>(null);
   const { data, isLoading, isError, error, refetch, isFetching } = useMyDisputes(user?.id, page);
   const disputes = data?.data ?? [];
   const total = data?.count ?? 0;
@@ -108,6 +107,27 @@ export function DisputesSection() {
                     ) : (
                       <p className="text-sm text-muted-foreground">{status.text}</p>
                     )}
+                    <div className="border-t pt-3">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="-ml-2"
+                        aria-label={`Échanges avec notre équipe sur « ${d.subject} »`}
+                        aria-expanded={openThread === d.id}
+                        aria-controls={`dispute-thread-${d.id}`}
+                        onClick={() => setOpenThread((current) => (current === d.id ? null : d.id))}
+                      >
+                        <MessageSquare className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Échanges avec notre équipe
+                        <ChevronDown className={`h-4 w-4 ml-1 transition-transform ${openThread === d.id ? 'rotate-180' : ''}`} aria-hidden="true" />
+                      </Button>
+                      {openThread === d.id && (
+                        <div id={`dispute-thread-${d.id}`} className="mt-2">
+                          <DisputeThread disputeId={d.id} raisedBy={d.raised_by} viewer="party" closed={d.status === 'closed'} />
+                        </div>
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
               </li>
@@ -130,15 +150,6 @@ export function DisputesSection() {
         </nav>
       )}
 
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="text-sm text-muted-foreground min-w-0">Une précision à apporter sur un signalement ? Écrivez au support en citant son objet.</p>
-          <Button variant="outline" size="sm" onClick={() => navigate(`${ROUTES.DASHBOARD_PATIENT}?tab=support`)}>
-            <HelpCircle className="h-4 w-4 mr-2" aria-hidden="true" />
-            Contacter le support
-          </Button>
-        </CardContent>
-      </Card>
     </div>
   );
 }

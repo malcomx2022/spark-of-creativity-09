@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { MapPin, Star, AlertTriangle, Calendar, RefreshCw, User, Stethoscope } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { DisputeThread } from '@/components/DisputeThread';
 import { useState, useMemo, useEffect } from 'react';
 
 // Status labels in French
@@ -69,6 +70,7 @@ interface AdminReview {
 /** Ligne de GET /admin/disputes (déclarant et rendez-vous aplatis). */
 interface AdminDisputeRow {
   id: string;
+  raised_by: string;
   subject: string;
   description: string;
   status: string;
@@ -518,7 +520,7 @@ export function OperationsSection() {
                                 Gérer
                               </Button>
                             </DialogTrigger>
-                            <DialogContent className="max-w-lg">
+                            <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
                               <DialogHeader>
                                 <DialogTitle>Gérer le litige</DialogTitle>
                                 <DialogDescription>{dispute.subject}</DialogDescription>
@@ -551,6 +553,12 @@ export function OperationsSection() {
                                   <p className="text-sm text-muted-foreground mt-1 bg-muted/30 p-2 rounded">
                                     {dispute.description}
                                   </p>
+                                </div>
+
+                                {/* Document 15 §84 : échanges avec le déclarant (GET/POST /disputes/:id/messages). */}
+                                <div className="space-y-2">
+                                  <h3 className="text-sm font-medium leading-none">Échanges avec le déclarant</h3>
+                                  <DisputeThread disputeId={dispute.id} raisedBy={dispute.raised_by} viewer="admin" closed={dispute.status === 'closed'} />
                                 </div>
 
                                 {/* Resolution comment for resolved/closed */}

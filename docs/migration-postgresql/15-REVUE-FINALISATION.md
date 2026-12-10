@@ -4092,3 +4092,57 @@ sa consultation du 7 décembre, puis l'administrateur le marque « résolu » av
   - Données de recette remises en état : litige, journal d'audit et notifications créés pendant l'essai supprimés. Le rendez-vous n'a
     pas de paiement, donc aucune retenue n'a été posée.
 - L'API n'est pas modifiée.
+
+## 84. Litiges : échanges entre le déclarant et l'équipe, visibles des deux côtés — 10 décembre 2026
+
+**Constat.** L'API expose depuis la migration `GET` et `POST /disputes/:id/messages` :
+- seuls le déclarant et les administrateurs y ont accès ;
+- une réponse d'un administrateur notifie le déclarant, avec le lien `/dashboard?tab=disputes` ;
+- un message du déclarant notifie les rôles `DISPUTE_ADMIN_ROLES` ;
+- un litige fermé refuse les messages (403 « Ce litige est fermé »).
+
+Aucun écran ne les utilisait. Côté patient, l'onglet « Signalements » (§83) renvoyait vers le formulaire de contact général. Côté administration, la fenêtre « Gérer le litige » ne montrait que la description et le commentaire de résolution. Une question de l'équipe ne pouvait donc pas être posée depuis le litige, et un message du patient arrivé par l'API produisait une notification que l'administrateur ne pouvait pas lire.
+
+**Correction (front uniquement, routes et réponses API inchangées).**
+- `src/hooks/useDisputes.ts` :
+  - `MyDispute` expose `raised_by`, déjà renvoyé par l'API ;
+  - `useDisputeMessages(id, enabled)` lit le fil (clé `['disputes','messages',id]`) ;
+  - `useSendDisputeMessage(id)` envoie `{ message }`, puis relit le fil.
+- `src/components/DisputeThread.tsx`, nouveau composant partagé :
+  - liste `<ol aria-label="Messages">` avec auteur et horodatage ;
+  - côté patient : « Vous » ou « Équipe DomiCares » (le nom de l'agent n'est pas exposé au patient) ;
+  - côté administration : « Vous », « Nom (déclarant) » ou « Nom (équipe) » ;
+  - formulaire limité à 5 000 caractères, comme la validation de l'API ;
+  - le texte saisi est conservé en cas d'échec ;
+  - un litige fermé n'affiche plus de formulaire, seulement « Ce litige est fermé : il n'accepte plus de message. » ;
+  - états de chargement, d'erreur (bouton « Réessayer ») et de fil vide.
+- `src/components/dashboard/DisputesSection.tsx` : la carte « Contacter le support » est remplacée, sur chaque signalement, par le bouton « Échanges avec notre équipe ».
+  - `aria-expanded` et `aria-controls` indiquent l'état du fil ;
+  - l'`aria-label` nomme le signalement, comme l'exige `RepeatedActionNames.test.tsx` ;
+  - le fil n'est chargé qu'à l'ouverture.
+- `src/components/admin/OperationsSection.tsx` : la fenêtre « Gérer le litige » gagne la section « Échanges avec le déclarant », placée avant le commentaire de résolution. La fenêtre défile désormais (`max-h-[90dvh] overflow-y-auto`) pour rester utilisable sur petit écran.
+
+**Preuves.**
+- Tests unitaires :
+  - `src/components/__tests__/DisputeThread.test.tsx` (4 tests) : libellés patient ; libellés administrateur et envoi du texte nettoyé suivi d'une relecture ; litige fermé sans formulaire ; refus 403 qui conserve la saisie ;
+  - `src/components/__tests__/DisputesSection.test.tsx` : nouveau cas « Échanges avec notre équipe » qui ouvre le fil du signalement.
+- Échec sur l'ancien code : sur un worktree `origin/main` avec ces deux fichiers de test, le cas `DisputesSection` échoue (1 échec, 4 réussites) et `DisputeThread.test.tsx` échoue à l'import (le composant n'existe pas).
+- Contrôles :
+  - `npx tsc --noEmit -p tsconfig.app.json` : ok ;
+  - `npm run lint` : ok ;
+  - `npm test` : 87 fichiers, 396 tests réussis ;
+  - `npm run build` : ok ;
+  - Playwright chromium : 40/40 ;
+  - recette `playwright.recette.config.ts` (chromium, base `domicares_e2e`) : 17/17.
+- Navigateur Chromium, API réelle et base de recette `domicares_rev`, avant/après :
+  - **Avant (`origin/main`) :** la fenêtre « Gérer le litige » ne contient aucune section d'échanges.
+  - **Après (390 et 320 px) :**
+    - l'administrateur répond depuis la fenêtre du litige (201) ;
+    - la patiente ouvre la notification « Réponse sur votre litige », arrive sur `?tab=disputes`, ouvre le fil et lit le message signé « Équipe DomiCares » ;
+    - elle répond (201) sans débordement horizontal ;
+    - l'administrateur lit sa réponse, signée « Patiente Alpha … (déclarant) » ;
+    - une fois le litige fermé, un envoi direct est refusé (403) et le formulaire patient disparaît.
+  - Données de recette remises en état : litige, messages, journal d'audit et notifications créés pendant l'essai supprimés.
+- L'API n'est pas modifiée.
+
+**Hors périmètre.** Le praticien concerné n'a toujours pas accès au fil : c'est une règle de l'API (accès réservé au déclarant et à l'équipe). L'ouvrir demanderait une évolution décidée et testée côté API.
