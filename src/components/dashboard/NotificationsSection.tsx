@@ -30,6 +30,9 @@ import {
   useMarkAllNotificationsAsRead,
   useDeleteNotification,
   useUpdateNotificationPreferences,
+  useUnreadNotificationsCount,
+  useUnreadNotifications,
+  NOTIFICATIONS_PAGE_LIMIT,
   type NotificationPreferencesUpdate,
 } from '@/hooks/useNotifications';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
@@ -75,6 +78,14 @@ export function NotificationsSection() {
   const { isSupported, isSubscribed, isLoading: isPushLoading, subscribe, unsubscribe } = usePushNotifications(user?.id);
 
   const [filterStatus, setFilterStatus] = useState<'all' | 'unread' | 'read'>('all');
+  // Document 15 §87 : non lues comptées et listées par l'API sur toutes les notifications, pas seulement les 50 chargées.
+  const { data: unreadTotal, refetch: refetchUnreadTotal } = useUnreadNotificationsCount(user?.id);
+  const { data: unreadList = [], isLoading: isLoadingUnread, refetch: refetchUnreadList } = useUnreadNotifications(user?.id, filterStatus === 'unread');
+  const refreshAll = () => {
+    void refetch();
+    void refetchUnreadTotal();
+    if (filterStatus === 'unread') void refetchUnreadList();
+  };
   const [isSendingTest, setIsSendingTest] = useState(false);
   const iosInstallHint = useMemo(() => !isSupported && isIosWithoutInstall(), [isSupported]);
 
@@ -111,19 +122,20 @@ export function NotificationsSection() {
   // Filtrer les notifications
   const filteredNotifications = useMemo(() => {
     if (filterStatus === 'all') return notifications;
-    if (filterStatus === 'unread') return notifications.filter(n => !n.is_read);
+    if (filterStatus === 'unread') return unreadList;
     return notifications.filter(n => n.is_read);
-  }, [notifications, filterStatus]);
+  }, [notifications, unreadList, filterStatus]);
 
   // Statistiques
   const stats = useMemo(() => {
-    const unread = notifications.filter(n => !n.is_read).length;
+    const recentUnread = notifications.filter(n => !n.is_read).length;
     return {
-      total: notifications.length,
-      unread,
-      read: notifications.length - unread,
+      recent: notifications.length,
+      // Total renvoyé par l'API ; en attendant sa réponse, au moins les non lues déjà chargées.
+      unread: Math.max(unreadTotal ?? 0, recentUnread),
+      recentRead: notifications.length - recentUnread,
     };
-  }, [notifications]);
+  }, [notifications, unreadTotal]);
 
   // Synchroniser localPrefs avec les préférences chargées
   useEffect(() => {
@@ -318,7 +330,7 @@ export function NotificationsSection() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => refetch()}
+          onClick={refreshAll}
           disabled={isFetching}
         >
           <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} />
@@ -327,19 +339,21 @@ export function NotificationsSection() {
       </div>
 
       {/* Statistiques */}
-      <div className="grid grid-cols-3 gap-4">
+      {/* 320 px : marges et libellés réduits, retour à la ligne permis (§87, libellés plus longs). */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+          <CardContent className="p-3 sm:p-4 min-w-0">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground mb-1 break-words">
               <Bell className="h-4 w-4" />
-              Total
+              Récentes
             </div>
-            <p className="text-2xl font-bold">{stats.total}</p>
+            <p className="text-2xl font-bold">{stats.recent}</p>
+            <p className="text-xs text-muted-foreground">{NOTIFICATIONS_PAGE_LIMIT} dernières au plus</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+          <CardContent className="p-3 sm:p-4 min-w-0">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground mb-1 break-words">
               <Mail className="h-4 w-4" />
               Non lues
             </div>
@@ -347,12 +361,13 @@ export function NotificationsSection() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+          <CardContent className="p-3 sm:p-4 min-w-0">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground mb-1 break-words">
               <CheckCheck className="h-4 w-4" />
               Lues
             </div>
-            <p className="text-2xl font-bold text-muted-foreground">{stats.read}</p>
+            <p className="text-2xl font-bold text-muted-foreground">{stats.recentRead}</p>
+            <p className="text-xs text-muted-foreground">parmi les récentes</p>
           </CardContent>
         </Card>
       </div>
@@ -397,7 +412,12 @@ export function NotificationsSection() {
           </div>
         </CardHeader>
         <CardContent>
-          {filteredNotifications.length === 0 ? (
+          {filterStatus === 'unread' && isLoadingUnread ? (
+            <div role="status" className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+              <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
+              Chargement des notifications non lues…
+            </div>
+          ) : filteredNotifications.length === 0 ? (
             <div className="text-center py-12">
               <Bell className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
               {filterStatus !== 'all' ? (

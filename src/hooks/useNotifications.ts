@@ -5,6 +5,9 @@ import type { Notification, NotificationPreferences } from '@/types/profile';
 import { toast } from '@/hooks/use-toast';
 import { playNotificationSound } from '@/lib/notification-sound';
 
+/** Nombre de notifications chargées par l'onglet (dernières en date). */
+export const NOTIFICATIONS_PAGE_LIMIT = 50;
+
 type NotificationWithFlag = Notification & { isNew?: boolean };
 
 export function useNotifications(userId?: string) {
@@ -64,11 +67,36 @@ export function useNotifications(userId?: string) {
     queryKey: ['notifications', userId],
     queryFn: async () => {
       if (!userId) return [];
-      const data = await api.get<Notification[]>('/notifications', { query: { limit: 50 } });
+      const data = await api.get<Notification[]>('/notifications', { query: { limit: NOTIFICATIONS_PAGE_LIMIT } });
       return data || [];
     },
     enabled: !!userId,
     staleTime: 10000, // ✅ Cache pendant 10 secondes
+  });
+}
+
+/**
+ * Nombre total de notifications non lues : `GET /notifications/unread-count` (document 15 §87).
+ * Les compteurs étaient calculés sur les 50 dernières notifications seulement : une notification non lue plus
+ * ancienne n'était ni comptée ni proposée à « Tout marquer comme lu ». Clé sous ['notifications', userId] :
+ * le temps réel et les mutations existantes la rechargent avec la liste.
+ */
+export function useUnreadNotificationsCount(userId?: string) {
+  return useQuery({
+    queryKey: ['notifications', userId, 'unread-count'],
+    queryFn: async () => (await api.get<{ unread: number }>('/notifications/unread-count')).unread,
+    enabled: !!userId,
+    staleTime: 10000,
+  });
+}
+
+/** Notifications non lues, y compris au-delà des 50 dernières (`GET /notifications?unreadOnly=true`), pour le filtre « Non lues ». */
+export function useUnreadNotifications(userId: string | undefined, enabled: boolean) {
+  return useQuery<Notification[]>({
+    queryKey: ['notifications', userId, 'unread-list'],
+    queryFn: async () => (await api.get<Notification[]>('/notifications', { query: { limit: NOTIFICATIONS_PAGE_LIMIT, unreadOnly: true } })) || [],
+    enabled: !!userId && enabled,
+    staleTime: 10000,
   });
 }
 

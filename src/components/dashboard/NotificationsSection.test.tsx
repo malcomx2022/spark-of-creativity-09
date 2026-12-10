@@ -1,9 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { NotificationsSection } from './NotificationsSection';
 
-const mocks = vi.hoisted(() => ({ markAsRead: vi.fn(), notifications: [] as unknown[], push: { isSupported: false, isSubscribed: false }, ios: false, sendTestPush: vi.fn(), toast: vi.fn() }));
+const mocks = vi.hoisted(() => ({ markAsRead: vi.fn(), markAll: vi.fn(), unreadTotal: undefined as number | undefined, unreadList: [] as unknown[], unreadEnabled: [] as boolean[], notifications: [] as unknown[], push: { isSupported: false, isSubscribed: false }, ios: false, sendTestPush: vi.fn(), toast: vi.fn() }));
 vi.mock('@/hooks/useAuthUser', () => ({ useAuthUser: () => ({ data: { id: 'user-1' } }) }));
 vi.mock('@/hooks/usePushNotifications', () => ({ usePushNotifications: () => ({ ...mocks.push, isLoading: false, subscribe: vi.fn(), unsubscribe: vi.fn() }) }));
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }));
@@ -12,11 +13,17 @@ vi.mock('@/hooks/useNotifications', () => ({
   useNotifications: () => ({ data: mocks.notifications, isLoading: false, isFetching: false, refetch: vi.fn() }),
   useNotificationPreferences: () => ({ data: undefined }),
   useMarkNotificationAsRead: () => ({ mutate: mocks.markAsRead }),
-  useMarkAllNotificationsAsRead: () => ({ mutate: vi.fn() }),
+  useMarkAllNotificationsAsRead: () => ({ mutate: mocks.markAll }),
+  useUnreadNotificationsCount: () => ({ data: mocks.unreadTotal, refetch: vi.fn() }),
+  useUnreadNotifications: (_userId: string, enabled: boolean) => {
+    mocks.unreadEnabled.push(enabled);
+    return { data: enabled ? mocks.unreadList : [], isLoading: false, refetch: vi.fn() };
+  },
+  NOTIFICATIONS_PAGE_LIMIT: 50,
   useDeleteNotification: () => ({ mutate: vi.fn() }),
   useUpdateNotificationPreferences: () => ({ mutateAsync: vi.fn() }),
 }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); mocks.push = { isSupported: false, isSubscribed: false }; mocks.ios = false; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); mocks.unreadTotal = undefined; mocks.unreadList = []; mocks.unreadEnabled = []; mocks.push = { isSupported: false, isSubscribed: false }; mocks.ios = false; });
 
 const notification = (id: string, link: string | null, is_read = false) => ({ id, user_id: 'user-1', title: `Notif ${id}`, message: 'Bonjour', type: 'message', is_read, link, created_at: new Date().toISOString() });
 function Location() { const l = useLocation(); return <p data-testid="location">{l.pathname}{l.search}</p>; }
@@ -74,4 +81,27 @@ it('explique l’installation sur iPhone quand Safari ne propose pas le push', (
   mount();
   expect(screen.getByRole('note')).toHaveTextContent('Sur l’écran d’accueil');
   expect(screen.queryByRole('button', { name: 'Envoyer une notification de test' })).toBeNull();
+});
+
+// Document 15 §87 : les compteurs portaient sur les 50 notifications chargées. Une non lue plus ancienne n'était ni
+// comptée, ni listée par le filtre « Non lues », ni proposée à « Tout marquer comme lu ».
+it('compte et liste les non lues au-delà des 50 dernières notifications', async () => {
+  Object.assign(Element.prototype, { hasPointerCapture: () => false, releasePointerCapture: () => undefined, scrollIntoView: () => undefined });
+  mocks.notifications = Array.from({ length: 50 }, (_, i) => notification(`r${i}`, null, true));
+  mocks.unreadTotal = 2;
+  mocks.unreadList = [notification('ancienne', null, false)];
+  mount();
+  expect(screen.getByRole('heading', { name: /Notifications\s*2/ })).toBeInTheDocument();
+  expect(screen.getByText('Non lues', { selector: 'div' }).parentElement).toHaveTextContent('2');
+  expect(screen.getByText('Récentes', { selector: 'div' }).parentElement).toHaveTextContent('50');
+  fireEvent.click(screen.getByRole('button', { name: 'Tout marquer comme lu' }));
+  expect(mocks.markAll).toHaveBeenCalledWith('user-1');
+
+  expect(mocks.unreadEnabled.every((e) => !e)).toBe(true);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('combobox', { name: 'Filtrer les notifications par statut' }));
+  await user.click(await screen.findByRole('option', { name: 'Non lues' }));
+  expect(mocks.unreadEnabled.at(-1)).toBe(true);
+  expect(await screen.findByText('Notif ancienne')).toBeInTheDocument();
+  expect(screen.queryByText('Notif r0')).toBeNull();
 });
