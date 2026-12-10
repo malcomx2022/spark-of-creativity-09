@@ -9,7 +9,8 @@ export class NotificationsService {
 
   list(userId: string, q: ListNotificationsQuery) {
     return this.database.runAs({ role: 'authenticated', userId }, (trx) => {
-      let query = trx.selectFrom('notifications').selectAll().where('user_id', '=', userId).orderBy('created_at', 'desc').limit(q.limit);
+      // Ordre total (date puis identifiant) : deux notifications de même date ne changent pas de page d'une lecture à l'autre.
+      let query = trx.selectFrom('notifications').selectAll().where('user_id', '=', userId).orderBy('created_at', 'desc').orderBy('id', 'desc').limit(q.limit).offset(q.offset);
       if (q.unreadOnly) query = query.where('is_read', '=', false);
       if (q.types) query = query.where('type', 'in', q.types);
       return query.execute();

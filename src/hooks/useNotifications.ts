@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { api, onTableChange } from '@/lib/api';
 import type { Notification, NotificationPreferences } from '@/types/profile';
@@ -97,6 +97,23 @@ export function useUnreadNotifications(userId: string | undefined, enabled: bool
     queryFn: async () => (await api.get<Notification[]>('/notifications', { query: { limit: NOTIFICATIONS_PAGE_LIMIT, unreadOnly: true } })) || [],
     enabled: !!userId && enabled,
     staleTime: 10000,
+  });
+}
+
+/**
+ * Notifications plus anciennes que la première page (document 15 §88) : pages de 50 par décalage
+ * (`GET /notifications?offset=`), chargées seulement sur demande. `unreadOnly` suit le filtre « Non lues ».
+ */
+export function useOlderNotifications(userId: string | undefined, unreadOnly: boolean, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['notifications', userId, 'older', unreadOnly ? 'unread' : 'all'],
+    queryFn: ({ pageParam }) =>
+      api.get<Notification[]>('/notifications', {
+        query: { limit: NOTIFICATIONS_PAGE_LIMIT, offset: pageParam, ...(unreadOnly ? { unreadOnly: true } : {}) },
+      }),
+    initialPageParam: NOTIFICATIONS_PAGE_LIMIT,
+    getNextPageParam: (last, pages) => (last.length < NOTIFICATIONS_PAGE_LIMIT ? undefined : NOTIFICATIONS_PAGE_LIMIT * (pages.length + 1)),
+    enabled: !!userId && enabled,
   });
 }
 
