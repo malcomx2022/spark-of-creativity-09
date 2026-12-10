@@ -19,6 +19,7 @@ import QRCode from "qrcode";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SUPPORT_EMAIL } from '@/lib/contact';
+import { EARNED_PAYMENT_STATUSES, withoutRefunds } from '@/lib/payment-earnings';
 
 interface PayoutsSectionProps {
   practitionerId: string;
@@ -57,6 +58,8 @@ type PaymentWithAppointment = {
   fees_amount: number | null;
   gateway_fees_amount: number | null;
   net_amount: number | null;
+  refunded_amount?: number | null;
+  net_refunded?: number | null;
   status: string;
   payout_status: string | null;
   created_at: string;
@@ -169,10 +172,11 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
     queryFn: async () => {
       // GET /payments renvoie les paiements des rendez-vous du praticien (et des séances de groupe du coach)
       const rows = await api.get<(PaymentWithAppointment & { appointment_practitioner_id?: string | null })[]>('/payments', {
-        query: { status: 'paid', limit: Math.min(paymentsLimit * 2, 200) },
+        query: { status: EARNED_PAYMENT_STATUSES, limit: Math.min(paymentsLimit * 2, 200) },
       });
       return rows
         .filter((p) => p.appointment_practitioner_id === practitionerId)
+        .map(withoutRefunds)
         .filter((p) => !dateFilter || p.created_at >= dateFilter)
         .slice(0, paymentsLimit);
     },

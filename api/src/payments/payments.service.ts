@@ -277,6 +277,12 @@ export class PaymentsService {
         .selectAll('payments')
         .leftJoin('appointments', 'appointments.id', 'payments.appointment_id')
         .select(['appointments.practitioner_id as appointment_practitioner_id', 'appointments.date as appointment_date', 'appointments.time as appointment_time', 'appointments.practitioner_name as appointment_practitioner_name'])
+        // Document 15 §91 : part remboursée (montant et part nette, arrondie par remboursement comme BalancesService),
+        // pour que les revenus affichés d'un paiement remboursé en partie suivent le solde du praticien.
+        .select([
+          sql<number>`coalesce((select sum(r.refund_amount) from public.payment_refunds r where r.payment_id = payments.id and r.status = 'completed'), 0)::int`.as('refunded_amount'),
+          sql<number>`coalesce((select sum(round(coalesce(payments.net_amount, 0)::numeric * r.refund_amount / nullif(payments.amount, 0))) from public.payment_refunds r where r.payment_id = payments.id and r.status = 'completed'), 0)::int`.as('net_refunded'),
+        ])
         .where((eb) =>
           practitioner
             ? eb.or([eb('payments.patient_id', '=', userId), eb('appointments.practitioner_id', '=', practitioner.id), ...sessions.map((s) => eb('payments.appointment_id', 'like', `group_session_${s.id}_%`))])
@@ -285,7 +291,7 @@ export class PaymentsService {
         .orderBy('payments.created_at', 'desc')
         .limit(q.limit);
       if (q.appointmentId) query = query.where('payments.appointment_id', '=', q.appointmentId);
-      if (q.status) query = query.where('payments.status', '=', q.status);
+      if (q.status) query = query.where('payments.status', 'in', q.status);
       return query.execute();
     });
   }

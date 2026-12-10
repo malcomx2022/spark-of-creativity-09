@@ -4462,3 +4462,51 @@ En recette, les deux praticiens validés étant hors ligne, `onlineOnly=false` r
   La base de recette n'a pas de litige : le cas `overdue` est couvert par l'e2e.
 
 **Hors périmètre.** Aucun écran ne propose aujourd'hui un filtre « en retard » sur les litiges, ni « hors ligne » sur la liste publique : seul le contrat de l'API change.
+
+## 91. Revenus du praticien et du coach : paiements remboursés en partie — 10 décembre 2026
+
+**Constat.** Les onglets « Revenus et Reversements » du praticien et « Revenus » du coach lisent `GET /payments?status=paid`. Un paiement remboursé en partie passe au statut `partially_refunded` : il disparaissait donc entièrement de ces onglets (nombre de paiements, totaux brut, commission et net, graphique mensuel, tableau, export PDF). Le solde de l'API (`BalancesService`) le compte pourtant toujours, pour sa part non remboursée.
+
+Le DTO `GET /payments` refusait d'ailleurs `status=partially_refunded` (400), et n'acceptait qu'un statut à la fois.
+
+En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF remboursé de 5 000 (net restant 12 750), l'onglet affichait 1 paiement et 8 500 F CFA de revenus nets, pour un solde disponible de 21 250 F CFA.
+
+**Correction.**
+- `api/src/payments/payments.dto.ts` : `status` accepte un ou plusieurs statuts séparés par des virgules, `partially_refunded` compris. Un statut inconnu est refusé (400).
+- `api/src/payments/payments.service.ts`, `listOwn` :
+  - filtre `status in (…)` ;
+  - chaque ligne porte `refunded_amount` (remboursements confirmés) et `net_refunded` (part nette reprise, arrondie par remboursement comme dans `BalancesService`).
+- `src/lib/payment-earnings.ts` :
+  - `EARNED_PAYMENT_STATUSES` vaut `paid,partially_refunded` ;
+  - `withoutRefunds` retire la part remboursée du brut, du net et, au prorata, de la commission.
+- `PayoutsSection` (praticien) et `CoachPayoutsSection` (rendez-vous et séances de groupe) demandent ces deux statuts et appliquent `withoutRefunds` dès la lecture. Statistiques, graphiques, tableaux et export PDF suivent sans autre changement.
+
+**Preuves.**
+- `src/components/dashboard/practitioner/PayoutsSection.test.tsx` (nouveau) : l'API simulée renvoie un paiement payé et un remboursé en partie. L'onglet doit afficher « 2 paiement(s) » et 21 250 de revenus nets, et la requête doit porter `status=paid,partially_refunded`. Avec l'ancien composant : échec (1 paiement).
+- `src/lib/payment-earnings.test.ts` (2 cas) : déduction de la part remboursée ; paiement sans remboursement inchangé.
+- `api/src/payments/payments.dto.spec.ts` (2 cas) : liste de statuts acceptée, `partially_refunded` compris ; statut inconnu et liste mal formée refusés. Avec l'ancien DTO : 1 échec sur 2.
+- `api/test/group-sessions-finance.e2e-spec.ts`, après les remboursements partiels de la séance de groupe :
+  - `GET /payments?status=paid,partially_refunded` renvoie au coach le paiement avec `refunded_amount` 6000 et `net_refunded` 5700 ;
+  - `status=paid` l'exclut ;
+  - `status=paid,bogus` renvoie 400.
+  - Avec l'ancien DTO et l'ancien service : 2 échecs sur 17 dans ce fichier.
+- Contrôles API :
+  - `npm run typecheck` : ok ;
+  - `npm test -- --runInBand` : 233/233 ;
+  - `npm run build` : ok ;
+  - `npm run test:e2e` (`domicares_e2e`) : 187 réussis, 5 ignorés.
+- Contrôles front :
+  - `tsc` : ok ;
+  - `npm run lint` : ok ;
+  - `npm test` : 92 fichiers, 411 tests ;
+  - `npm run build` : ok ;
+  - Playwright chromium : 40/40 ;
+  - recette chromium : 17/17.
+- Navigateur Chromium à 390 px, API réelle, base `domicares_rev`, praticien de recette. Ajout temporaire de deux paiements marqués `S91` et d'un remboursement confirmé de 5 000 XOF :
+  - **Avant (`origin/main`) :** « 1 paiement(s) », total des revenus nets 8 500 F CFA, solde disponible 21 250 F CFA.
+  - **Après :** « 2 paiement(s) », total des revenus nets 21 250 F CFA, égal au solde disponible ; aucun débordement horizontal.
+  - Nettoyage : paiements et remboursement supprimés, aucune écriture comptable créée. Le solde enregistré par la lecture (`practitioner_balances`, 21 250) a été remis à 0, valeur recalculée sans ces paiements.
+
+**Hors périmètre.**
+- Ces onglets lisent au plus 200 paiements, puis filtrent et calculent dans le navigateur. Un total calculé par l'API serait plus juste au-delà de ce volume.
+- Les paiements remboursés intégralement (`refunded`) restent exclus, comme avant.

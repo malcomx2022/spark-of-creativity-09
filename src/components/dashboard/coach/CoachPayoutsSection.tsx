@@ -17,6 +17,7 @@ import { formatAmount, PAYOUT_STATUS_LABELS } from "@/lib/payment-config";
 import logoImage from "@/assets/logo.png";
 import QRCode from "qrcode";
 import { SUPPORT_EMAIL } from '@/lib/contact';
+import { EARNED_PAYMENT_STATUSES, withoutRefunds } from '@/lib/payment-earnings';
 
 interface CoachPayoutsSectionProps {
   coachId: string;
@@ -55,6 +56,8 @@ type PaymentWithAppointment = {
   commission_amount: number | null;
   fees_amount: number | null;
   net_amount: number | null;
+  refunded_amount?: number | null;
+  net_refunded?: number | null;
   status: string;
   payout_status: string | null;
   created_at: string;
@@ -141,9 +144,10 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
     queryKey: ["coach-appointment-payments", coachId, dateFilter],
     queryFn: async () => {
       // GET /payments : paiements des rendez-vous du coach (les séances de groupe sont traitées ci-dessous)
-      const rows = await api.get<(PaymentWithAppointment & { appointment_practitioner_id?: string | null })[]>('/payments', { query: { status: 'paid', limit: 200 } });
+      const rows = await api.get<(PaymentWithAppointment & { appointment_practitioner_id?: string | null })[]>('/payments', { query: { status: EARNED_PAYMENT_STATUSES, limit: 200 } });
       return rows
         .filter((p) => p.appointment_practitioner_id === coachId && !p.appointment_id?.startsWith('group_session_'))
+        .map(withoutRefunds)
         .filter((p) => !dateFilter || p.created_at >= dateFilter);
     },
   });
@@ -158,7 +162,8 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
       if (!sessions || sessions.length === 0) return [];
 
       const sessionIds = sessions.map(s => s.id);
-      const payments = await api.get<{ id: string; appointment_id: string; patient_id: string; status: string; created_at: string; amount: number; commission_amount: number | null; net_amount: number | null; payout_status: string | null }[]>('/payments', { query: { status: 'paid', limit: 200 } });
+      const payments = await api.get<{ id: string; appointment_id: string; patient_id: string; status: string; created_at: string; amount: number; commission_amount: number | null; net_amount: number | null; refunded_amount?: number | null; net_refunded?: number | null; payout_status: string | null }[]>('/payments', { query: { status: EARNED_PAYMENT_STATUSES, limit: 200 } })
+        .then((rows) => rows.map(withoutRefunds));
 
       // Filter payments that are for group sessions of this coach
       const groupPayments = payments.filter(p => {

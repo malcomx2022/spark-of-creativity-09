@@ -450,6 +450,13 @@ describe('Group sessions & finance (e2e)', () => {
     expect(refundedEvt.json()).toMatchObject({ status: 'partially_refunded', changed: false });
     const tooMuch = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], refundAmount: 5000, reason: 'x' } });
     expect(tooMuch.statusCode).toBe(400);
+    // Document 15 §91 : le coach retrouve ce paiement remboursé en partie dans ses revenus, avec la part remboursée.
+    const earned = await app.inject({ method: 'GET', url: '/api/payments?status=paid,partially_refunded&limit=200', headers: auth('coach') });
+    expect(earned.statusCode).toBe(200);
+    expect(earned.json().find((p: { id: string }) => p.id === paymentIds['p1'])).toMatchObject({ status: 'partially_refunded', refunded_amount: 6000, net_refunded: 5700 });
+    const paidOnly = await app.inject({ method: 'GET', url: '/api/payments?status=paid&limit=200', headers: auth('coach') });
+    expect(paidOnly.json().map((p: { id: string }) => p.id)).not.toContain(paymentIds['p1']);
+    expect((await app.inject({ method: 'GET', url: '/api/payments?status=paid,bogus', headers: auth('coach') })).statusCode).toBe(400);
     // Canal manuel (remboursement fait depuis le tableau de bord FedaPay) : référence obligatoire, aucun appel API.
     const noRef = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], reason: 'Séance annulée', channel: 'manual' } });
     expect(noRef.statusCode).toBe(400);
