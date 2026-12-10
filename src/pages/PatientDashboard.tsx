@@ -21,6 +21,7 @@ import { NotificationsSection } from '@/components/dashboard/NotificationsSectio
 import { MessagesSection } from '@/components/dashboard/MessagesSection';
 import { useDashboardTab } from '@/hooks/useDashboardTab';
 import { ReviewsSection } from '@/components/dashboard/ReviewsSection';
+import { DisputesSection } from '@/components/dashboard/DisputesSection';
 import { SupportSection } from '@/components/dashboard/SupportSection';
 import { TriageForm } from '@/components/TriageForm';
 import { PatientConsultationReportsSection } from '@/components/dashboard/PatientConsultationReportsSection';
@@ -56,7 +57,7 @@ interface PatientStats {
   awaitingConfirmation: number;
 }
 
-const PATIENT_TABS = ['appointments', 'group-sessions', 'triage', 'reports', 'profile', 'medical', 'payments', 'messages', 'notifications', 'reviews', 'support'] as const;
+const PATIENT_TABS = ['appointments', 'group-sessions', 'triage', 'reports', 'profile', 'medical', 'payments', 'messages', 'notifications', 'reviews', 'support', 'disputes'] as const;
 
 export default function PatientDashboard() {
   const [activeTab, setActiveTab] = useDashboardTab(PATIENT_TABS, 'appointments');
@@ -776,6 +777,13 @@ export default function PatientDashboard() {
                   <HelpCircle className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Support</span>
                 </TabsTrigger>
+                <TabsTrigger 
+                  value="disputes" 
+                  className="flex items-center gap-1.5 px-3 py-2.5 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent"
+                >
+                  <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">Signalements</span>
+                </TabsTrigger>
               </TabsList>
             </div>
           </div>
@@ -873,6 +881,11 @@ export default function PatientDashboard() {
             }>
               <SupportSection />
             </Suspense>
+          </TabsContent>
+
+          {/* Document 15 §83 : cible des notifications « Mise à jour de votre litige » (/dashboard?tab=disputes). */}
+          <TabsContent value="disputes">
+            <DisputesSection />
           </TabsContent>
         </Tabs>
       </main>
