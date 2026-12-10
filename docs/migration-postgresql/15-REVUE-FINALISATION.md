@@ -3908,3 +3908,52 @@ commencer par `pk.`. Sinon, l'API ne démarre plus. Contrôle après déploiemen
 KO (« jeton accepté hors du site ») et une alerte part au premier passage. Pour la faire repasser OK : ajouter
 `https://domicares.life`, `https://www.domicares.life` et `https://staging.domicares.life` aux URL
 restrictions du jeton.
+
+## 81. Avis patients : note du praticien exacte et double envoi refusé proprement, même en simultané — 10 décembre 2026
+
+**Constat.** Le dépôt d'un avis (`POST /reviews`) recalcule la note publique du praticien (`practitioners.rating`). Il le fait dans la
+transaction de l'avis : il lit la moyenne des avis visibles, puis l'écrit. La modération d'un avis par un administrateur fait de même.
+Rien n'ordonnait ces recalculs entre eux :
+
+- Deux avis simultanés sur deux consultations du même praticien lisaient chacun une moyenne sans l'avis de l'autre, encore non validé.
+  La dernière écriture gardait donc une note qui omettait un avis. Elle restait fausse jusqu'au recalcul suivant.
+- Un double envoi du même avis (double clic, nouvel essai réseau) passait le contrôle « déjà évalué » des deux côtés. Le second butait
+  ensuite sur la contrainte unique `reviews_appointment_id_key` : erreur serveur 500 au lieu du 409 prévu.
+
+Reproduit en e2e sur origin/main, avec un recouvrement réel. Une transaction du test tient le verrou attendu et la requête se bloque
+dessus (attente constatée dans `pg_stat_activity`) ; la transaction valide ensuite.
+
+- **Note :** un avis 1/5 est en cours sur une autre consultation et un avis 5/5 arrive, avec un avis 3/5 déjà visible.
+  - Moyenne attendue : 3.
+  - Obtenu : 4 dans la réponse comme dans `practitioners.rating`, l'avis 1/5 étant omis.
+- **Double envoi :** le second envoi reçoit 500 (violation d'unicité).
+
+**Correction.** `api/src/reviews/reviews.service.ts` :
+
+- `recomputeRating` verrouille la fiche du praticien (`FOR NO KEY UPDATE`) avant de lire la moyenne.
+  - Les recalculs du même praticien, dépôt d'avis ou modération, passent donc l'un après l'autre. Chacun voit les avis validés avant lui.
+  - `FOR NO KEY UPDATE` est le verrou que l'`UPDATE` prenait déjà. Il ne bloque pas les insertions des tables qui référencent le praticien.
+- `create` lit le rendez-vous avec `FOR NO KEY UPDATE` : un second envoi attend le premier, voit son avis et reçoit 409
+  « Vous avez déjà évalué ce rendez-vous ».
+- Ordre des verrous : rendez-vous puis praticien. La modération ne verrouille que l'avis modifié puis le praticien, sans cycle.
+- Pas de changement de route, de message, de schéma SQL ni de front.
+
+Constat annexe, non traité dans ce lot : le front n'a pas d'écran de dépôt d'avis. `useCreateReview`
+(`src/hooks/useReviews.ts`) n'est appelé nulle part. La route sert donc aux clients de l'API, et le double envoi par l'interface
+n'est pas encore possible.
+
+**Preuves :**
+
+- `api/test/medical.e2e-spec.ts`, bloc « avis simultanés (§81) », 2 tests :
+  - deux avis simultanés : note 3 dans la réponse et en base ;
+  - double envoi : 409 avec le message attendu, un seul avis en base.
+- Sur origin/main, les deux échouent : note 4 au lieu de 3, et 500 au lieu de 409. Avec la correction : 15/15, trois exécutions
+  consécutives.
+- API :
+  - `npm run typecheck` ok ;
+  - `npm test -- --runInBand` : 225 tests ok ;
+  - `npm run build` ok, eslint ok sur les fichiers modifiés ;
+  - `npm run test:e2e` sur `domicares_e2e` : 187 tests ok, 5 sautés (MinIO absent).
+- Recette navigateur : `npm run test:recette -- --project chromium` (API et PostgreSQL locaux, base `domicares_e2e`) : 17/17.
+  Elle ne couvre pas les avis.
+- Le front n'est pas modifié. Il n'y a pas de comparaison avant/après dans le navigateur : aucun écran ne dépose d'avis.

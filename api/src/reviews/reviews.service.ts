@@ -20,8 +20,14 @@ export interface CreateReviewInput {
 export class ReviewsService {
   constructor(private readonly database: DatabaseService, private readonly inApp: InAppNotificationsService) {}
 
-  /** Moyenne des avis visibles → practitioners.rating (numeric(3,2)). */
+  /**
+   * Moyenne des avis visibles → practitioners.rating (numeric(3,2)).
+   * Document 15 §81 : la fiche du praticien est verrouillée avant la lecture de la moyenne. Deux avis
+   * (ou une modération) simultanés recalculent donc l'un après l'autre, et le second voit l'avis du
+   * premier ; sans ce verrou, la dernière écriture gardait une moyenne qui en omettait un.
+   */
   async recomputeRating(trx: Transaction<DB>, practitionerId: string) {
+    await trx.selectFrom('practitioners').select('id').where('id', '=', practitionerId).forNoKeyUpdate().execute();
     const r = (await sql<{ avg: string | null; n: string }>`select round(avg(rating)::numeric, 2)::text as avg, count(*)::text as n from public.reviews where practitioner_id = ${practitionerId} and coalesce(is_hidden, false) = false`.execute(trx)).rows[0];
     await trx.updateTable('practitioners').set({ rating: r?.avg ? Number(r.avg) : 0, updated_at: new Date() }).where('id', '=', practitionerId).execute();
     return { average: r?.avg ? Number(r.avg) : 0, total: Number(r?.n ?? 0) };
@@ -29,7 +35,9 @@ export class ReviewsService {
 
   create(userId: string, input: CreateReviewInput) {
     return this.database.runAs({ role: 'service_role', userId }, async (trx) => {
-      const a = await trx.selectFrom('appointments').select(['id', 'patient_id', 'practitioner_id', 'practitioner_name', 'status']).where('id', '=', input.appointmentId).executeTakeFirst();
+      // Document 15 §81 : rendez-vous verrouillé, donc un double envoi attend le premier et reçoit 409
+      // « déjà évalué » au lieu d'une violation d'unicité (500).
+      const a = await trx.selectFrom('appointments').select(['id', 'patient_id', 'practitioner_id', 'practitioner_name', 'status']).where('id', '=', input.appointmentId).forNoKeyUpdate().executeTakeFirst();
       if (!a) throw new NotFoundException('Rendez-vous introuvable');
       if (a.patient_id !== userId) throw new ForbiddenException('Vous ne pouvez évaluer que vos propres rendez-vous');
       if (a.status !== 'completed') throw new ConflictException('Seule une consultation terminée peut être évaluée');
