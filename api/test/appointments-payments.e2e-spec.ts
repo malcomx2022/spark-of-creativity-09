@@ -24,10 +24,11 @@ process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://domicares_a
 
 const tag = Date.now().toString(36);
 const suffix = String(Date.now()).slice(-6);
-const emails = { patient: `pay-pat-${tag}@domicares.test`, other: `pay-oth-${tag}@domicares.test`, practitioner: `pay-prat-${tag}@domicares.test`, admin: `pay-adm-${tag}@domicares.test` };
+const emails = { patient: `pay-pat-${tag}@domicares.test`, other: `pay-oth-${tag}@domicares.test`, practitioner: `pay-prat-${tag}@domicares.test`, coach: `pay-coach-${tag}@domicares.test`, admin: `pay-adm-${tag}@domicares.test` };
 const password = 'Motdepasse#2026';
 const patientPhone = `+229019${suffix}3`;
 const practitionerPhone = `+229019${suffix}4`;
+const coachPhone = `+229019${suffix}5`;
 const pdf = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n%fake\n').toString('base64');
 const futureDate = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 const sign = (body: string) => createHmac('sha256', 'test-webhook-secret').update(body).digest('hex');
@@ -81,12 +82,12 @@ describe('Appointments & payments (e2e)', () => {
     await db.runAs({ role: 'service_role' }, async (trx) => {
       const ids = Object.values(userIds);
       await sql`delete from public.ledger_entries where reference_id in (select id::text from public.payments where patient_id = any(${ids}::uuid[]))`.execute(trx);
-      await sql`delete from public.ledger_accounts where owner_id = any(${ids}::uuid[]) or owner_id::text = ${practitionerId}`.execute(trx);
+      await sql`delete from public.ledger_accounts where owner_id = any(${ids}::uuid[]) or owner_id in (select id from public.practitioners where user_id = any(${ids}::uuid[]))`.execute(trx);
       await sql`delete from public.payment_events where payment_id in (select id from public.payments where patient_id = any(${ids}::uuid[]))`.execute(trx);
       await sql`delete from public.payment_attempts where user_id = any(${ids}::uuid[])`.execute(trx);
       await sql`delete from public.payments where patient_id = any(${ids}::uuid[])`.execute(trx);
       await sql`delete from public.appointments where patient_id = any(${ids.map(String)}::text[])`.execute(trx);
-      await sql`delete from public.practitioner_balances where practitioner_id::text = ${practitionerId}`.execute(trx);
+      await sql`delete from public.practitioner_balances where practitioner_id in (select id from public.practitioners where user_id = any(${ids}::uuid[]))`.execute(trx);
       await sql`delete from public.file_access_logs where user_id = any(${ids}::uuid[])`.execute(trx);
       await sql`delete from public.files where user_id = any(${ids}::uuid[])`.execute(trx);
       await sql`delete from public.practitioners where user_id = any(${ids}::uuid[])`.execute(trx);
@@ -512,5 +513,34 @@ describe('Appointments & payments (e2e)', () => {
     // Et un « pending » tardif sur un paiement annulé est ignoré, journalisé.
     const reopen = await webhook({ id: `evt-${tag}-late-reopen`, name: 'transaction.updated', entity: { id: txA, status: 'pending' } });
     expect(reopen.json()).toMatchObject({ status: 'canceled', changed: false, ignored: true });
+  });
+
+  it('un coach réservé par un patient : son tarif « Coaching individuel » fixe le montant à payer', async () => {
+    await signup('coach', emails.coach, { userType: 'practitioner', practitionerType: 'coach_sportif' });
+    const reg = await app.inject({
+      method: 'POST', url: '/api/practitioners/register', headers: auth('coach'),
+      payload: { profile: { fullName: 'Coach Pay', phone: coachPhone }, practitioner: { name: 'Coach Pay', phone: coachPhone, specialty: 'Coaching sportif', practitionerType: 'coach_sportif', sessionTypes: ['individuelle'], interventionZone: 'Cotonou', interventionRadius: 15, latitude: 6.37, longitude: 2.39 }, documents: { idDocument: pdf, diploma: pdf } },
+    });
+    expect(reg.statusCode).toBe(201);
+    const coachId = reg.json().practitioner.id as string;
+    expect((await app.inject({ method: 'POST', url: `/api/admin/kyc/${coachId}/decision`, headers: auth('admin'), payload: { status: 'approved' } })).statusCode).toBe(200);
+
+    // Un tarif impayable par Mobile Money est refusé avec un message lisible.
+    for (const basePrice of [0, 999, 1_000_001, 1500.5]) {
+      const bad = await app.inject({ method: 'POST', url: '/api/practitioners/me/rates', headers: auth('coach'), payload: { serviceType: 'coaching_individuel', basePrice, durationMinutes: 60 } });
+      expect(bad.statusCode).toBe(400);
+      expect(bad.json().details).toEqual([{ path: 'basePrice', message: 'Prix invalide (doit être un nombre entier entre 1 000 et 1 000 000 XOF)' }]);
+    }
+    const rate = await app.inject({ method: 'POST', url: '/api/practitioners/me/rates', headers: auth('coach'), payload: { serviceType: 'coaching_individuel', basePrice: 25000, durationMinutes: 60 } });
+    expect(rate.statusCode).toBe(201);
+
+    // CoachSearch réserve avec la spécialité « coach_sportif ».
+    const booked = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId: coachId, specialty: 'coach_sportif', date: futureDate(9), time: '08:00', reason: 'Remise en forme', address: 'Rue 12, Cotonou' } });
+    expect(booked.statusCode).toBe(201);
+    const accepted = await app.inject({ method: 'POST', url: `/api/appointments/${booked.json().id}/respond`, headers: auth('coach'), payload: { action: 'accept' } });
+    expect(accepted.statusCode).toBe(200);
+    expect(accepted.json()).toMatchObject({ status: 'pending_payment', amount: 25000 });
+    const payment = await db.db.selectFrom('payments').select(['amount']).where('id', '=', accepted.json().paymentId).executeTakeFirstOrThrow();
+    expect(payment.amount).toBe(25000);
   });
 });

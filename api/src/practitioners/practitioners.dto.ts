@@ -112,9 +112,14 @@ export type AvailabilityUpdateDto = z.infer<typeof availabilityUpdateSchema>;
 export const exceptionSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), reason: z.string().trim().max(200).optional(), isAvailable: z.boolean().default(false) });
 export type ExceptionDto = z.infer<typeof exceptionSchema>;
 
+/** Un tarif est payé tel quel par Mobile Money : mêmes bornes que le paiement d'un rendez-vous par le patient. */
+export const MIN_RATE_PRICE = 1_000;
+export const MAX_RATE_PRICE = 1_000_000;
+export const RATE_PRICE_MESSAGE = 'Prix invalide (doit être un nombre entier entre 1 000 et 1 000 000 XOF)';
+
 // zod 4 applique un .default() même dans un champ rendu facultatif par .partial() : les schémas de
 // mise à jour partent donc des champs sans valeur par défaut, sinon un PATCH écraserait le champ omis.
-const rateFields = z.object({ serviceType: z.string().trim().min(2).max(100), basePrice: z.number().int().min(0).max(10_000_000), durationMinutes: z.number().int().min(5).max(600) });
+const rateFields = z.object({ serviceType: z.string().trim().min(2).max(100), basePrice: z.number({ error: RATE_PRICE_MESSAGE }).int(RATE_PRICE_MESSAGE).min(MIN_RATE_PRICE, RATE_PRICE_MESSAGE).max(MAX_RATE_PRICE, RATE_PRICE_MESSAGE), durationMinutes: z.number().int().min(5).max(600) });
 export const rateSchema = rateFields.extend({ durationMinutes: rateFields.shape.durationMinutes.default(60) });
 export type RateDto = z.infer<typeof rateSchema>;
 export const rateUpdateSchema = rateFields.partial();

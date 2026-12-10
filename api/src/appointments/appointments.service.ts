@@ -11,6 +11,8 @@ import { appointmentResponse, CLEARED_PRACTITIONER_LOCATION, practitionerStatusR
 
 const DEFAULT_NON_COACH_AMOUNT = 15_000;
 const DEFAULT_COACH_AMOUNT = 10_000;
+/** Type de tarif du coach appliqué aux rendez-vous individuels (`PractitionerRatesSection`). */
+export const COACH_INDIVIDUAL_RATE = 'coaching_individuel';
 const ACTIVE_STATUSES = ['pending_payment', 'awaiting_practitioner', 'confirmed', 'pending', 'in-progress', 'awaiting_confirmation'];
 
 @Injectable()
@@ -164,7 +166,11 @@ export class AppointmentsService {
       const practitioner = await trx.selectFrom('practitioners').select(['practitioner_type']).where('id', '=', appointment.practitioner_id).executeTakeFirstOrThrow();
       let amount = appointment.payment_amount && appointment.payment_amount > 0 ? appointment.payment_amount : null;
       if (amount === null) {
-        const rate = await trx.selectFrom('practitioner_rates').select('base_price').where('practitioner_id', '=', appointment.practitioner_id).where('service_type', '=', appointment.specialty).executeTakeFirst();
+        const rateFor = (serviceType: string) => trx.selectFrom('practitioner_rates').select('base_price').where('practitioner_id', '=', appointment.practitioner_id).where('service_type', '=', serviceType).executeTakeFirst();
+        // Un patient réserve un coach sous la spécialité « coach_sportif » : le tarif appliqué est alors
+        // celui que le coach définit pour le coaching individuel.
+        const rate = (await rateFor(appointment.specialty))
+          ?? (practitioner.practitioner_type === 'coach_sportif' ? await rateFor(COACH_INDIVIDUAL_RATE) : undefined);
         if (rate) amount = rate.base_price;
         else if (practitioner.practitioner_type === 'coach_sportif') {
           const service = await trx.selectFrom('services').select('base_price').where('name', '=', appointment.specialty).executeTakeFirst();

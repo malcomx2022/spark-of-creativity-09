@@ -20,13 +20,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { COACH_INDIVIDUAL_RATE, MAX_RATE_PRICE, MIN_RATE_PRICE, ratePriceError } from "@/lib/practitioner-rates";
 
 interface PractitionerRatesSectionProps {
   practitionerId: string;
 }
 
 const serviceTypes = [
-  { value: "coaching_individuel", label: "Coaching Individuel" },
+  { value: COACH_INDIVIDUAL_RATE, label: "Coaching Individuel" },
   { value: "consultation_domicile", label: "Consultation à domicile" },
   { value: "consultation_cabinet", label: "Consultation au cabinet" },
   { value: "seance_evaluation", label: "Séance d'évaluation" },
@@ -46,9 +47,14 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
     base_price: "",
     duration_minutes: "",
   });
+  const [priceError, setPriceError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const error = ratePriceError(formData.base_price);
+    setPriceError(error);
+    if (error) return;
 
     const rateData = {
       practitioner_id: practitionerId,
@@ -57,10 +63,15 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
       duration_minutes: parseInt(formData.duration_minutes),
     };
 
-    if (editingRate) {
-      await updateRate.mutateAsync({ id: editingRate.id, ...rateData });
-    } else {
-      await createRate.mutateAsync(rateData);
+    try {
+      if (editingRate) {
+        await updateRate.mutateAsync({ id: editingRate.id, ...rateData });
+      } else {
+        await createRate.mutateAsync(rateData);
+      }
+    } catch {
+      // Le hook affiche l'erreur de l'API ; la saisie reste ouverte pour être corrigée.
+      return;
     }
 
     setIsDialogOpen(false);
@@ -69,11 +80,13 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
 
   const resetForm = () => {
     setFormData({ service_type: "", base_price: "", duration_minutes: "" });
+    setPriceError(null);
     setEditingRate(null);
   };
 
   const handleEdit = (rate: PractitionerRate) => {
     setEditingRate(rate);
+    setPriceError(null);
     setFormData({
       service_type: rate.service_type,
       base_price: rate.base_price.toString(),
@@ -97,7 +110,8 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
       <CardHeader>
         <CardTitle>Tarifs des Services</CardTitle>
         <CardDescription>
-          Définissez les tarifs pour vos différents types de consultations individuelles
+          Définissez les tarifs pour vos différents types de consultations individuelles. Le tarif
+          « Coaching Individuel » fixe le montant payé par le patient pour un rendez-vous réservé auprès de vous.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -190,13 +204,23 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
                 <Input
                   id="base_price"
                   type="number"
-                  min="0"
+                  min={MIN_RATE_PRICE}
+                  max={MAX_RATE_PRICE}
+                  step={1}
+                  inputMode="numeric"
                   value={formData.base_price}
-                  onChange={(e) =>
-                    setFormData({ ...formData, base_price: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setFormData({ ...formData, base_price: e.target.value });
+                    setPriceError(null);
+                  }}
+                  aria-invalid={priceError ? true : undefined}
+                  aria-describedby={priceError ? "base_price-error" : undefined}
+                  className={priceError ? "border-destructive" : undefined}
                   required
                 />
+                {priceError && (
+                  <p id="base_price-error" className="text-xs text-destructive">{priceError}</p>
+                )}
               </div>
 
               <div className="space-y-2">
