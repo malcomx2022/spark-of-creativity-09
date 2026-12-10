@@ -208,3 +208,24 @@ export function useUpdateNotificationPreferences() {
     },
   });
 }
+
+/**
+ * Types des alertes KYC reçues par les administrateurs (document 15 §89) : `kyc` est créé par l'API
+ * (nouvelle demande, documents mis à jour) ; `kyc_pending` reste reconnu pour les notifications importées.
+ */
+export const ADMIN_KYC_NOTIFICATION_TYPES = ['kyc', 'kyc_pending'] as const;
+/** Plafond de lecture des non lues d'un type : au-delà, le badge affiche « 99+ ». */
+export const UNREAD_BY_TYPE_LIMIT = 200;
+
+/**
+ * Notifications non lues de certains types, lues par l'API (`types=`) et non parmi les 50 dernières.
+ * Clé sous `['notifications', userId]` : le temps réel et les mutations de lecture la rechargent.
+ */
+export function useUnreadNotificationsOfTypes(userId: string | undefined, types: readonly string[], enabled = true) {
+  const typeList = types.join(',');
+  return useQuery<Notification[]>({
+    queryKey: ['notifications', userId, 'unread-types', typeList],
+    queryFn: () => api.get<Notification[]>('/notifications', { query: { limit: UNREAD_BY_TYPE_LIMIT, unreadOnly: true, types: typeList } }),
+    enabled: !!userId && enabled,
+  });
+}

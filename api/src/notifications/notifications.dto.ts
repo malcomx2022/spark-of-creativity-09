@@ -5,6 +5,8 @@ export const listNotificationsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
   // Document 15 §87 : `z.coerce.boolean()` lisait « false » comme vrai (chaîne non vide) ; valeur explicite exigée.
   unreadOnly: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  // Document 15 §89 : filtre par type (au plus 10, séparés par des virgules), ex. alertes KYC de l'espace administrateur.
+  types: z.string().regex(/^[a-z_]{1,40}(,[a-z_]{1,40}){0,9}$/).transform((v) => v.split(',')).optional(),
 });
 export type ListNotificationsQuery = z.infer<typeof listNotificationsQuerySchema>;
 

@@ -131,6 +131,16 @@ describe('Practitioners, files, KYC (e2e)', () => {
 
     const adminNotif = await db.db.selectFrom('notifications').selectAll().where('user_id', '=', userIds['admin']).where('type', '=', 'kyc').executeTakeFirst();
     expect(adminNotif?.title).toBe('Nouvelle demande KYC');
+    // Document 15 §89 : l'espace administrateur lit ses alertes KYC non lues par type, sans les autres notifications.
+    const other = await db.db.insertInto('notifications').values({ user_id: userIds['admin'], title: 'Autre alerte', message: 'x', type: 'support_ticket_created' }).returning('id').executeTakeFirstOrThrow();
+    const kycUnread = await app.inject({ method: 'GET', url: '/api/notifications?unreadOnly=true&types=kyc,kyc_pending&limit=200', headers: auth('admin') });
+    expect(kycUnread.statusCode).toBe(200);
+    const kycIds = kycUnread.json().map((n: { id: string }) => n.id);
+    expect(kycIds).toContain(adminNotif!.id);
+    expect(kycIds).not.toContain(other.id);
+    expect(kycUnread.json().every((n: { type: string }) => n.type === 'kyc')).toBe(true);
+    expect((await app.inject({ method: 'GET', url: '/api/notifications?types=KYC;x', headers: auth('admin') })).statusCode).toBe(400);
+    await db.db.deleteFrom('notifications').where('id', '=', other.id).execute();
 
     const again = await app.inject({ method: 'POST', url: '/api/practitioners/register', headers: auth('practitioner'), payload: { profile: { fullName: 'Doc Test', phone: practitionerPhone }, practitioner: { name: 'Doc Test', phone: practitionerPhone, specialty: 'Généraliste', practitionerType: 'medecin' }, documents: { idDocument: pdf, licenseDocument: pdf } } });
     expect(again.json().alreadyExists).toBe(true);

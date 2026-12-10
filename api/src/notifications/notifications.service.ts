@@ -11,6 +11,7 @@ export class NotificationsService {
     return this.database.runAs({ role: 'authenticated', userId }, (trx) => {
       let query = trx.selectFrom('notifications').selectAll().where('user_id', '=', userId).orderBy('created_at', 'desc').limit(q.limit);
       if (q.unreadOnly) query = query.where('is_read', '=', false);
+      if (q.types) query = query.where('type', 'in', q.types);
       return query.execute();
     });
   }

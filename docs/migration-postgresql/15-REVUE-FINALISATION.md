@@ -4306,3 +4306,56 @@ L'API offrait pourtant `GET /notifications/unread-count` et le filtre `unreadOnl
   - Cet essai a aussi marqué comme lues les 6 notifications de recette existantes. Elles ont été remises en non lues par leur identifiant, et les 55 notifications de test supprimées : état final, 6 non lues comme avant l'essai.
 
 **Hors périmètre.** Il n'y a pas de pagination des notifications plus anciennes que les 50 dernières : l'API n'expose pas de décalage. L'espace administrateur garde sa propre lecture des 50 dernières pour les alertes KYC.
+
+## 89. Espace administrateur : badge et lecture des alertes KYC — 10 décembre 2026
+
+**Constat.** L'API crée les alertes KYC des administrateurs avec le type `kyc` : « Nouvelle demande KYC » à l'inscription d'un praticien, « Documents KYC mis à jour » à un nouveau téléversement. `AdminDashboard` cherchait le type `kyc_pending`, celui de l'ancienne plateforme, et seulement parmi les 50 dernières notifications.
+
+Conséquences :
+- le badge de l'onglet KYC restait absent, quel que soit le nombre de dossiers signalés ;
+- l'ouverture de l'onglet KYC ne marquait jamais ces alertes comme lues ;
+- elles restaient comptées dans les non lues de l'administrateur.
+
+En recette, l'administrateur avait 2 alertes `kyc` non lues et aucun badge.
+
+**Correction.**
+- `api/src/notifications/notifications.dto.ts` : paramètre `types` sur `GET /notifications`, au plus 10 types en minuscules séparés par des virgules. Une valeur mal formée est refusée (400).
+- `api/src/notifications/notifications.service.ts` : `list` filtre sur ces types.
+- `src/hooks/useNotifications.ts` :
+  - `ADMIN_KYC_NOTIFICATION_TYPES` vaut `kyc` et `kyc_pending` ; `kyc_pending` est gardé pour d'éventuelles notifications importées ;
+  - `useUnreadNotificationsOfTypes` lit jusqu'à 200 non lues de ces types (`unreadOnly=true&types=`) ;
+  - sa clé est sous `['notifications', userId]`, donc la lecture d'une alerte et le temps réel la rechargent.
+- `src/pages/AdminDashboard.tsx` :
+  - le badge et la lecture à l'ouverture de l'onglet KYC suivent cette requête ;
+  - `useNotifications` reste appelé pour l'abonnement temps réel, les sons et les toasts.
+
+**Preuves.**
+- `src/pages/AdminDashboard.test.tsx` (nouveau, 2 cas). L'API simulée renvoie 50 notifications récentes d'autres types et 2 alertes KYC (`kyc`, `kyc_pending`) :
+  - sur la vue d'ensemble, le badge KYC affiche 2, la requête filtrée est envoyée et rien n'est marqué lu ;
+  - à l'ouverture de l'onglet KYC, les 2 alertes sont marquées lues.
+  - Avec l'ancien composant : 2 échecs sur 2.
+- `api/src/notifications/notifications.dto.spec.ts` : la liste de types est lue ; une majuscule, une virgule finale et plus de 10 types sont refusés. Avec l'ancien DTO, le fichier ne compile pas.
+- `api/test/practitioners.e2e-spec.ts` : après l'inscription d'un praticien, avec une autre alerte non lue ajoutée à l'administrateur :
+  - `GET /notifications?unreadOnly=true&types=kyc,kyc_pending` renvoie l'alerte « Nouvelle demande KYC » sans l'autre ;
+  - `types=KYC;x` renvoie 400.
+  - Avec l'ancien service et l'ancien DTO : 1 échec sur 19, l'autre alerte est renvoyée.
+- Contrôles front :
+  - `tsc` : ok ;
+  - `npm run lint` : ok ;
+  - `npm test` : 90 fichiers, 406 tests ;
+  - `npm run build` : ok ;
+  - Playwright chromium : 40/40 ;
+  - recette chromium : 17/17.
+- Contrôles API :
+  - `npm run typecheck` : ok ;
+  - `npm test -- --runInBand` : 228/228 ;
+  - `npm run build` : ok ;
+  - `npm run test:e2e` (`domicares_e2e`) : 187 réussis, 5 ignorés.
+- Navigateur Chromium à 390 px, API réelle, base `domicares_rev`, administrateur de recette avec 2 alertes `kyc` non lues :
+  - **Avant (`origin/main`) :** onglet « KYC » sans badge ; après son ouverture, les 2 alertes restent non lues en base.
+  - **Après :** badge « 2 » sur l'onglet, lisible à côté de « Admins » ; après ouverture de l'onglet, badge retiré et les 2 alertes lues en base.
+  - Les 2 alertes ont été remises en non lues après l'essai.
+
+**Hors périmètre.**
+- Les autres alertes destinées aux administrateurs (litiges, rapprochements FedaPay, tickets de support) n'ont pas de badge d'onglet ; elles restent dans les notifications générales.
+- Au-delà de 200 alertes KYC non lues, le badge affiche « 99+ » et les plus anciennes sont lues aux ouvertures suivantes de l'onglet.

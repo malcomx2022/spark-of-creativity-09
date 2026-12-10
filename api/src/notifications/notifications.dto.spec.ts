@@ -12,4 +12,13 @@ describe('listNotificationsQuerySchema', () => {
   it('refuse une valeur ambiguë', () => {
     expect(listNotificationsQuerySchema.safeParse({ unreadOnly: 'oui' }).success).toBe(false);
   });
+
+  // Document 15 §89 : filtre par type pour les alertes KYC de l'espace administrateur.
+  it('lit une liste de types et refuse un type mal formé', () => {
+    expect(listNotificationsQuerySchema.parse({ types: 'kyc,kyc_pending' }).types).toEqual(['kyc', 'kyc_pending']);
+    expect(listNotificationsQuerySchema.parse({}).types).toBeUndefined();
+    expect(listNotificationsQuerySchema.safeParse({ types: 'KYC' }).success).toBe(false);
+    expect(listNotificationsQuerySchema.safeParse({ types: 'kyc,' }).success).toBe(false);
+    expect(listNotificationsQuerySchema.safeParse({ types: Array(11).fill('a').join(',') }).success).toBe(false);
+  });
 });
