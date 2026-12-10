@@ -2,19 +2,20 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { TriageForm } from '../TriageForm';
 
-const mocks = vi.hoisted(() => ({ post: vi.fn(), toast: vi.fn() }));
+const mocks = vi.hoisted(() => ({ post: vi.fn(), toast: vi.fn(), user: null as { id: string } | null }));
 vi.mock('@/lib/api', () => ({ api: { post: mocks.post }, errorMessage: (_e: unknown, fallback: string) => fallback }));
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }));
-vi.mock('@/hooks/useAuthUser', () => ({ useAuthUser: () => ({ data: null }) }));
+vi.mock('@/hooks/useAuthUser', () => ({ useAuthUser: () => ({ data: mocks.user }) }));
 vi.mock('@/components/TriageHistory', () => ({ TriageHistory: ({ open }: { open: boolean }) => (open ? <div data-testid="triage-history" /> : null) }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); mocks.user = null; window.sessionStorage.clear(); });
 afterEach(cleanup);
 
 function renderForm() {
-  render(<QueryClientProvider client={new QueryClient()}><TriageForm /></QueryClientProvider>);
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><TriageForm /></QueryClientProvider></MemoryRouter>);
   return userEvent.setup();
 }
 
@@ -59,6 +60,7 @@ it('urgence vitale : lien d’appel vers le 112 (SAMU-Bénin)', async () => {
 
 // Document 15 §65 : l'écran de résultat ne contenait pas la fenêtre d'historique ; son bouton restait sans effet.
 it('résultat affiché : « Voir l’historique » ouvre l’historique', async () => {
+  mocks.user = { id: 'patient-1' };
   mocks.post.mockResolvedValue({ id: 't1', score: 3, maxScore: 37, saved: true, urgencyLevel: 'non-urgent', message: 'Non urgent - Consultation de routine', recommendations: [] });
   const user = renderForm();
   for (const label of ['Conscient et orienté', 'Respiration normale', 'Aucune', 'Aucun saignement', '4-6 (Modérée)']) {
@@ -70,4 +72,31 @@ it('résultat affiché : « Voir l’historique » ouvre l’historique', async 
   expect(screen.queryByTestId('triage-history')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: "Voir l'historique" }));
   expect(screen.getByTestId('triage-history')).toBeInTheDocument();
+});
+
+// Document 15 §68 : hors connexion, rien n'est enregistré ; l'historique proposé restait toujours vide.
+it('hors connexion : pas d’historique, connexion proposée avec retour sur l’onglet Triage', async () => {
+  mocks.post.mockResolvedValue({ id: null, score: 3, maxScore: 37, saved: false, urgencyLevel: 'non-urgent', message: 'Non urgent - Consultation de routine', recommendations: [] });
+  const user = renderForm();
+  expect(screen.queryByRole('button', { name: "Voir l'historique des évaluations" })).not.toBeInTheDocument();
+  expect(screen.getByText(/Évaluation non enregistrée hors connexion/)).toBeInTheDocument();
+
+  for (const label of ['Conscient et orienté', 'Respiration normale', 'Aucune', 'Aucun saignement', '4-6 (Modérée)']) {
+    await user.click(screen.getByLabelText(label));
+  }
+  await user.click(screen.getByRole('button', { name: "Calculer le niveau d'urgence" }));
+  await screen.findByText('Non urgent - Consultation de routine');
+  expect(screen.queryByRole('button', { name: "Voir l'historique" })).not.toBeInTheDocument();
+
+  const login = screen.getByRole('link', { name: 'Se connecter' });
+  expect(login).toHaveAttribute('href', '/login-email');
+  await user.click(login);
+  expect(JSON.parse(window.sessionStorage.getItem('domicares.return-to') ?? '{}').path).toBe('/dashboard/patient?tab=triage');
+});
+
+it('connecté : le questionnaire propose l’historique, sans message de connexion', () => {
+  mocks.user = { id: 'patient-1' };
+  renderForm();
+  expect(screen.getByRole('button', { name: "Voir l'historique des évaluations" })).toBeInTheDocument();
+  expect(screen.queryByText(/non enregistrée hors connexion/)).not.toBeInTheDocument();
 });

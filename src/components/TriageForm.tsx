@@ -14,6 +14,9 @@ import { api, errorMessage } from '@/lib/api';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { TriageHistory } from '@/components/TriageHistory';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '@/lib/routes';
+import { rememberReturnPath } from '@/lib/return-path';
 
 /** Réponse de POST /triage : score calculé côté serveur, enregistré si l'utilisateur est connecté. */
 interface TriageResponse extends TriageResult {
@@ -34,8 +37,29 @@ const formSchema = z.object({
 type FormInput = z.input<typeof formSchema>;
 type FormValues = z.output<typeof formSchema>;
 
+/**
+ * Document 15 §68 : hors connexion, les évaluations ne sont pas enregistrées (POST /triage, `saved: false`)
+ * et l'historique restait vide. On l'indique et on propose la connexion, avec retour sur l'onglet Triage.
+ */
+function AnonymousHistoryNotice() {
+  return (
+    <p className="text-sm text-muted-foreground text-center">
+      Évaluation non enregistrée hors connexion.{' '}
+      <Link
+        to={ROUTES.LOGIN_EMAIL}
+        onClick={() => rememberReturnPath(`${ROUTES.DASHBOARD_PATIENT}?tab=triage`)}
+        className="text-primary underline"
+      >
+        Se connecter
+      </Link>{' '}
+      pour conserver l'historique de vos évaluations.
+    </p>
+  );
+}
+
 export function TriageForm() {
   const { data: user } = useAuthUser();
+  const isSignedIn = !!user?.id;
   const queryClient = useQueryClient();
   const [result, setResult] = useState<(TriageResult & { maxScore: number }) | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -151,13 +175,15 @@ export function TriageForm() {
             >
               Nouvelle évaluation
             </Button>
-            <Button 
-              onClick={() => setShowHistory(true)}
-              variant="secondary"
-              className="flex-1"
-            >
-              Voir l'historique
-            </Button>
+            {isSignedIn && (
+              <Button 
+                onClick={() => setShowHistory(true)}
+                variant="secondary"
+                className="flex-1"
+              >
+                Voir l'historique
+              </Button>
+            )}
             {result.urgencyLevel === 'immediate' && (
               // Document 15 §64 : SAMU-Bénin (112), comme l'en-tête et le pied de page ; le 15 est le SAMU français.
               <Button asChild variant="default" className="flex-1">
@@ -165,6 +191,7 @@ export function TriageForm() {
               </Button>
             )}
           </div>
+          {!isSignedIn && <div className="pt-4"><AnonymousHistoryNotice /></div>}
         </CardContent>
 
         {/* Document 15 §65 : sans cette fenêtre, « Voir l'historique » du résultat restait sans effet. */}
@@ -253,15 +280,19 @@ export function TriageForm() {
               {isSubmitting ? 'Analyse en cours...' : 'Calculer le niveau d\'urgence'}
             </Button>
 
-            <Button 
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() => setShowHistory(true)}
-            >
-              <History className="h-4 w-4 mr-2" />
-              Voir l'historique des évaluations
-            </Button>
+            {isSignedIn ? (
+              <Button 
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => setShowHistory(true)}
+              >
+                <History className="h-4 w-4 mr-2" />
+                Voir l'historique des évaluations
+              </Button>
+            ) : (
+              <AnonymousHistoryNotice />
+            )}
           </form>
         </Form>
       </CardContent>
