@@ -567,7 +567,7 @@ seulement quand l'état change : première panne, puis rétablissement. L'état 
 
 | Mode | Où | Contrôles |
 |---|---|---|
-| `externe [URL]` | workflow `supervision.yml`, toutes les 15 min | `/api/health` → 200 avec `status` et `database` à `ok` ; `/` → `SUPERVISION_PAGE_STATUS` (200, 401 pour la recette protégée) ; mode FedaPay de `/api/payments/config` = `SUPERVISION_FEDAPAY_ENV` s'il est renseigné ; certificat TLS valide au moins `SUPERVISION_TLS_MIN_DAYS` jours (14) |
+| `externe [URL]` | workflow `supervision.yml`, toutes les 15 min | `/api/health` → 200 avec `status` et `database` à `ok` ; `/` → `SUPERVISION_PAGE_STATUS` (200, 401 pour la recette protégée) ; mode FedaPay de `/api/payments/config` = `SUPERVISION_FEDAPAY_ENV` s'il est renseigné ; certificat TLS valide au moins `SUPERVISION_TLS_MIN_DAYS` jours (14) ; jeton Mapbox de `/api/config/public` accepté par Mapbox avec le `Referer` du site et, en mode `SUPERVISION_MAPBOX=restreint` (défaut), refusé sans `Referer` (`valide` : validité seule ; `0` : non vérifié) |
 | `interne` | cron sur le VPS, dans le clone | conteneurs arrêtés ou `unhealthy` ; dernière sauvegarde réussie de moins de l'intervalle + 2 h, dernier statut non `failed` ; webhooks FedaPay en échec définitif sur 24 h ; plus de 5 webhooks en attente de rejeu ; paiements FedaPay créés depuis 2 à 26 h sans aucun webhook reçu sur 26 h (URL ou secret du webhook à vérifier, cas du webhook n° 1471) ; disque au-delà de `SUPERVISION_DISK_MAX` % |
 
 La requête interne ne lit que des décomptes : aucun contenu de webhook, de paiement ni de personne.
@@ -589,8 +589,9 @@ attendre le passage du cron, vérifier le message, puis `docker compose start wo
 le message « supervision rétablie ».
 
 **Activer la sonde externe** dans GitHub (Settings → Secrets and variables → Actions) : secret
-`SUPERVISION_ALERT_URL`, variables `SUPERVISION_FEDAPAY_ENV` (`sandbox` aujourd'hui) et, si la
-recette doit être sondée, `SUPERVISION_RECETTE_URL`. Le job en échec déclenche aussi la
+`SUPERVISION_ALERT_URL`, variables `SUPERVISION_FEDAPAY_ENV` (`sandbox` aujourd'hui), `SUPERVISION_MAPBOX` (vide = `restreint`) et, si la
+recette doit être sondée, `SUPERVISION_RECETTE_URL`. En mode `restreint`, chaque domaine sondé
+(production, recette) doit figurer dans les URL restrictions du jeton Mapbox. Le job en échec déclenche aussi la
 notification GitHub habituelle. Limites : GitHub peut retarder les tâches planifiées de
 plusieurs minutes et les désactive après 60 jours sans activité sur le dépôt ; la sonde interne,
 qui ne dépend pas de GitHub, couvre ce cas pour tout sauf un VPS entièrement injoignable.
