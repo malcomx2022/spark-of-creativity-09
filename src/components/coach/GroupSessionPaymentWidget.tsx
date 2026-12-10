@@ -21,6 +21,7 @@ import { clearPersistedPaymentState } from '@/lib/payment-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { devLog } from '@/lib/dev-log';
 
 type CurrentSession = {
   id: string; session_name: string; scheduled_date: string; start_time: string; status: string | null;
@@ -204,14 +205,14 @@ export function GroupSessionPaymentWidget({
         // Vérifier si le patient est déjà inscrit à cette séance
         const existingParticipant = currentSession.my_registration ?? null;
         if (existingParticipant) {
-          console.log('🔍 Inscription existante trouvée:', existingParticipant);
+          devLog('🔍 Inscription existante trouvée:', existingParticipant);
           setExistingRegistration(existingParticipant);
 
           if (existingParticipant.payment_status === 'paid' || existingParticipant.payment_status === 'confirmed') {
             setPaymentStatus('already_registered');
           } else if (existingParticipant.payment_status === 'pending') {
             // Paiement en attente - permettre de continuer
-            console.log('⏳ Paiement en attente existant');
+            devLog('⏳ Paiement en attente existant');
           }
         }
       } catch (error) {
@@ -234,7 +235,7 @@ export function GroupSessionPaymentWidget({
         // ✅ Bug #1 FIX: NE PAS pré-remplir le numéro de test
         // Les numéros de test sont affichés dans l'alerte visuelle
         if (data?.environment === 'sandbox') {
-          console.log('🧪 MODE SANDBOX - Numéros de test disponibles dans l\'interface');
+          devLog('🧪 MODE SANDBOX - Numéros de test disponibles dans l\'interface');
         }
       } catch (error) {
         console.error('Failed to load FedaPay config:', error);
@@ -335,7 +336,7 @@ export function GroupSessionPaymentWidget({
         throw new Error('Vous devez être connecté pour effectuer un paiement');
       }
 
-      console.log('Creating group session registration and payment...', {
+      devLog('Creating group session registration and payment...', {
         sessionId: session.id,
         amount: session.price_per_person,
         paymentMethod
@@ -375,7 +376,7 @@ export function GroupSessionPaymentWidget({
       const txId = parseInt(String(result.transactionId));
       setTransactionId(txId);
 
-      console.log('Registration and payment transaction created successfully:', {
+      devLog('Registration and payment transaction created successfully:', {
         transactionId: txId,
         participantId: result.participantId,
         environment: fedapayConfig.environment,
@@ -447,7 +448,7 @@ export function GroupSessionPaymentWidget({
   // Initialize FedaPay widget when we have transactionId
   useEffect(() => {
     if (paymentStatus === 'pending' && transactionId && fedapayConfig && containerRef.current && !widgetInitialized) {
-      console.log('Initializing FedaPay widget with transaction:', transactionId);
+      devLog('Initializing FedaPay widget with transaction:', transactionId);
 
       // ✅ Bug #2 FIX: Vérifier si le script a eu une erreur de chargement
       if (fedapayLoadError) {
@@ -463,7 +464,7 @@ export function GroupSessionPaymentWidget({
 
       // Attendre que le script soit chargé
       if (!fedapayScriptLoaded) {
-        console.log('Waiting for FedaPay script to load...');
+        devLog('Waiting for FedaPay script to load...');
         return;
       }
 
@@ -498,14 +499,14 @@ export function GroupSessionPaymentWidget({
             container: '#fedapay-group-container',
             onComplete: async (data: import("@/lib/fedapay-widget").FedaPayCompletePayload) => {
               const { onSuccess, onComplete, onOpenChange, addPaymentMethod, queryClient, saveMethod, paymentMethod } = completion.current;
-              console.log('FedaPay onComplete:', data);
+              devLog('FedaPay onComplete:', data);
               
               const isSuccess = data.reason === "CHECKOUT COMPLETE" || 
                                data.reason === 1 || 
                                data.transaction?.status === "approved";
               
               if (isSuccess) {
-                console.log('Payment completed successfully');
+                devLog('Payment completed successfully');
                 setPaymentStatus('success');
                 setIsProcessing(false);
 
@@ -521,7 +522,7 @@ export function GroupSessionPaymentWidget({
                         phoneNumber: sanitizedPhone,
                         setAsDefault: true,
                       });
-                      console.log('Payment method saved successfully');
+                      devLog('Payment method saved successfully');
                     }
                   } catch (saveError) {
                     console.error('Failed to save payment method:', saveError);
@@ -535,7 +536,7 @@ export function GroupSessionPaymentWidget({
                     await new Promise(resolve => setTimeout(resolve, 1500));
                     
                     // Invalider les queries
-                    console.log('Refreshing group session data...');
+                    devLog('Refreshing group session data...');
                     await queryClient.invalidateQueries({ queryKey: ['group-sessions'] });
                     await queryClient.invalidateQueries({ queryKey: ['patient-group-sessions'] });
                     await queryClient.refetchQueries({ queryKey: ['group-sessions'] });
@@ -561,7 +562,7 @@ export function GroupSessionPaymentWidget({
                   onOpenChange(false);
                 }, 4000);
               } else if (data.reason === 2 || data.reason === "DIALOG_DISMISSED") {
-                console.log('Payment dialog dismissed');
+                devLog('Payment dialog dismissed');
                 setPaymentStatus('error');
                 setIsProcessing(false);
                 
@@ -575,7 +576,7 @@ export function GroupSessionPaymentWidget({
           });
           
           setWidgetInitialized(true);
-          console.log('FedaPay widget initialized successfully');
+          devLog('FedaPay widget initialized successfully');
         } catch (error) {
           console.error('Error initializing FedaPay widget:', error);
           setPaymentStatus('error');

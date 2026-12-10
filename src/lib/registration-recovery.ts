@@ -5,6 +5,8 @@
  * lorsque l'edge function échoue après la création du compte auth.
  */
 
+import { devLog } from '@/lib/dev-log';
+
 const STORAGE_KEY = 'domicares_pending_registration';
 const MAX_AGE_MS = 60 * 60 * 1000; // 1 heure
 
@@ -29,7 +31,7 @@ export function savePendingRegistration(data: Omit<PendingRegistration, 'timesta
       timestamp: Date.now()
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(registration));
-    console.log('[Registration Recovery] Inscription sauvegardée pour récupération:', data.userId);
+    devLog('[Registration Recovery] Inscription sauvegardée pour récupération:', data.userId);
   } catch (error) {
     console.error('[Registration Recovery] Erreur sauvegarde:', error);
   }
@@ -64,7 +66,7 @@ export function getPendingRegistration(): PendingRegistration | null {
 export function clearPendingRegistration(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
-    console.log('[Registration Recovery] Inscription en attente supprimée');
+    devLog('[Registration Recovery] Inscription en attente supprimée');
   } catch (error) {
     console.error('[Registration Recovery] Erreur suppression:', error);
   }

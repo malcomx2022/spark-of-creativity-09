@@ -3359,3 +3359,45 @@ sont pas modifiés, aucun changement SQL.
   - après : le navigateur bloque l'envoi (minimum 1 000), aucun `POST`, et la description du tarif appliqué
     s'affiche.
   - La table `practitioner_rates` de la base de recette est revenue à 0 ligne.
+
+## 72. Console du navigateur : plus de données de paiement ni d'abonnement push en production — 10 décembre 2026
+
+**Constat :**
+
+- Une partie des journaux de mise au point est déjà réservée au développement (`if (import.meta.env.DEV)`, par
+  exemple dans `NewAppointmentDialog`). Une autre ne l'était pas.
+- Le build de production d'origin/main contient 46 `console.log` applicatifs (hors bibliothèques), qui écrivent
+  dans la console du navigateur de l'utilisateur :
+  - « FedaPay onComplete » avec l'objet renvoyé par FedaPay, et « Payment transaction created successfully »
+    avec la transaction et son montant (`FedaPayWidget`, `GroupSessionPaymentWidget`,
+    `RetryGroupSessionPaymentWidget`) ;
+  - « Push subscription » avec l'abonnement push : point d'accès et clés de l'appareil (`push-notifications.ts`) ;
+  - identifiants de rendez-vous, de paiement et d'inscription (`AppointmentsTab`, `PatientDashboard`,
+    `PractitionerSignup`, `registration-recovery.ts`).
+- Sur un poste partagé ou avec une extension qui lit la console, ces données restent visibles après la session.
+  Reproduit dans Chromium sur le build d'origin/main : l'activation des notifications push par le patient de
+  recette écrit « Notification permission: granted » puis « Service Worker registered ».
+
+**Correction.** `lib/dev-log.ts` (nouveau) : `devLog` reprend la garde existante (`import.meta.env.DEV`). Les
+appels non gardés des 10 fichiers concernés passent par `devLog`. Les `console.error` restent : ils signalent les
+erreurs. Aucun changement de comportement, d'API ni de données.
+
+**Preuves :**
+
+- `src/lib/__tests__/dev-log.test.ts` (nouveau, 2 tests) : `devLog` écrit en développement et reste muet
+  hors développement (`vi.stubEnv('DEV', false)`).
+- Build de production :
+  - avant (origin/main) : 46 `console.log` applicatifs ;
+  - après : aucun ; les 3 restants appartiennent à la bibliothèque `jspdf-autotable`.
+  - Dans le code, il reste 19 `console.log`, tous sous `import.meta.env.DEV`.
+- Chromium à 390 px, preview et API locales, patient de recette, permission de notification accordée, clic sur
+  « Activer les notifications push » :
+  - avant : « Notification permission: granted » et « Service Worker registered » dans la console ;
+  - après : aucun journal. L'erreur « Notifications push non configurées sur le serveur » reste affichée, car
+    il n'y a pas de clés VAPID en local.
+  - Aucun abonnement enregistré (`push_subscriptions` : 0 ligne).
+  - Le parcours des onglets des tableaux de bord patient (13), praticien (14) et coach (8) n'écrit aucun
+    `console.log`, ni avant ni après.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 363 tests ok, `npm run lint` ok,
+  `npm run build` ok ; Playwright Chromium (`npx playwright test --project chromium --trace off`) 40/40.
+  L'API n'est pas modifiée.

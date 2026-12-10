@@ -19,6 +19,7 @@ import { getPersistedPaymentState, clearPersistedPaymentState, PersistedPaymentS
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { devLog } from '@/lib/dev-log';
 
 /** Colonnes de `GET /payments` utilisées par l'onglet. */
 interface PaymentSummary {
@@ -70,7 +71,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
       // Vérifier si le paiement est ancien (> 30 minutes = probablement expiré)
       const MAX_AGE_MS = 30 * 60 * 1000;
       if (Date.now() - persistedPayment.lastUpdated > MAX_AGE_MS) {
-        console.log('[OrphanedPayment] Payment state too old, clearing');
+        devLog('[OrphanedPayment] Payment state too old, clearing');
         clearPersistedPaymentState();
         setOrphanedPayment(null);
         return;
@@ -113,7 +114,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
       }
 
       // Le paiement est vraiment orphelin
-      console.log('[OrphanedPayment] Found orphaned payment:', persistedPayment.appointmentId);
+      devLog('[OrphanedPayment] Found orphaned payment:', persistedPayment.appointmentId);
       setOrphanedPayment(persistedPayment);
     };
 

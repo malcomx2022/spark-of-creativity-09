@@ -35,6 +35,7 @@ import { completePatientOnboardingFromMetadata } from '@/lib/patient-onboarding'
 import { formatAmount } from '@/lib/payment-config';
 import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
 import { clearPersistedPaymentState } from '@/lib/payment-storage';
+import { devLog } from '@/lib/dev-log';
 
 /** Colonnes de `GET /payments` utilisées par le tableau de bord. */
 interface PatientPaymentSummary {
@@ -150,14 +151,14 @@ export default function PatientDashboard() {
 
   // ✅ CORRECTION P3-1: Logs structurés sans emojis
   const handleNewAppointment = async (data: CreateAppointmentData) => {
-    console.log('[Appointment] handleNewAppointment appelé avec:', data);
-    console.log('[Appointment] Patient ID:', patientId);
-    console.log('[Appointment] Patient Name:', patientName);
+    devLog('[Appointment] handleNewAppointment appelé avec:', data);
+    devLog('[Appointment] Patient ID:', patientId);
+    devLog('[Appointment] Patient Name:', patientName);
 
     try {
-      console.log('[Appointment] Appel de createAppointment.mutateAsync...');
+      devLog('[Appointment] Appel de createAppointment.mutateAsync...');
       const result = await createAppointment.mutateAsync(data);
-      console.log('[Appointment] Rendez-vous créé:', result);
+      devLog('[Appointment] Rendez-vous créé:', result);
       toast({
         title: 'Rendez-vous créé',
         description: 'Votre rendez-vous a été créé. Veuillez procéder au paiement pour le confirmer.'
@@ -179,7 +180,7 @@ export default function PatientDashboard() {
     setIsPreparingPayment(true);
 
     try {
-      console.log('Ouverture du dialogue de paiement pour:', appointmentId);
+      devLog('Ouverture du dialogue de paiement pour:', appointmentId);
       const appointment = appointments.find((apt) => apt.id === appointmentId);
 
       if (!appointment) {
@@ -254,7 +255,7 @@ export default function PatientDashboard() {
   };
 
   const handlePaymentSuccess = useCallback(async () => {
-    console.log('[Payment] Paiement réussi - vérification de la persistance');
+    devLog('[Payment] Paiement réussi - vérification de la persistance');
 
     // ✅ CORRECTION P0-1: Vérifier que le paiement est bien persisté en DB avant de fermer
     if (appointmentIdForPayment) {
@@ -269,7 +270,7 @@ export default function PatientDashboard() {
         if (!payment) {
           console.warn('[Payment] Paiement non trouvé en DB, état potentiellement incohérent');
         } else {
-          console.log('[Payment] Paiement vérifié en DB:', payment.id, 'Status:', payment.status);
+          devLog('[Payment] Paiement vérifié en DB:', payment.id, 'Status:', payment.status);
         }
       } catch (verifyError) {
         console.error('Erreur lors de la vérification du paiement:', verifyError);
