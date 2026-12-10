@@ -13,7 +13,7 @@ import { useAcademyEnabled } from "@/hooks/useAcademy";
 import { useIsAdmin } from "@/hooks/useAdminRole";
 import { useAdminStats } from "@/hooks/useAdminStats";
 import { useAuthUser } from "@/hooks/useAuthUser";
-import { useNotifications, useMarkNotificationAsRead } from "@/hooks/useNotifications";
+import { useNotifications, useMarkNotificationAsRead, useUnreadNotificationsOfTypes, ADMIN_KYC_NOTIFICATION_TYPES } from "@/hooks/useNotifications";
 import { Badge } from "@/components/ui/badge";
 
 // Lazy load admin sections
@@ -47,12 +47,11 @@ export default function AdminDashboard() {
   const { data: stats } = useAdminStats();
   const { data: user } = useAuthUser();
   const userId = user?.id;
-  // P2 #20: Récupérer uniquement les notifications non lues pour éviter surcharge
-  const { data: allNotifications = [] } = useNotifications(isAdmin ? userId : undefined);
-  // Filtrer les notifications KYC non lues en priorité
-  const notifications = allNotifications
-    .filter(n => n.type === 'kyc_pending' || !n.is_read)
-    .slice(0, 100);
+  // Abonnement temps réel aux notifications (sons, toasts, rechargement des requêtes `['notifications', userId]`).
+  useNotifications(isAdmin ? userId : undefined);
+  // Document 15 §89 : alertes KYC non lues lues par type côté API. L'ancien filtre attendait `kyc_pending`
+  // parmi les 50 dernières, alors que l'API crée `kyc` : le badge restait à 0 et les alertes jamais lues.
+  const { data: unreadKycNotifications = [] } = useUnreadNotificationsOfTypes(isAdmin ? userId : undefined, ADMIN_KYC_NOTIFICATION_TYPES);
   const markNotificationAsRead = useMarkNotificationAsRead();
   const processedKycNotifications = useRef(new Set<string>());
   const canManageAdmins = role === "super_admin";
@@ -62,9 +61,6 @@ export default function AdminDashboard() {
   const adminTabs = useMemo(() => ADMIN_TABS.filter(tab => (tab !== "admins" || canManageAdmins) && (tab !== "academy" || academyEnabled)), [canManageAdmins, academyEnabled]);
   const [activeTab, setActiveTab] = useDashboardTab(adminTabs, "dashboard");
 
-  const unreadKycNotifications = notifications.filter((notification) =>
-    notification.type === 'kyc_pending' && !notification.is_read
-  );
   const pendingKycNotifications = unreadKycNotifications.length;
 
   useEffect(() => {
