@@ -3957,3 +3957,71 @@ n'est pas encore possible.
 - Recette navigateur : `npm run test:recette -- --project chromium` (API et PostgreSQL locaux, base `domicares_e2e`) : 17/17.
   Elle ne couvre pas les avis.
 - Le front n'est pas modifié. Il n'y a pas de comparaison avant/après dans le navigateur : aucun écran ne dépose d'avis.
+
+## 82. Avis patients : le patient peut évaluer une consultation terminée depuis son historique — 10 décembre 2026
+
+**Constat.** L'API accepte les avis (`POST /reviews`, §81), mais aucun écran ne permettait d'en déposer un. Le hook `useCreateReview`
+(`src/hooks/useReviews.ts`) n'était appelé nulle part, depuis la toute première version du front. L'onglet « Mes évaluations » invitait
+pourtant à « laisser un avis après vos consultations », et son bouton menait aux rendez-vous, où rien ne le permettait. Par conséquent :
+
+- les profils publics des praticiens n'avaient d'avis que ceux insérés hors application ;
+- la note `practitioners.rating` restait à 0.
+
+Reproduit dans Chromium sur origin/main avec le patient de recette, dont la consultation du 7 décembre est terminée. L'onglet
+Rendez-vous › Historique affiche la carte « Terminé » avec le seul bouton « Contacter » : zéro bouton « Laisser un avis ».
+
+**Correction (front uniquement, route et hook existants) :**
+
+- `src/components/ReviewDialog.tsx` (nouveau) : fenêtre « Évaluer la consultation ».
+  - **Note :** cinq boutons radio natifs (étoiles), utilisables au clavier avec les flèches. Chaque nom est lisible (« 4 sur 5 —
+    Satisfait ») et le libellé de la note est annoncé.
+  - **Commentaire :** facultatif, limité à 2 000 caractères (limite de l'API), avec un compteur.
+  - **Envoi :** « Publier mon avis » reste désactivé tant qu'aucune note n'est choisie, puis pendant l'envoi.
+  - **Transparence :** la fenêtre indique que la note, le commentaire et le nom du patient seront visibles sur le profil public. La
+    route publique renvoie bien `patient_name`.
+  - **Erreurs :**
+    - succès : toast « Merci pour votre avis » ;
+    - 409 (déjà évalué ailleurs, ou consultation plus évaluable) : message de l'API, fenêtre fermée et liste des avis relue ;
+    - autre erreur : message de l'API, fenêtre ouverte avec la saisie conservée.
+- `AppointmentCard` : nouvelle propriété `reviewed`, pour le patient sur une consultation terminée.
+  - `false` : bouton « Laisser un avis » ;
+  - `true` : badge « Avis envoyé » ;
+  - absente (avis pas encore chargés) : rien, plutôt qu'un bouton qui finirait en 409.
+- `AppointmentsTab` (historique patient) : déduit `reviewed` des avis du patient (`GET /reviews/mine`, déjà utilisé par « Mes
+  évaluations »).
+- `useCreateReview` : un 409 relit aussi les avis, donc le bouton disparaît.
+
+**Limite connue.** `GET /reviews/mine` renvoie les 50 derniers avis. Un patient qui en a plus de 50 peut voir le bouton sur une
+consultation déjà évaluée. L'envoi reçoit alors 409, avec le message « Vous avez déjà évalué ce rendez-vous », et le bouton disparaît
+après relecture.
+
+**Preuves :**
+
+- `src/components/__tests__/ReviewDialog.test.tsx`, 5 tests :
+  - bouton seulement pour un patient, une consultation terminée et un avis non déposé ;
+  - badge « Avis envoyé » quand l'avis existe ;
+  - rien tant que les avis ne sont pas chargés ;
+  - note obligatoire, envoi `{ appointmentId, rating, comment }` puis fermeture ;
+  - commentaire vide envoyé à `null` ;
+  - 409 : message de l'API et fermeture ;
+  - autre erreur : saisie conservée.
+  - Sur le code d'origin/main, les 5 échouent : ni bouton ni fenêtre. Avec la correction : 5/5.
+- Front :
+  - `npx tsc --noEmit -p tsconfig.app.json` ok ;
+  - `npm test` : 387 tests ok ;
+  - `npm run lint` ok, `npm run build` ok ;
+  - `npx playwright test --project chromium` : 40/40.
+- Recette `--project chromium` (API et PostgreSQL locaux, base `domicares_e2e`) : 17/17.
+- Comparaison avant/après dans Chromium : API réelle, base `domicares_rev`, patient de recette, 390 et 320 px.
+  - **Avant (origin/main) :** 0 bouton « Laisser un avis » dans l'historique.
+  - **Après, parcours complet :**
+    - « Publier mon avis » désactivé sans note ;
+    - note choisie au clavier (4/5 — Satisfait) et commentaire saisi ;
+    - pas de débordement horizontal (dialogue 388/388 px, puis 318/318 px) ;
+    - `POST /reviews` → 201, note du praticien 4 ;
+    - le bouton disparaît au profit du badge « Avis envoyé » ;
+    - un second envoi direct reçoit 409 « Vous avez déjà évalué ce rendez-vous » ;
+    - l'avis apparaît dans « Mes évaluations ».
+  - Le texte d'information de la fenêtre a été reformulé après cette passe ; les tests unitaires vérifient le texte final.
+  - Données de recette remises en état : avis et notification supprimés, note du praticien remise à 0.
+- L'API n'est pas modifiée.

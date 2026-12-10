@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, MapPin, User, FileText, Phone, Info, Copy, Check } from 'lucide-react';
+import { Calendar, Clock, MapPin, User, FileText, Phone, Info, Copy, Check, Star } from 'lucide-react';
 import type { Appointment } from '@/types/appointment';
 import { ContactDialog } from '@/components/ContactDialog';
 import { ConsultationConfirmation } from '@/components/ConsultationConfirmation';
+import { ReviewDialog } from '@/components/ReviewDialog';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { formatDateFull } from '@/lib/date-utils';
@@ -41,9 +42,14 @@ interface AppointmentCardProps {
   onComplete?: (id: string) => void;
   onPaymentRequired?: (appointmentId: string) => void;
   disabled?: boolean;
+  /**
+   * Patient, consultation terminée : `false` propose « Laisser un avis », `true` indique l'avis envoyé,
+   * absent (avis non chargés) n'affiche rien. Document 15 §82.
+   */
+  reviewed?: boolean;
 }
 
-export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, onReject, onComplete, onPaymentRequired, disabled = false }: AppointmentCardProps) {
+export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, onReject, onComplete, onPaymentRequired, disabled = false, reviewed }: AppointmentCardProps) {
   const { data: user } = useAuthUser();
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false);
@@ -51,6 +57,8 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [addressCopied, setAddressCopied] = useState(false);
   const [consultationConfirmationOpen, setConsultationConfirmationOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const canReview = userRole === 'patient' && appointment.status === 'completed' && reviewed === false;
   // Document 15 §51 : consultation terminée par le praticien, en attente de la réponse du patient.
   const awaitingPatientConfirmation = appointment.status === 'awaiting_confirmation';
 
@@ -262,6 +270,18 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
               Terminer
             </Button>
           )}
+          {canReview && (
+            <Button onClick={() => setReviewOpen(true)} size="sm" className="flex-1">
+              <Star className="h-4 w-4 mr-1" aria-hidden="true" />
+              Laisser un avis
+            </Button>
+          )}
+          {userRole === 'patient' && appointment.status === 'completed' && reviewed === true && (
+            <Badge variant="secondary" className="self-center">
+              <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+              Avis envoyé
+            </Badge>
+          )}
           {/* Consultation déjà terminée : le patient confirme ou signale un problème, il ne l'annule pas. */}
           {appointment.status !== 'completed' && appointment.status !== 'cancelled' && appointment.status !== 'rejected' && !awaitingPatientConfirmation && onCancel && (
             <Button onClick={() => setConfirmCancelOpen(true)} size="sm" variant="outline" className="flex-1">
@@ -279,6 +299,15 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
           </Button>
         </div>
       </CardContent>
+
+      {canReview && (
+        <ReviewDialog
+          open={reviewOpen}
+          onOpenChange={setReviewOpen}
+          appointmentId={appointment.id}
+          practitionerName={appointment.practitionerName}
+        />
+      )}
 
       {userRole === 'patient' && awaitingPatientConfirmation && (
         <ConsultationConfirmation

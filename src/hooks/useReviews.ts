@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 
 export interface Review {
   id: string;
@@ -86,6 +86,10 @@ export function useCreateReview() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reviews'] });
       queryClient.invalidateQueries({ queryKey: ['review-stats'] });
+    },
+    onError: (error) => {
+      // 409 : avis déjà enregistré ailleurs (autre onglet, double envoi) ; la liste des avis est relue.
+      if (error instanceof ApiError && error.status === 409) queryClient.invalidateQueries({ queryKey: ['reviews'] });
     },
   });
 }
