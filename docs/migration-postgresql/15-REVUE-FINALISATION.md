@@ -3297,3 +3297,65 @@ pour la mise à jour du profil. Seuls les messages changent, en français, ident
   - après : aucun `PATCH`, toast « Années d’expérience invalides (doit être un nombre entier entre 0 et 70) »
     ou « Rayon d’intervention invalide (doit être entre 1 et 100 km) ».
   - Valeurs relues après les essais : `approved`, 0 an, 10 km, inchangées.
+
+## 70. Tarifs du coach : le « Coaching individuel » fixe enfin le montant payé, dans les bornes du paiement — 10 décembre 2026
+
+**Constat :**
+
+- Un coach définit ses tarifs dans « Disponibilités » → « Tarifs des Services » (`PractitionerRatesSection`), sous
+  les types `coaching_individuel`, `consultation_domicile`, etc. À l'acceptation d'un rendez-vous, l'API cherche
+  le tarif dont le type égale la spécialité du rendez-vous. Or la réservation depuis la recherche de coachs
+  (`CoachSearch`) envoie toujours `coach_sportif` : aucun tarif ne correspond jamais.
+- Le patient payait donc le montant par défaut de 10 000 XOF, quel que soit le tarif affiché au coach. Test e2e
+  sur le code antérieur : tarif « Coaching individuel » à 25 000 XOF → paiement initié à 10 000 XOF.
+- Le prix n'avait pas de plancher utile (`min(0)` côté API, `min="0"` côté front) : un tarif à 0 ou à 500 XOF
+  était enregistré. Appliqué, il aurait été refusé par le paiement : 100 XOF minimum pour l'API, 1 000 XOF
+  pour l'écran de paiement du patient.
+
+**Décision.** Le tarif `coaching_individuel` est celui d'un rendez-vous individuel réservé auprès d'un coach.
+Un tarif dont le type égale la spécialité garde la priorité ; à défaut, la règle existante (table `services`,
+puis montant par défaut) s'applique. Un tarif est payé tel quel par Mobile Money : ses bornes sont celles du
+paiement d'un rendez-vous par le patient, de 1 000 à 1 000 000 XOF, entier. Les tarifs déjà enregistrés ne
+sont pas modifiés, aucun changement SQL.
+
+**Correction :**
+
+- API :
+  - `appointments.service.ts` (acceptation) : sans tarif pour la spécialité, le tarif `COACH_INDIVIDUAL_RATE`
+    du coach est appliqué ;
+  - `practitioners.dto.ts` : `basePrice` est un entier de `MIN_RATE_PRICE` (1 000) à `MAX_RATE_PRICE`
+    (1 000 000), avec le message « Prix invalide (doit être un nombre entier entre 1 000 et 1 000 000 XOF) ».
+- Front :
+  - `lib/practitioner-rates.ts` (nouveau) : mêmes bornes et message, et `ratePriceError` ;
+  - `PractitionerRatesSection` :
+    - le champ prix porte `min`, `max`, `step=1` et `inputMode="numeric"` ;
+    - un prix hors bornes est signalé sur le champ, sans envoi ;
+    - un refus de l'API laisse la saisie ouverte, au lieu d'une promesse rejetée non gérée ;
+    - la description indique que « Coaching Individuel » fixe le montant payé par le patient.
+
+**Preuves :**
+
+- `api/test/appointments-payments.e2e-spec.ts`, nouveau test, avec un coach dont le KYC est approuvé :
+  - 0, 999, 1 000 001 et 1 500,5 XOF reçoivent 400 avec le message ;
+  - un tarif « Coaching individuel » à 25 000 XOF est enregistré ;
+  - le patient réserve avec la spécialité `coach_sportif` ;
+  - à l'acceptation, le paiement est initié à 25 000 XOF.
+  - Sur le code antérieur, le test échoue : tarif à 0 accepté (201), puis paiement à 10 000 XOF.
+  - Le nettoyage de la suite couvre désormais les soldes et comptes du coach.
+- `api/test/practitioners.e2e-spec.ts` : les contrôles d'accès sur `PATCH /me/rates/:id` envoient 2 000 XOF au
+  lieu de 1. Une valeur hors bornes serait refusée par la validation (400) avant le contrôle de propriété (404).
+- `src/lib/__tests__/practitioner-rates.test.ts` (nouveau, 10 cas) et
+  `src/components/__tests__/PractitionerRatesSection.test.tsx` (nouveau, 4 tests) : description, prix à
+  500 XOF refusé sans appel, prix valide envoyé, saisie conservée après un refus. Les 2 premiers tests
+  échouent sur le composant antérieur.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 349 tests ok (361 après fusion de main et des §68-69), `npm run lint` ok,
+  `npm run build` ok ; Playwright Chromium (`npx playwright test --project chromium --trace off`) 40/40.
+- API (`api/`) : `npm run typecheck` ok, `npm test -- --runInBand` 212 tests ok (222 après fusion du §69), `npm run lint` ok,
+  `npm run build` ok ; `npm run test:e2e` complet sur `domicares_e2e` : 178 ok, 5 sautés (essais S3, sans
+  MinIO local ; joués par la CI).
+- Chromium à 390 px, preview et API locales, coach de recette, onglet Disponibilités, tarif « Coaching
+  Individuel » à 500 XOF :
+  - avant (origin/main) : enregistré (`practitioner_rates` : `coaching_individuel|500|60`), puis supprimé ;
+  - après : le navigateur bloque l'envoi (minimum 1 000), aucun `POST`, et la description du tarif appliqué
+    s'affiche.
+  - La table `practitioner_rates` de la base de recette est revenue à 0 ligne.

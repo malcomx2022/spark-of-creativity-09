@@ -309,8 +309,8 @@ describe('Practitioners, files, KYC (e2e)', () => {
     expect(ignoredFilter.json()).toHaveLength(all.json().length);
     expect((await app.inject({ method: 'GET', url: '/api/practitioners/pas-un-uuid/exceptions' })).statusCode).toBe(400);
 
-    expect((await app.inject({ method: 'PATCH', url: `/api/practitioners/me/rates/${rate.json().id}`, headers: auth('patient'), payload: { basePrice: 1 } })).statusCode).toBe(403);
-    expect((await app.inject({ method: 'PATCH', url: `/api/practitioners/me/rates/${rate.json().id}`, headers: auth('coach'), payload: { basePrice: 1 } })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'PATCH', url: `/api/practitioners/me/rates/${rate.json().id}`, headers: auth('patient'), payload: { basePrice: 2000 } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'PATCH', url: `/api/practitioners/me/rates/${rate.json().id}`, headers: auth('coach'), payload: { basePrice: 2000 } })).statusCode).toBe(404);
     expect((await app.inject({ method: 'PATCH', url: `/api/practitioners/me/rates/${rate.json().id}`, headers: auth('practitioner'), payload: { basePrice: -5 } })).statusCode).toBe(400);
     const updated = await app.inject({ method: 'PATCH', url: `/api/practitioners/me/rates/${rate.json().id}`, headers: auth('practitioner'), payload: { basePrice: 25000, durationMinutes: 45 } });
     expect(updated.statusCode).toBe(200);
