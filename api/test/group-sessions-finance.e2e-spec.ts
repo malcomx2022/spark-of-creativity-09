@@ -502,6 +502,13 @@ describe('Group sessions & finance (e2e)', () => {
     expect(payments.statusCode).toBe(200);
     expect(payments.json().count).toBeGreaterThanOrEqual(1);
     expect(payments.json().data.find((p: { id: string }) => p.id === paymentIds['p1'])).toMatchObject({ payout_status: 'paid', group_session_name: expect.any(String), appointment_practitioner_name: 'Coach Fit' });
+    // Restant remboursable : le montant déjà remboursé (remboursements confirmés) est exposé par paiement.
+    const p1Refunds = await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payment_refunds').select(['refund_amount', 'status']).where('payment_id', '=', paymentIds['p1']).execute());
+    const p1Refunded = p1Refunds.filter((r) => r.status === 'completed').reduce((sum, r) => sum + r.refund_amount, 0);
+    expect(p1Refunded).toBeGreaterThan(0);
+    expect(p1Refunds.some((r) => r.status !== 'completed')).toBe(true);
+    expect(payments.json().data.find((p: { id: string }) => p.id === paymentIds['p1']).refunded_amount).toBe(p1Refunded);
+    expect(payments.json().data.every((p: { refunded_amount: unknown }) => typeof p.refunded_amount === 'number')).toBe(true);
     const paid = await app.inject({ method: 'GET', url: '/api/admin/finance/payments?payoutStatus=paid&limit=100', headers: auth('admin') });
     expect(paid.json().data.every((p: { payout_status: string }) => p.payout_status === 'paid')).toBe(true);
     const future = await app.inject({ method: 'GET', url: `/api/admin/finance/payments?from=${encodeURIComponent(new Date(Date.now() + 86_400_000).toISOString())}`, headers: auth('admin') });

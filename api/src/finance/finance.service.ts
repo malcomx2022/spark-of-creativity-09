@@ -189,11 +189,15 @@ export class FinanceService implements OnModuleInit {
       // Séances de groupe : nom de la séance et du coach.
       const refs = rows.map((r) => ({ id: r.id, ref: parseGroupSessionRef(r.appointment_id) })).filter((x) => x.ref);
       const sessions = refs.length ? await trx.selectFrom('group_sessions').innerJoin('practitioners', 'practitioners.id', 'group_sessions.coach_id').select(['group_sessions.id', 'group_sessions.session_name', 'practitioners.name as coach_name']).where('group_sessions.id', 'in', refs.map((x) => x.ref!.sessionId)).execute() : [];
+      // Montant déjà remboursé (remboursements confirmés, comme `refundContext`) : l'écran des remboursements
+      // en déduit le restant remboursable d'un paiement partiellement remboursé.
+      const refunded = rows.length ? await trx.selectFrom('payment_refunds').select(['payment_id', (eb) => eb.fn.sum<string>('refund_amount').as('total')]).where('payment_id', 'in', rows.map((r) => r.id)).where('status', '=', 'completed').groupBy('payment_id').execute() : [];
       return {
         data: rows.map((r) => {
           const ref = parseGroupSessionRef(r.appointment_id);
           const s = ref ? sessions.find((x) => x.id === ref.sessionId) : undefined;
-          return { ...r, group_session_name: s?.session_name ?? null, appointment_practitioner_name: r.appointment_practitioner_name ?? s?.coach_name ?? null };
+          const refundedAmount = Number(refunded.find((x) => x.payment_id === r.id)?.total ?? 0);
+          return { ...r, group_session_name: s?.session_name ?? null, appointment_practitioner_name: r.appointment_practitioner_name ?? s?.coach_name ?? null, refunded_amount: refundedAmount };
         }),
         count: Number(count.n),
       };
