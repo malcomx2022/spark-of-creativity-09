@@ -160,7 +160,11 @@ export class GroupSessionsService {
     });
   }
 
-  /** Participants d'une séance (coach propriétaire ou admin). */
+  /**
+   * Participants d'une séance (coach propriétaire ou admin).
+   * Document 15 §86 : le téléphone n'est transmis que pour une inscription payée. Une inscription en attente de
+   * paiement ou remboursée ne donne pas au coach le numéro du patient.
+   */
   async listParticipants(userId: string, sessionId: string) {
     return this.database.runAs({ role: 'service_role', userId }, async (trx) => {
       const session = await trx.selectFrom('group_sessions').select(['id', 'coach_id']).where('id', '=', sessionId).executeTakeFirst();
@@ -176,7 +180,8 @@ export class GroupSessionsService {
         .select(['p.id', 'p.patient_id', 'p.payment_status', 'p.joined_at', 'pr.full_name', 'pr.phone'])
         .where('p.session_id', '=', sessionId)
         .orderBy('p.joined_at', 'asc')
-        .execute();
+        .execute()
+        .then((rows) => rows.map((r) => ({ ...r, phone: r.payment_status === 'paid' ? r.phone : null })));
     });
   }
 
