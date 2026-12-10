@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -66,5 +67,37 @@ describe('PractitionerRatesSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalled());
     expect(screen.getByLabelText('Prix (XOF)')).toHaveValue(25000);
+  });
+
+  // Document 15 §76 : un seul tarif par service.
+  it('l\'ajout ne propose que les services sans tarif ; la modification garde le service du tarif', async () => {
+    // Radix Select s'appuie sur ces API absentes de jsdom (comme NewAppointmentDialog.test.tsx).
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => {};
+    Element.prototype.scrollIntoView ??= () => {};
+    const user = userEvent.setup();
+    mocks.rates = [rate, { ...rate, id: 'r2', service_type: 'consultation_domicile' }];
+    render(<PractitionerRatesSection practitionerId="p1" />);
+    await user.click(screen.getByRole('button', { name: 'Ajouter un tarif' }));
+    await user.click(screen.getByRole('combobox', { name: 'Type de service' }));
+    const offered = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    expect(offered).toEqual(['Consultation au cabinet', 'Séance d\'évaluation', 'Suivi nutritionnel']);
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    await user.click(screen.getByRole('button', { name: 'Modifier le tarif Coaching Individuel' }));
+    await user.click(screen.getByRole('combobox', { name: 'Type de service' }));
+    const offeredOnEdit = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    expect(offeredOnEdit).toContain('Coaching Individuel');
+    expect(offeredOnEdit).not.toContain('Consultation à domicile');
+  });
+
+  it('tous les services tarifés : ajout désactivé et expliqué', () => {
+    mocks.rates = ['coaching_individuel', 'consultation_domicile', 'consultation_cabinet', 'seance_evaluation', 'suivi_nutritionnel']
+      .map((service_type, i) => ({ ...rate, id: `r${i}`, service_type }));
+    render(<PractitionerRatesSection practitionerId="p1" />);
+    const add = screen.getByRole('button', { name: 'Ajouter un tarif' });
+    expect(add).toBeDisabled();
+    expect(add).toHaveAccessibleDescription('Chaque service a déjà son tarif : modifiez un tarif existant pour changer son prix ou sa durée.');
   });
 });

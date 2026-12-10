@@ -27,6 +27,18 @@ async function assertNoOverlap(trx: Transaction<DB>, practitionerId: string, day
   if (await query.executeTakeFirst()) throw new ConflictException('Ce créneau chevauche une disponibilité existante');
 }
 
+export const RATE_EXISTS_MESSAGE = 'Un tarif existe déjà pour ce service : modifiez-le plutôt que d’en ajouter un autre';
+
+async function lockRates(trx: Transaction<DB>, practitionerId: string) {
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`practitioner_rates:${practitionerId}`}, 0))`.execute(trx);
+}
+
+async function assertRateServiceFree(trx: Transaction<DB>, practitionerId: string, serviceType: string, exceptId?: string) {
+  let query = trx.selectFrom('practitioner_rates').select('id').where('practitioner_id', '=', practitionerId).where('service_type', '=', serviceType);
+  if (exceptId) query = query.where('id', '!=', exceptId);
+  if (await query.executeTakeFirst()) throw new ConflictException(RATE_EXISTS_MESSAGE);
+}
+
 /** Disponibilités hebdomadaires, exceptions par date et tarifs (ex useAvailability / usePractitionerRates). */
 @Injectable()
 export class ScheduleService {
@@ -125,24 +137,33 @@ export class ScheduleService {
     return this.database.db.selectFrom('practitioner_rates').selectAll().where('practitioner_id', '=', practitionerId).orderBy('service_type').execute();
   }
 
-  addRate(userId: string, practitionerId: string, dto: RateDto) {
-    return this.database.runAs({ role: 'authenticated', userId }, (trx) =>
-      trx.insertInto('practitioner_rates').values({ practitioner_id: practitionerId, service_type: dto.serviceType, base_price: dto.basePrice, duration_minutes: dto.durationMinutes }).returningAll().executeTakeFirstOrThrow(),
-    );
+  /**
+   * Document 15 §76 : un seul tarif par type de service. L'acceptation d'un rendez-vous lit le tarif du service
+   * (`appointments.service.ts`) : avec deux tarifs, le montant payé dépendait de la ligne renvoyée par la base.
+   * Contrôle et écriture sous le verrou du praticien, comme les créneaux (§73) et les exceptions (§74).
+   */
+  async addRate(userId: string, practitionerId: string, dto: RateDto) {
+    return this.database.runAs({ role: 'authenticated', userId }, async (trx) => {
+      await lockRates(trx, practitionerId);
+      await assertRateServiceFree(trx, practitionerId, dto.serviceType);
+      return trx.insertInto('practitioner_rates').values({ practitioner_id: practitionerId, service_type: dto.serviceType, base_price: dto.basePrice, duration_minutes: dto.durationMinutes }).returningAll().executeTakeFirstOrThrow();
+    });
   }
 
   async updateRate(userId: string, practitionerId: string, id: string, dto: RateUpdateDto) {
-    const row = await this.database.runAs({ role: 'authenticated', userId }, (trx) =>
-      trx
+    return this.database.runAs({ role: 'authenticated', userId }, async (trx) => {
+      await lockRates(trx, practitionerId);
+      if (dto.serviceType) await assertRateServiceFree(trx, practitionerId, dto.serviceType, id);
+      const row = await trx
         .updateTable('practitioner_rates')
         .set({ ...(dto.serviceType ? { service_type: dto.serviceType } : {}), ...(dto.basePrice !== undefined ? { base_price: dto.basePrice } : {}), ...(dto.durationMinutes !== undefined ? { duration_minutes: dto.durationMinutes } : {}), updated_at: new Date() })
         .where('id', '=', id)
         .where('practitioner_id', '=', practitionerId)
         .returningAll()
-        .executeTakeFirst(),
-    );
-    if (!row) throw new NotFoundException('Tarif introuvable');
-    return row;
+        .executeTakeFirst();
+      if (!row) throw new NotFoundException('Tarif introuvable');
+      return row;
+    });
   }
 
   async deleteRate(userId: string, practitionerId: string, id: string) {

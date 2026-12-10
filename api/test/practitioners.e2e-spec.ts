@@ -311,6 +311,36 @@ describe('Practitioners, files, KYC (e2e)', () => {
     }
   });
 
+  it('un seul tarif par type de service, à l’ajout, à la modification et en simultané (document 15 §76)', async () => {
+    const post = (payload: object) => app.inject({ method: 'POST', url: '/api/practitioners/me/rates', headers: auth('practitioner'), payload });
+    const patch = (id: string, payload: object) => app.inject({ method: 'PATCH', url: `/api/practitioners/me/rates/${id}`, headers: auth('practitioner'), payload });
+    const count = async (serviceType: string) => (await db.db.selectFrom('practitioner_rates').select('id').where('practitioner_id', '=', practitionerId).where('service_type', '=', serviceType).execute()).length;
+    try {
+      const home = await post({ serviceType: 'consultation_domicile', basePrice: 15000, durationMinutes: 60 });
+      const office = await post({ serviceType: 'consultation_cabinet', basePrice: 10000, durationMinutes: 45 });
+      expect([home.statusCode, office.statusCode]).toEqual([201, 201]);
+      // Second tarif pour le même service : refusé, le premier reste seul.
+      const duplicate = await post({ serviceType: 'consultation_domicile', basePrice: 9000, durationMinutes: 30 });
+      expect(duplicate.statusCode).toBe(409);
+      expect(duplicate.json().message).toBe('Un tarif existe déjà pour ce service : modifiez-le plutôt que d’en ajouter un autre');
+      expect(await count('consultation_domicile')).toBe(1);
+      // Changer le service d'un tarif pour un service déjà tarifé : refusé, rien n'est modifié.
+      const renamed = await patch(office.json().id, { serviceType: 'consultation_domicile' });
+      expect(renamed.statusCode).toBe(409);
+      expect(await count('consultation_cabinet')).toBe(1);
+      // Modifier son propre tarif (même service) reste permis.
+      const repriced = await patch(home.json().id, { serviceType: 'consultation_domicile', basePrice: 16000 });
+      expect(repriced.statusCode).toBe(200);
+      expect(repriced.json().base_price).toBe(16000);
+
+      const simultaneous = await Promise.all([5000, 6000, 7000, 8000].map((basePrice) => post({ serviceType: 'seance_evaluation', basePrice, durationMinutes: 30 })));
+      expect(simultaneous.map((r) => r.statusCode).sort()).toEqual([201, 409, 409, 409]);
+      expect(await count('seance_evaluation')).toBe(1);
+    } finally {
+      await db.db.deleteFrom('practitioner_rates').where('practitioner_id', '=', practitionerId).where('service_type', 'in', ['consultation_domicile', 'consultation_cabinet', 'seance_evaluation']).execute();
+    }
+  });
+
   it('recherche de praticien disponible (distance + créneau + exception)', async () => {
     // Il faut être en ligne (PATCH /me) : 2030-01-07 est un lundi (dayOfWeek 1).
     await app.inject({ method: 'PATCH', url: '/api/practitioners/me', headers: auth('practitioner'), payload: { isOnline: true, available: true } });

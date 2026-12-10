@@ -101,6 +101,13 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
     }
   };
 
+  // Document 15 §76 : un seul tarif par service (409 de l'API sinon). Un service déjà tarifé n'est plus proposé à
+  // l'ajout ; à la modification, le service du tarif reste proposé.
+  const selectableServiceTypes = serviceTypes.filter(
+    (type) => type.value === editingRate?.service_type || !rates?.some((r) => r.service_type === type.value),
+  );
+  const allServicesPriced = !rates ? false : serviceTypes.every((type) => rates.some((r) => r.service_type === type.value));
+
   if (isLoading) {
     return <div>Chargement...</div>;
   }
@@ -121,10 +128,17 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
             setIsDialogOpen(true);
           }}
           className="w-full"
+          disabled={allServicesPriced}
+          aria-describedby={allServicesPriced ? "rates-all-priced" : undefined}
         >
           <Plus className="mr-2 h-4 w-4" />
           Ajouter un tarif
         </Button>
+        {allServicesPriced && (
+          <p id="rates-all-priced" className="text-sm text-muted-foreground">
+            Chaque service a déjà son tarif : modifiez un tarif existant pour changer son prix ou sa durée.
+          </p>
+        )}
 
         {rates && rates.length > 0 ? (
           <div className="space-y-2">
@@ -190,7 +204,7 @@ export function PractitionerRatesSection({ practitionerId }: PractitionerRatesSe
                     <SelectValue placeholder="Sélectionnez un type de service" />
                   </SelectTrigger>
                   <SelectContent>
-                    {serviceTypes.map((type) => (
+                    {selectableServiceTypes.map((type) => (
                       <SelectItem key={type.value} value={type.value}>
                         {type.label}
                       </SelectItem>
