@@ -18,6 +18,7 @@ import {
   RefreshCw, User, Copy, Check, Loader2, FileCheck, Info
 } from "lucide-react";
 import { AvatarUpload } from "@/components/dashboard/AvatarUpload";
+import { professionalNumbersError } from "@/lib/practitioner-validation";
 
 const BIO_MAX_LENGTH = 500;
 
@@ -25,8 +26,8 @@ const professionalForm = (data: PractitionerProfile) => ({
   bio: data.bio || "",
   diplomas: data.diplomas?.join(", ") || "",
   languages: data.languages?.join(", ") || "",
-  years_experience: data.years_experience || 0,
-  intervention_radius: data.intervention_radius || 10,
+  years_experience: (data.years_experience || 0) as number | "",
+  intervention_radius: (data.intervention_radius || 10) as number | "",
   communes_served: data.communes_served?.join(", ") || "",
   license_number: data.license_number || "",
 });
@@ -54,8 +55,8 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
     bio: "",
     diplomas: "",
     languages: "",
-    years_experience: 0,
-    intervention_radius: 10,
+    years_experience: 0 as number | "",
+    intervention_radius: 10 as number | "",
     communes_served: "",
     license_number: "",
   });
@@ -146,7 +147,18 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
     }
   };
 
+  /** Champ numérique : vide conservé tel quel (contrôlé avant l'envoi), jamais NaN. */
+  const numberInput = (value: string): number | "" => (value === "" ? "" : Number(value));
+
   const handleSave = async () => {
+    const numbersError = professionalNumbersError({
+      yearsExperience: formData.years_experience,
+      interventionRadius: formData.intervention_radius,
+    });
+    if (numbersError) {
+      toast({ title: "Erreur", description: numbersError, variant: "destructive" });
+      return;
+    }
     setLoading(true);
     try {
       if (!practitionerData?.user_id) {
@@ -471,8 +483,12 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
               <Input
                 id="experience"
                 type="number"
+                min={0}
+                max={70}
+                step={1}
+                inputMode="numeric"
                 value={formData.years_experience}
-                onChange={(e) => setFormData({ ...formData, years_experience: parseInt(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, years_experience: numberInput(e.target.value) })}
                 disabled={!isEditing || isKYCValidated()}
               />
             </div>
@@ -518,8 +534,12 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
             <Input
               id="radius"
               type="number"
+              min={1}
+              max={100}
+              step={1}
+              inputMode="numeric"
               value={formData.intervention_radius}
-              onChange={(e) => setFormData({ ...formData, intervention_radius: parseInt(e.target.value) })}
+              onChange={(e) => setFormData({ ...formData, intervention_radius: numberInput(e.target.value) })}
               disabled={!isEditing || isKYCValidated()}
             />
           </div>

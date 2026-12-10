@@ -242,3 +242,18 @@ export const sanitizeTextInput = (input: string): string => {
 export const encodeForUrl = (text: string): string => {
   return encodeURIComponent(sanitizeTextInput(text));
 };
+
+/** Mêmes messages que l'API (`api/src/practitioners/practitioners.dto.ts`, document 15 §69). */
+export const YEARS_EXPERIENCE_ERROR = 'Années d’expérience invalides (doit être un nombre entier entre 0 et 70)';
+export const INTERVENTION_RADIUS_ERROR = 'Rayon d’intervention invalide (doit être entre 1 et 100 km)';
+
+/**
+ * Contrôle des champs numériques du profil professionnel avant PATCH /practitioners/me.
+ * Un champ vidé vaut '' : il était converti en NaN, envoyé en null et refusé par l'API en anglais.
+ */
+export function professionalNumbersError(values: { yearsExperience: number | ''; interventionRadius: number | '' }): string | null {
+  const { yearsExperience: years, interventionRadius: radius } = values;
+  if (years === '' || !Number.isInteger(years) || years < 0 || years > 70) return YEARS_EXPERIENCE_ERROR;
+  if (radius === '' || !Number.isInteger(radius) || radius < 1 || radius > 100) return INTERVENTION_RADIUS_ERROR;
+  return null;
+}
