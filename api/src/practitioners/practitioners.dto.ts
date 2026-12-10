@@ -4,6 +4,12 @@ export const practitionerTypeEnum = z.enum(['medecin', 'infirmier', 'kinesithera
 const nameRegex = /^[a-zA-ZÀ-ÿ\s'-]+$/;
 // Document 15 §63 : l'exemple suit le format à 10 chiffres du §22 (le service convertit un ancien numéro à 8 chiffres).
 const phoneSchema = z.string().trim().regex(/^\+?[0-9]{8,15}$/, 'Numéro de téléphone invalide (format : +22901XXXXXXXX)');
+// Document 15 §69 : messages communs à l'inscription et à la mise à jour du profil, y compris pour un champ vidé
+// (null) ou décimal ; zod donnait sinon « Invalid input: expected number, received null » ou « Too big… ».
+export const YEARS_EXPERIENCE_MESSAGE = 'Années d’expérience invalides (doit être un nombre entier entre 0 et 70)';
+export const INTERVENTION_RADIUS_MESSAGE = 'Rayon d’intervention invalide (doit être entre 1 et 100 km)';
+const yearsExperienceSchema = z.number({ error: YEARS_EXPERIENCE_MESSAGE }).int(YEARS_EXPERIENCE_MESSAGE).min(0, YEARS_EXPERIENCE_MESSAGE).max(70, YEARS_EXPERIENCE_MESSAGE);
+const interventionRadiusSchema = z.number({ error: INTERVENTION_RADIUS_MESSAGE }).min(1, INTERVENTION_RADIUS_MESSAGE).max(100, INTERVENTION_RADIUS_MESSAGE);
 const dataUrl = z.string().regex(/^data:[A-Za-z-+/.]+;base64,/, 'Document attendu en data-URL base64');
 
 /** Port de validatePractitionerData() + des règles coach de create-practitioner-account. */
@@ -23,12 +29,12 @@ export const registerPractitionerSchema = z
       address: z.string().trim().max(200, 'Adresse trop longue (maximum 200 caractères)').optional(),
       latitude: z.number().min(-90).max(90).nullable().optional(),
       longitude: z.number().min(-180).max(180).nullable().optional(),
-      yearsExperience: z.number().int().min(0, 'Années d’expérience invalides').max(70, 'Années d’expérience invalides (doit être entre 0 et 70)').optional(),
+      yearsExperience: yearsExperienceSchema.optional(),
       bio: z.string().max(2000).optional(),
       licenseNumber: z.string().trim().max(100).optional(),
       sessionTypes: z.array(z.string().trim().min(1)).max(10, 'Trop de types de séances sélectionnés (maximum 10)').optional(),
       interventionZone: z.string().trim().max(200, 'Zone d’intervention trop longue (maximum 200 caractères)').optional(),
-      interventionRadius: z.number().min(1, 'Rayon d’intervention invalide (doit être entre 1 et 100 km)').max(100, 'Rayon d’intervention invalide (doit être entre 1 et 100 km)').optional(),
+      interventionRadius: interventionRadiusSchema.optional(),
       certifications: z.array(z.string().trim()).max(20, 'Trop de certifications (maximum 20)').optional(),
       communesServed: z.array(z.string().trim()).max(50).optional(),
       languages: z.array(z.string().trim()).max(20).optional(),
@@ -59,8 +65,8 @@ export const updatePractitionerSchema = z.object({
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
   specialty: z.string().trim().min(2).max(100).optional(),
-  yearsExperience: z.number().int().min(0).max(70).optional(),
-  interventionRadius: z.number().int().min(1).max(100).optional(),
+  yearsExperience: yearsExperienceSchema.optional(),
+  interventionRadius: interventionRadiusSchema.int(INTERVENTION_RADIUS_MESSAGE).optional(),
   interventionZone: z.string().trim().max(200).optional(),
   communesServed: z.array(z.string().trim()).max(50).optional(),
   languages: z.array(z.string().trim()).max(20).optional(),
