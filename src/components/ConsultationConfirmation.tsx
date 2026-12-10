@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -38,6 +39,7 @@ export function ConsultationConfirmation({
   onConfirmed,
 }: ConsultationConfirmationProps) {
   const confirmAppointment = useMutateAppointment();
+  const queryClient = useQueryClient();
   const [isReporting, setIsReporting] = useState(false);
   const [issueDescription, setIssueDescription] = useState('');
   const [showIssueForm, setShowIssueForm] = useState(false);
@@ -90,9 +92,11 @@ export function ConsultationConfirmation({
         description: issueDescription.trim(),
         priority: 'high',
       });
+      // Document 15 §83 : le signalement apparaît aussitôt dans l'onglet « Signalements ».
+      void queryClient.invalidateQueries({ queryKey: ['disputes'] });
       toast({
         title: 'Problème signalé',
-        description: 'Notre équipe va examiner votre signalement et vous recontacter. La consultation ne sera pas confirmée automatiquement pendant cet examen.',
+        description: 'Notre équipe va examiner votre signalement. Suivez son traitement dans l’onglet « Signalements ». La consultation ne sera pas confirmée automatiquement pendant cet examen.',
       });
       setShowIssueForm(false);
       setIssueDescription('');

@@ -4025,3 +4025,70 @@ après relecture.
   - Le texte d'information de la fenêtre a été reformulé après cette passe ; les tests unitaires vérifient le texte final.
   - Données de recette remises en état : avis et notification supprimés, note du praticien remise à 0.
 - L'API n'est pas modifiée.
+
+## 83. Signalements : le patient retrouve son signalement, son statut et la réponse de l'équipe — 10 décembre 2026
+
+**Constat.** Après une consultation, le patient peut signaler un problème depuis « Confirmer la consultation » (`POST /disputes`,
+§51 et §55). Ensuite, plus aucun écran ne lui montrait ce signalement :
+
+- l'API expose `GET /disputes` (litiges du déclarant ou des parties), mais le front ne l'appelait nulle part ;
+- l'administration change le statut et saisit la résolution. Le patient en est prévenu par la notification « Mise à jour de votre
+  litige », dont le lien est `/dashboard?tab=disputes`.
+  - Aucun espace n'a d'onglet `disputes`. `useDashboardTab` retombe donc sur l'onglet par défaut (Rendez-vous).
+  - La résolution n'était lisible que tronquée à 200 caractères dans le texte de la notification.
+
+Reproduit dans Chromium sur origin/main, avec l'API réelle et la base `domicares_rev`. Le patient de recette signale un problème sur
+sa consultation du 7 décembre, puis l'administrateur le marque « résolu » avec une résolution. Le clic sur la notification mène à
+`/dashboard/patient?tab=disputes`, mais l'écran affiche les rendez-vous, sans aucune trace du signalement ni de la résolution.
+
+**Correction (front uniquement, route existante) :**
+
+- `src/hooks/useDisputes.ts` (nouveau) : `useMyDisputes`, qui appelle `GET /disputes` avec la pagination de l'API (10 par page).
+- `src/components/dashboard/DisputesSection.tsx` (nouveau) : section « Mes signalements ».
+  - Pour chaque signalement :
+    - l'objet et le statut (Ouvert, En cours d'examen, Résolu, Fermé) ;
+    - la date du signalement ;
+    - la consultation concernée (date, heure, praticien) ;
+    - la description du patient ;
+    - la réponse de l'équipe (résolution et date) une fois le signalement résolu ou fermé, sinon une phrase d'état.
+  - États vide et erreur : le vide explique où signaler, l'erreur donne le message de l'API et un bouton « Réessayer ».
+  - Pagination « Précédent » / « Suivant ».
+  - Renvoi vers le support pour apporter une précision.
+- `PatientDashboard` : l'onglet `disputes` (« Signalements ») est ajouté.
+  - Les notifications déjà enregistrées avec `/dashboard?tab=disputes` ouvrent donc la bonne section, sans migration des données.
+  - Le lien de l'API est inchangé.
+- `ConsultationConfirmation` : après un signalement, la liste est relue. Le message de confirmation indique où suivre le traitement.
+
+**Hors périmètre, noté pour un lot suivant :**
+
+- **Fil d'échanges :** l'API a des messages de litige (`GET`/`POST /disputes/:id/messages`), mais l'administration n'a pas d'écran
+  pour les lire ni pour y répondre. Ajouter un fil côté patient seul produirait des messages que personne ne lit. La section renvoie
+  donc au support.
+- **Praticiens et coachs :** ils reçoivent les notifications de retenue de fonds (§58), qui pointent vers leurs revenus. Aucun écran
+  « Signalements » ne leur est ajouté ici.
+- **Barre d'onglets mobile :** l'onglet ouvert par une notification peut rester hors de la partie visible de la barre (défilement
+  horizontal). C'est le cas de tous les onglets de fin de liste ; le contenu affiché est le bon.
+
+**Preuves :**
+
+- `src/components/__tests__/DisputesSection.test.tsx`, 4 tests :
+  - liste avec statut, consultation, description et réponse de l'équipe ;
+  - état vide ;
+  - pagination (page 1 demandée à l'API) ;
+  - erreur, puis nouvel essai.
+  - Sur origin/main, le fichier échoue : la section n'existe pas. Avec la correction : 4/4.
+  - `ConsultationConfirmation.test.tsx` reste 5/5.
+- Front :
+  - `npx tsc --noEmit -p tsconfig.app.json` ok ;
+  - `npm test` : 391 tests ok ;
+  - `npm run lint` ok, `npm run build` ok ;
+  - `npx playwright test --project chromium` : 40/40.
+- Recette `--project chromium` (API et PostgreSQL locaux, base `domicares_e2e`) : 17/17.
+- Comparaison avant/après dans Chromium : API réelle, base `domicares_rev`. Le signalement et sa résolution sont créés par l'API,
+  puis le patient clique sur la notification « Mise à jour de votre litige ».
+  - **Avant (origin/main, 390 px) :** URL `/dashboard/patient?tab=disputes`, onglet Rendez-vous affiché, réponse de l'équipe absente.
+  - **Après (390 et 320 px) :** même URL, onglet « Signalements » actif, section « Mes signalements » avec la résolution, aucun
+    débordement horizontal.
+  - Données de recette remises en état : litige, journal d'audit et notifications créés pendant l'essai supprimés. Le rendez-vous n'a
+    pas de paiement, donc aucune retenue n'a été posée.
+- L'API n'est pas modifiée.
