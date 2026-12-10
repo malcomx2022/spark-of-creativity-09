@@ -3208,6 +3208,48 @@ commençant par 01. Aucune donnée enregistrée n'est migrée ; le numéro n'est
     de `+2290166000001`, moyen affiché `****0001`. Aucun débordement horizontal, à 320 px compris.
   - Les bases `domicares_vis` et `domicares_e2e` ont été supprimées après les essais.
 
+## 68. Triage hors connexion : plus d'historique toujours vide, connexion proposée — 9 décembre 2026
+
+**Constat.** Un visiteur non connecté peut remplir le triage (`/triage`). L'API calcule alors le score sans
+l'enregistrer (`POST /triage` renvoie `saved: false`, §65). Le formulaire lui proposait pourtant
+« Voir l'historique des évaluations », et l'écran de résultat « Voir l'historique ».
+
+La fenêtre s'ouvrait sur « Aucune évaluation enregistrée — Complétez le formulaire de triage pour… ». Ce vide
+était permanent : la requête d'historique n'est lancée que pour un utilisateur connecté, et aucune évaluation
+anonyme n'est conservée. Rien n'indiquait qu'il fallait se connecter. Constat dans Chromium sur `main`, à 390 px.
+
+**Correction (`TriageForm.tsx`) :**
+
+- Les boutons d'historique ne s'affichent que pour un utilisateur connecté.
+- Hors connexion, le message suivant les remplace, sous le formulaire comme sous le résultat : « Évaluation non
+  enregistrée hors connexion. **Se connecter** pour conserver l'historique de vos évaluations. »
+- Le lien mène à `/login-email`, comme le bouton « Connexion » de l'en-tête. Il mémorise
+  `/dashboard/patient?tab=triage` par `rememberReturnPath` (`return-path.ts` : 15 minutes, onglet seulement,
+  chemins internes autorisés). Après une connexion patient, `navigateToDashboard` → `postLoginPath` ramène donc
+  sur l'onglet Triage. Pour un autre rôle, le chemin ne correspond pas à son espace et il arrive sur son accueil
+  habituel.
+- L'API, le calcul et l'enregistrement sont inchangés. Le lien d'appel au 112 reste affiché en cas d'urgence
+  vitale, connecté ou non.
+
+**Preuves :**
+
+- `TriageForm.test.tsx` :
+  - nouveau test hors connexion : pas de bouton d'historique, ni sous le formulaire ni sous le résultat ; le
+    message est affiché ; le lien pointe vers `/login-email` ; un clic mémorise `/dashboard/patient?tab=triage`.
+    Ce test échoue sur le code antérieur ;
+  - nouveau test connecté : le bouton d'historique est présent, sans message ;
+  - les tests existants sont rendus dans un `MemoryRouter`. Le test d'ouverture de l'historique depuis le résultat
+    (§65) se joue désormais connecté.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 335 tests ok, `npm run lint` ok,
+  `npm run build` ok, Playwright chromium 40/40. L'API n'est pas modifiée.
+- Chromium, préversion locale, 390 px :
+  - avant (`main`) : la fenêtre « Historique des évaluations » s'ouvre sur « Aucune évaluation enregistrée » ;
+  - après : message et lien affichés sous le formulaire. Clic sur « Se connecter », puis connexion du patient de
+    recette locale : arrivée sur `/dashboard/patient?tab=triage`, onglet Triage sélectionné, bouton d'historique
+    présent.
+
+  Aucune évaluation n'a été créée : la table `triage_results` de la base locale reste à 0 ligne.
+
 ## 69. Profil professionnel : années d'expérience et rayon d'intervention bornés et expliqués — 9 décembre 2026
 
 **Constat.** Dans « Profil professionnel » (praticien et coach dont le KYC n'est pas encore validé), vider
@@ -3241,7 +3283,7 @@ pour la mise à jour du profil. Seuls les messages changent, en français, ident
   `src/components/__tests__/ProfessionalProfileSection.test.tsx` (nouveau, 3 tests) : un champ vidé ou à
   150 km affiche le message sans appel à l'API ; une valeur valide est envoyée. Les deux premiers tests
   échouent sur le code antérieur.
-- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 345 tests ok, `npm run lint` ok,
+- Front : `npx tsc --noEmit -p tsconfig.app.json` ok, `npm test` 345 tests ok (347 après fusion de main et du §68), `npm run lint` ok,
   `npm run build` ok ; Playwright Chromium (`npx playwright test --project chromium --trace off`) 40/40.
 - API (`api/`) : `npm run typecheck` ok, `npm test -- --runInBand` 222 tests ok, `npm run lint` ok,
   `npm run build` ok ; `npm run test:e2e` complet sur `domicares_e2e` : 177 ok, 5 sautés (essais S3, sans
