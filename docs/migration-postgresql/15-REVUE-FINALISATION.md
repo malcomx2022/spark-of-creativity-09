@@ -3625,3 +3625,70 @@ Reproduit dans Chromium, fuseau Africa/Porto-Novo, sur la preview et l'API d'ori
 - L'API n'est pas modifiée.
 - Non vérifié : import du fichier dans Google Agenda, Outlook ou Apple Calendrier. La conformité est établie
   par la relecture du fichier avec `icalendar`.
+
+## 76. Tarifs : un seul par service, donc un seul montant possible à l'acceptation — 10 décembre 2026
+
+**Constat :**
+
+- À l'acceptation d'un rendez-vous, le montant payé est le tarif du praticien pour le service du rendez-vous.
+  Pour un coach, c'est le tarif « Coaching individuel » (`appointments.service.ts`, §70). La requête prend la
+  première ligne trouvée, sans ordre défini.
+- Rien n'empêchait deux tarifs pour le même service :
+  - ni la table `practitioner_rates` (pas de contrainte unique) ;
+  - ni `POST /practitioners/me/rates` ;
+  - ni `PATCH`, qui permet aussi de renommer un tarif vers un service déjà tarifé ;
+  - ni l'écran « Tarifs des Services », qui proposait tous les services à chaque ajout.
+  Le montant demandé au patient dépendait alors de la ligne renvoyée par PostgreSQL.
+- Reproduit dans Chromium à 390 px sur la preview et l'API d'origin/main, avec le coach de recette :
+  - ajouts de « Coaching Individuel » à 20 000, puis 30 000 XOF par la fenêtre, puis 9 000 XOF par `POST` : trois
+    201 ;
+  - la liste affiche les trois tarifs ; trois lignes en base.
+
+**Correction :**
+
+- `api/src/practitioners/schedule.service.ts` :
+  - `addRate` et `updateRate` refusent un service déjà tarifé. Réponse 409 : « Un tarif existe déjà pour ce
+    service : modifiez-le plutôt que d'en ajouter un autre » ;
+  - contrôle et écriture dans la même transaction, sous un verrou par praticien (`pg_advisory_xact_lock`, comme
+    les §73 et §74) ;
+  - la modification d'un tarif sans changer de service reste permise.
+- `PractitionerRatesSection` :
+  - l'ajout ne propose que les services sans tarif ; la modification propose aussi le service du tarif ;
+  - quand tous les services ont un tarif, « Ajouter un tarif » est désactivé et une phrase invite à modifier un
+    tarif existant ;
+  - le 409 éventuel reste affiché par le hook, comme les autres erreurs.
+- Pas de contrainte SQL : une base qui contient déjà des doublons devrait d'abord être dédoublonnée. Le choix
+  du tarif à l'acceptation n'est pas modifié.
+
+**Preuves :**
+
+- `api/test/practitioners.e2e-spec.ts`, nouveau test :
+  - second tarif pour un service : 409, une ligne ;
+  - `PATCH` vers un service déjà tarifé : 409, rien n'est modifié ;
+  - `PATCH` du prix en gardant son service : 200 ;
+  - quatre ajouts simultanés du même service : un 201, trois 409, une ligne.
+  - Sur origin/main, le fichier échoue (201 au lieu de 409, deux exécutions). Avec la correction : 19/19, trois
+    exécutions consécutives.
+- `src/components/__tests__/PractitionerRatesSection.test.tsx`, deux tests :
+  - les options de l'ajout excluent les services tarifés ;
+  - la modification garde le service du tarif ;
+  - tous les services tarifés : bouton désactivé avec sa description.
+  - Les deux échouent sur le composant d'origin/main.
+- Même parcours Chromium après correction :
+  - premier ajout 201 ;
+  - à la deuxième ouverture, « Coaching Individuel » n'est plus proposé ;
+  - `POST` direct : 409 ;
+  - la liste affiche un seul tarif (20 000 XOF), une seule ligne en base.
+  - Tarifs de test supprimés : le coach de recette revient à 0 tarif, comme avant le test.
+- Front :
+  - `npx tsc --noEmit -p tsconfig.app.json` ok ;
+  - `npm test` : 375 tests ok ;
+  - `npm run lint` ok, `npm run build` ok ;
+  - Playwright Chromium : 40/40.
+- API :
+  - `npm test -- --runInBand` : 222 tests ok ;
+  - `npm run build` ok ;
+  - `npm run test:e2e` sur `domicares_e2e` : 182 tests ok, 5 sautés (MinIO absent).
+- À vérifier en production : l'absence de doublons existants. Requête :
+  `select practitioner_id, service_type, count(*) from practitioner_rates group by 1, 2 having count(*) > 1`.
+  La correction n'en crée plus, mais ne supprime pas ceux qui existeraient.
