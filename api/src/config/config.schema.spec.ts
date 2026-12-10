@@ -101,3 +101,20 @@ describe('S3_PUBLIC_ENDPOINT (liens signés remis au navigateur)', () => {
   });
 });
 
+
+describe('MAPBOX_TOKEN (jeton exposé au navigateur)', () => {
+  it('facultatif ; vide ou blanc équivaut à absent', () => {
+    expect(loadConfig(base as NodeJS.ProcessEnv).MAPBOX_TOKEN).toBeUndefined();
+    expect(loadConfig({ ...base, MAPBOX_TOKEN: '' } as NodeJS.ProcessEnv).MAPBOX_TOKEN).toBeUndefined();
+    expect(loadConfig({ ...base, MAPBOX_TOKEN: '  ' } as NodeJS.ProcessEnv).MAPBOX_TOKEN).toBeUndefined();
+  });
+
+  it('accepte un jeton public pk. (espaces retirés)', () => {
+    expect(loadConfig({ ...prod, MAPBOX_TOKEN: ' pk.eyJ1IjoidGVzdCJ9.abc ' } as NodeJS.ProcessEnv).MAPBOX_TOKEN).toBe('pk.eyJ1IjoidGVzdCJ9.abc');
+  });
+
+  it('refuse un jeton secret sk. ou une valeur quelconque', () => {
+    expect(() => loadConfig({ ...prod, MAPBOX_TOKEN: 'sk.eyJ1IjoidGVzdCJ9.abc' } as NodeJS.ProcessEnv)).toThrow('jeton public Mapbox');
+    expect(() => loadConfig({ ...base, MAPBOX_TOKEN: 'mon-jeton' } as NodeJS.ProcessEnv)).toThrow('jeton public Mapbox');
+  });
+});

@@ -11,6 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { fetchPublicConfig, PUBLIC_CONFIG_QUERY_KEY, PUBLIC_CONFIG_STALE_TIME } from "@/lib/mapbox-token";
 import { toast } from "sonner";
 import { Settings, Key, RefreshCw, AlertCircle, CheckCircle2, Activity, Clock, History, Wifi, WifiOff, TrendingUp } from "lucide-react";
 import {
@@ -55,6 +56,16 @@ export function ApiManagementSection() {
       };
     },
   });
+
+  // Mapbox : jeton réellement servi par l'API (MAPBOX_TOKEN) ou intégré au build (VITE_MAPBOX_TOKEN).
+  const { data: publicConfig, isLoading: isLoadingPublicConfig } = useQuery({
+    queryKey: PUBLIC_CONFIG_QUERY_KEY,
+    queryFn: fetchPublicConfig,
+    staleTime: PUBLIC_CONFIG_STALE_TIME,
+  });
+  const buildMapboxToken = Boolean(import.meta.env.VITE_MAPBOX_TOKEN);
+  const apiMapboxToken = Boolean(publicConfig?.mapboxToken);
+  const mapboxConfigured = buildMapboxToken || apiMapboxToken;
 
   // Historique des changements de mode (depuis audit logs)
   const { data: modeHistory = [] } = useQuery({
@@ -444,16 +455,28 @@ export function ApiManagementSection() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-lg">
               <div className="flex items-center gap-3">
-                <Wifi className="h-5 w-5 text-green-500" />
+                {mapboxConfigured || isLoadingPublicConfig ? (
+                  <Wifi className="h-5 w-5 text-green-500" />
+                ) : (
+                  <WifiOff className="h-5 w-5 text-orange-500" />
+                )}
                 <div>
                   <p className="font-medium">Mapbox (Cartographie)</p>
                   <p className="text-sm text-muted-foreground">Service de cartes interactives</p>
                 </div>
               </div>
               <div className="flex gap-2">
-                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                  Opérationnel
-                </Badge>
+                {isLoadingPublicConfig ? (
+                  <Badge variant="outline">Vérification…</Badge>
+                ) : mapboxConfigured ? (
+                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                    Jeton configuré
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">
+                    Non configuré
+                  </Badge>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
@@ -626,15 +649,27 @@ export function ApiManagementSection() {
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                Pour mettre à jour le token Mapbox, veuillez utiliser l'outil de gestion des secrets
-                dans les paramètres du projet ou contacter un administrateur.
+                Le jeton Mapbox n'est pas modifiable depuis l'interface : il est lu au démarrage de l'API et
+                intégré au site au moment du build. Il se change sur le serveur, par l'équipe d'exploitation.
               </AlertDescription>
             </Alert>
-            <div className="space-y-3">
-              <p className="text-sm font-medium">Secret à configurer :</p>
-              <ul className="text-sm space-y-2 ml-4 list-disc">
-                <li><code className="bg-muted px-1">VITE_MAPBOX_TOKEN</code> - Token d'accès Mapbox</li>
+            <div className="space-y-2 text-sm">
+              <p className="font-medium">État actuel</p>
+              <ul className="space-y-1 ml-4 list-disc">
+                <li>API (<code className="bg-muted px-1">MAPBOX_TOKEN</code>) : {isLoadingPublicConfig ? 'vérification…' : apiMapboxToken ? 'configuré' : 'absent'}</li>
+                <li>Site (<code className="bg-muted px-1">VITE_MAPBOX_TOKEN</code>, au build) : {buildMapboxToken ? 'intégré' : 'absent'}</li>
               </ul>
+            </div>
+            <div className="space-y-2 text-sm">
+              <p className="font-medium">Procédure de mise à jour</p>
+              <ol className="space-y-1 ml-4 list-decimal">
+                <li>
+                  Renseigner <code className="bg-muted px-1">MAPBOX_TOKEN</code> dans <code className="bg-muted px-1">deploy/vps/.env</code>.
+                  Seul un jeton public <code className="bg-muted px-1">pk.…</code> est accepté (un jeton secret <code className="bg-muted px-1">sk.…</code> est refusé).
+                </li>
+                <li>Redémarrer le service <code className="bg-muted px-1">api</code> et reconstruire l'image <code className="bg-muted px-1">web</code>.</li>
+                <li>Dans le tableau de bord Mapbox, restreindre le jeton aux URL du site.</li>
+              </ol>
             </div>
           </div>
         </DialogContent>

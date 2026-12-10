@@ -3749,3 +3749,66 @@ séance et valide.
   `domicares_e2e`) : 17/17. Elle ne couvre pas spécifiquement les séances de groupe.
 - Le front n'est pas modifié. Il n'y a pas de comparaison avant/après dans le navigateur : ces courses ne se
   provoquent pas depuis l'interface sans contrôler l'ordre des transactions. Les tests e2e le font.
+
+## 78. Carte Mapbox : feuille de style unique, jeton public seul accepté, état réel affiché — 10 décembre 2026
+
+**Constat (relecture de l'intégration de la carte) :**
+
+- Le jeton suit une seule variable du VPS, `MAPBOX_TOKEN` : l'API la sert par `GET /config/public`
+  (`mapboxToken`), et `docker-compose.yml` l'intègre au bundle web au build (`VITE_MAPBOX_TOKEN`). Les écrans
+  prennent le jeton du build, sinon celui de l'API. Sans jeton, ils affichent un repli sans planter.
+- `LazyPractitionerMap` ajoutait au chargement du module une feuille `mapbox-gl.css` **v3.0.1** depuis le CDN
+  Mapbox. `PractitionerMap` importe déjà celle du paquet installé (3.32.0) : double chargement, deux versions
+  différentes, requête externe non couverte par le cache PWA.
+- `LocationSection` (bouton « Obtenir ma position GPS actuelle ») ne lisait que `VITE_MAPBOX_TOKEN`. Sur une
+  image web construite sans jeton, la carte fonctionnait par l'API, mais l'adresse n'était jamais retrouvée,
+  sans message d'erreur.
+- Administration, onglet API : badge « Opérationnel » écrit en dur, et un dialogue renvoyant à « l'outil de
+  gestion des secrets du projet » (héritage Lovable/Supabase) en citant `VITE_MAPBOX_TOKEN`.
+- `MAPBOX_TOKEN` acceptait n'importe quelle chaîne : un jeton secret `sk.…` aurait été publié par
+  `/config/public` et dans le bundle.
+
+**Correction :**
+
+- `src/components/LazyPractitionerMap.tsx` : injection de la feuille CDN retirée. Seul reste l'import du paquet.
+- `src/lib/mapbox-token.ts` (nouveau) : `resolveMapboxToken` prend le jeton du build, sinon celui de
+  `/config/public`. Clé de cache `['public-config']`, partagée avec `PractitionerTracking`.
+  - `LocationSection` l'utilise pour le géocodage inverse ; le jeton est encodé dans l'URL.
+- `src/components/admin/ApiManagementSection.tsx` : badge « Jeton configuré » / « Non configuré » selon le jeton
+  réellement disponible. Le dialogue indique l'état côté API et côté build, et la procédure réelle :
+  `MAPBOX_TOKEN` dans `deploy/vps/.env` (jeton `pk.`), redémarrage de `api`, reconstruction de `web`,
+  restriction du jeton aux URL du site dans le tableau de bord Mapbox.
+- `api/src/config/config.schema.ts` : `MAPBOX_TOKEN` vide ou blanc vaut « absent » (comme avant pour
+  `MAPBOX_TOKEN=`). Toute autre valeur doit commencer par `pk.`, sinon l'API refuse de démarrer
+  (« MAPBOX_TOKEN doit être un jeton public Mapbox »). Espaces de bord retirés.
+- `deploy/vps/.env.example` : commentaire sur le jeton public, la reconstruction de `web` et le refus de `sk.`.
+- Routes, structure de `/config/public` et composants de carte inchangés.
+
+**À vérifier avant le déploiement :** la valeur de `MAPBOX_TOKEN` sur le VPS (recette et production) doit
+commencer par `pk.`. Sinon, l'API ne démarre plus. Contrôle après déploiement :
+`curl -s https://domicares.life/api/config/public` doit renvoyer `"mapboxToken":"pk.…"`.
+
+**Preuves :**
+
+- `api/src/config/config.schema.spec.ts` : 3 tests ajoutés (vide ou blanc = absent, `pk.` accepté et nettoyé,
+  `sk.` et valeur quelconque refusés).
+- `api/test/practitioners.e2e-spec.ts` : `mapboxToken` de `/config/public` vaut `null` ou commence par `pk.`.
+- `src/lib/__tests__/mapbox-token.test.ts` (nouveau, 3 tests) : jeton du build sans appel réseau ; repli sur
+  l'API avec une seule requête (cache partagé) ; `null` sans jeton.
+- `src/components/__tests__/PractitionerProfileForms.test.tsx` : sans jeton au build, le bouton GPS retrouve
+  l'adresse avec le jeton de l'API, et l'enregistrement l'envoie. Ce test échoue sur le code d'avant.
+- Front :
+  - `npx tsc --noEmit -p tsconfig.app.json` ok ;
+  - `npm test` : 377 tests ok ;
+  - `npm run lint` ok, `npm run build` ok ;
+  - la feuille CDN `mapbox-gl-js/v3` n'apparaît plus dans `dist/`.
+- API :
+  - `npm run typecheck` ok ;
+  - `npm test -- --runInBand` : 225 tests ok ;
+  - `npm run build` ok.
+- e2e sur une base locale dédiée (PostgreSQL 16, `domicares_e2e_mapbox`) :
+  - `test/practitioners.e2e-spec.ts` et `test/academy-catalog.e2e-spec.ts` : 26/26 sans jeton ;
+  - `practitioners` : 18/18 avec `MAPBOX_TOKEN=pk.e2e` ;
+  - avec `MAPBOX_TOKEN=sk.secret`, l'API refuse de démarrer avec le message attendu.
+- Non vérifié : rendu de la carte dans un navigateur avec un vrai jeton (aucun jeton dans ce conteneur) ; valeur
+  du jeton sur le VPS ; restriction d'URL dans le tableau de bord Mapbox.

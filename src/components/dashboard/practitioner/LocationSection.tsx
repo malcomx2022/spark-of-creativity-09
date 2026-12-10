@@ -16,6 +16,7 @@ import { api } from '@/lib/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AddressSearchInput } from '@/components/AddressSearchInput';
+import { resolveMapboxToken } from '@/lib/mapbox-token';
 
 interface LocationSectionProps {
   practitionerId: string;
@@ -108,10 +109,10 @@ export function LocationSection({ practitionerId, practitionerData }: LocationSe
 
         // Essayer de récupérer l'adresse via geocoding inversé (Mapbox ou autre API)
         try {
-          const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN;
-          if (MAPBOX_TOKEN) {
+          const mapboxToken = await resolveMapboxToken(queryClient);
+          if (mapboxToken) {
             const response = await fetch(
-              `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?access_token=${MAPBOX_TOKEN}`
+              `https://api.mapbox.com/geocoding/v5/mapbox.places/${longitude},${latitude}.json?access_token=${encodeURIComponent(mapboxToken)}`
             );
 
             if (!response.ok) {

@@ -3,17 +3,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, MapPin } from 'lucide-react';
 import type { PractitionerLocation, UserLocation } from '@/types/practitioner';
 
-// Précharger le CSS Mapbox immédiatement
-if (typeof document !== 'undefined') {
-  const existingLink = document.querySelector('link[href*="mapbox-gl.css"]');
-  if (!existingLink) {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css';
-    document.head.appendChild(link);
-  }
-}
-
+// La feuille de style mapbox-gl est importée par PractitionerMap depuis le paquet installé : même
+// version que la bibliothèque, servie par le site (cache PWA) et non par le CDN Mapbox.
 const PractitionerMap = lazy(() => import('./PractitionerMap'));
 
 interface LazyPractitionerMapProps {
