@@ -1,7 +1,8 @@
 name: Supervision
 
 # Sondes externes toutes les 15 minutes (deploy/vps/supervision.sh externe) : /api/health (API et
-# base), page d'accueil, mode FedaPay attendu, échéance TLS ; recette en option. Le job échoue en
+# base), page d'accueil, mode FedaPay attendu, échéance TLS, jeton Mapbox (variable SUPERVISION_MAPBOX :
+# restreint par défaut, valide, ou 0) ; recette en option. Le job échoue en
 # cas de panne (notification GitHub) ; le secret SUPERVISION_ALERT_URL reçoit un POST {"text": …}
 # seulement au changement d'état (panne après succès, rétablissement après échec).
 # Les contrôles internes (conteneurs, sauvegardes, webhooks FedaPay, disque) tournent par cron sur
@@ -31,6 +32,7 @@ jobs:
         continue-on-error: true
         env:
           SUPERVISION_FEDAPAY_ENV: ${{ vars.SUPERVISION_FEDAPAY_ENV }}
+          SUPERVISION_MAPBOX: ${{ vars.SUPERVISION_MAPBOX }}
         run: bash deploy/vps/supervision.sh externe "${{ vars.SUPERVISION_URL || 'https://domicares.life' }}" | tee -a "$RUNNER_TEMP/sondes.txt"
       - name: Recette
         id: recette
@@ -38,6 +40,7 @@ jobs:
         continue-on-error: true
         env:
           SUPERVISION_PAGE_STATUS: '401'
+          SUPERVISION_MAPBOX: ${{ vars.SUPERVISION_MAPBOX }}
         run: bash deploy/vps/supervision.sh externe "${{ vars.SUPERVISION_RECETTE_URL }}" | tee -a "$RUNNER_TEMP/sondes.txt"
       - name: Alerte au changement d'état
         if: always()

@@ -3859,3 +3859,52 @@ commencer par `pk.`. Sinon, l'API ne démarre plus. Contrôle après déploiemen
   - `npm run lint` ok, `npm run build` ok ;
   - `npx playwright test --project chromium` : 40/40. Ces scénarios simulent `/api/config/public`.
 - Non lancé localement : projets WebKit (iPhone, iPad) de `test:browser`, couverts par la CI.
+
+## 80. Supervision : jeton Mapbox invalide ou non restreint détecté — 10 décembre 2026
+
+**Constat :**
+
+- Après le §78, contrôle sur la production :
+  - `curl https://domicares.life/api/config/public` renvoyait un jeton `pk.` ;
+  - Mapbox répondait `401 Not Authorized - Invalid Token`, avec ou sans `Referer`.
+- Le jeton avait été supprimé ou régénéré dans le compte Mapbox. Carte des praticiens, suivi du trajet,
+  recherche d'adresse et géocodage du praticien étaient hors service, et aucune sonde ne le signalait. La
+  validation du §78 ne contrôle que le préfixe `pk.`.
+- L'équipe a créé un nouveau jeton (accepté par Mapbox, HTTP 200). Il répondait aussi **200 sans `Referer`** :
+  il n'était pas encore restreint aux URL du site, donc utilisable par n'importe quel site et facturé au compte.
+
+**Correction :**
+
+- `deploy/vps/supervision.sh`, mode `externe` : nouveau contrôle `mapbox`.
+  - Il lit le jeton comme le navigateur (`GET /api/config/public`), puis demande à Mapbox le style chargé par la
+    carte (`styles/v1/mapbox/streets-v12`).
+  - Avec le `Referer` du site :
+    - 200 → OK ;
+    - 401 → KO « jeton refusé (supprimé ou régénéré) » ;
+    - 403 → KO « ajouter l'URL aux restrictions ».
+  - Jeton absent (`null`) : KO.
+  - Mode `restreint` (défaut), même requête sans `Referer` : 403 → OK ; 200 → KO « jeton accepté hors du
+    site ».
+  - Réglage `SUPERVISION_MAPBOX` : `restreint` (défaut), `valide` (validité seule), `0` (non vérifié).
+  - Le jeton n'est jamais écrit dans la sortie, qui part en alerte.
+- `.github/workflows/supervision.yml` : variable de dépôt `SUPERVISION_MAPBOX` transmise aux sondes
+  production et recette.
+- Document 07 §14 : contrôle et variable ajoutés au tableau et à l'activation.
+
+**Preuves :**
+
+- `bash -n deploy/vps/supervision.sh` ok (`shellcheck` absent du conteneur).
+- Faux `curl` placé dans le `PATH` (hors dépôt), qui simule l'API et Mapbox. Les 5 scénarios × 3 modes donnent
+  le résultat attendu :
+  - jeton restreint : OK, code 0 ;
+  - jeton ouvert : KO en mode `restreint`, OK en mode `valide` ;
+  - 401 et 403 : KO dans les deux modes ;
+  - jeton `null` : KO ;
+  - mode `0` : aucun contrôle.
+  - Le jeton n'apparaît dans aucune sortie.
+- Non vérifié par l'équipe : exécution réelle dans `supervision.yml` après fusion.
+
+**Conséquence attendue :** tant que le nouveau jeton n'est pas restreint, la sonde externe de production est
+KO (« jeton accepté hors du site ») et une alerte part au premier passage. Pour la faire repasser OK : ajouter
+`https://domicares.life`, `https://www.domicares.life` et `https://staging.domicares.life` aux URL
+restrictions du jeton.

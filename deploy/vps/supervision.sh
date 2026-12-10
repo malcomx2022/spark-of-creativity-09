@@ -7,7 +7,8 @@
 #   deploy/vps/supervision.sh interne [--alerte]     # sur le VPS, dans le clone, par cron
 #
 # externe : /api/health (API et base), page d'accueil, mode FedaPay attendu, échéance du
-#           certificat TLS. Détecte aussi un VPS injoignable.
+#           certificat TLS, jeton Mapbox servi au navigateur (accepté par Mapbox pour le site,
+#           refusé hors du site). Détecte aussi un VPS injoignable.
 # interne : conteneurs arrêtés ou unhealthy, fraîcheur et statut de la dernière sauvegarde,
 #           webhooks FedaPay en échec définitif, paiements sans aucun webhook reçu (webhook mal
 #           configuré, cas du webhook sandbox n° 1471), espace disque.
@@ -22,6 +23,8 @@
 #   SUPERVISION_PAGE_STATUS      code attendu pour « / » (défaut 200 ; 401 pour la recette protégée)
 #   SUPERVISION_FEDAPAY_ENV      sandbox | live : mode attendu de /api/payments/config (vide : non vérifié)
 #   SUPERVISION_TLS_MIN_DAYS     jours minimum avant expiration du certificat (défaut 14 ; 0 : non vérifié)
+#   SUPERVISION_MAPBOX           restreint (défaut) : jeton accepté avec le Referer du site et refusé sans ;
+#                                valide : seulement accepté pour le site ; 0 : non vérifié
 #   SUPERVISION_DISK_MAX         pourcentage d'occupation disque maximal (défaut 85)
 #   SUPERVISION_ALERT_URL        webhook d'alerte (Slack, Discord /slack, Mattermost, ntfy…)
 # =============================================================================
@@ -62,6 +65,8 @@ externe() {
     else ko "FedaPay : mode attendu $fedapay_env, reçu $(grep -o '"environment":"[a-z]*"' <<<"$body" || echo 'aucune réponse')"; fi
   fi
 
+  mapbox "$url"
+
   if [ "$tls_days" != 0 ] && [[ "$url" == https://* ]]; then
     local host end left
     host="${url#https://}"; host="${host%%/*}"
@@ -72,6 +77,38 @@ externe() {
       if [ "$left" -ge "$tls_days" ]; then ok "certificat TLS : $left jours restants"; else ko "certificat TLS de $host : $left jours restants (minimum $tls_days)"; fi
     fi
   fi
+}
+
+# Jeton Mapbox lu comme le navigateur (GET /api/config/public), puis présenté à Mapbox sur la ressource
+# chargée par la carte (style streets-v12). Le jeton n'est jamais affiché : les lignes partent en alerte.
+#   401 : jeton supprimé, régénéré ou invalide (carte et recherche d'adresse hors service) ;
+#   403 avec le Referer du site : restrictions d'URL qui excluent le site ;
+#   200 sans Referer (mode restreint) : jeton utilisable par n'importe quel site, facturé au compte.
+mapbox() {
+  local url="$1" mode body token style code
+  mode="$(setting SUPERVISION_MAPBOX restreint)"
+  [ "$mode" = 0 ] && return 0
+  body="$(curl -sS -m 15 "$url/api/config/public" 2>/dev/null || true)"
+  if grep -q '"mapboxToken":null' <<<"$body"; then ko "Mapbox : aucun jeton servi par $url/api/config/public (MAPBOX_TOKEN vide)"; return; fi
+  token="$(grep -o '"mapboxToken":"pk\.[A-Za-z0-9._-]*"' <<<"$body" | head -1 | cut -d'"' -f4)"
+  if [ -z "$token" ]; then ko "Mapbox : jeton illisible dans $url/api/config/public"; return; fi
+  style="https://api.mapbox.com/styles/v1/mapbox/streets-v12?access_token=$token"
+
+  code="$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -H "Referer: $url/" "$style" 2>/dev/null || echo 000)"
+  case "$code" in
+    200) ok "Mapbox : jeton accepté pour $url" ;;
+    401) ko "Mapbox : jeton refusé (HTTP 401, supprimé ou régénéré) : nouveau jeton pk. dans MAPBOX_TOKEN, redémarrer api, reconstruire web"; return ;;
+    403) ko "Mapbox : jeton refusé pour $url (HTTP 403) : ajouter $url aux URL restrictions du jeton"; return ;;
+    *) ko "Mapbox injoignable ou réponse inattendue : HTTP $code"; return ;;
+  esac
+
+  [ "$mode" = restreint ] || return 0
+  code="$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "$style" 2>/dev/null || echo 000)"
+  case "$code" in
+    403) ok "Mapbox : jeton restreint aux URL du site" ;;
+    200) ko "Mapbox : jeton accepté hors du site (aucune URL restriction) : le restreindre dans le tableau de bord Mapbox" ;;
+    *) ko "Mapbox : contrôle de restriction sans réponse attendue : HTTP $code" ;;
+  esac
 }
 
 # ---------------------------------------------------------------------------- interne
