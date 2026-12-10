@@ -368,6 +368,75 @@ describe('Medical record, reviews & payment methods (e2e)', () => {
     expect(forMe.json().stats.totalReviews).toBe(1);
   });
 
+  describe('avis simultanés (§81)', () => {
+    type Trx = Parameters<Parameters<DatabaseService['runAs']>[1]>[0];
+    async function waitForLockWaiter() {
+      for (let i = 0; i < 250; i++) {
+        const r = await sql<{ n: number }>`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`.execute(db.db);
+        if (r.rows[0].n > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error('aucune requête en attente du verrou');
+    }
+    /** `lock` prend un verrou, la requête démarre et l'attend, puis `change` s'applique et la transaction valide. */
+    async function whileLocked<T>(lock: (trx: Trx) => Promise<unknown>, request: () => Promise<T>, change: (trx: Trx) => Promise<unknown>) {
+      let locked!: () => void;
+      let release!: () => void;
+      const isLocked = new Promise<void>((resolve) => { locked = resolve; });
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      const holder = db.runAs({ role: 'service_role' }, async (trx) => {
+        await lock(trx);
+        locked();
+        await gate;
+        await change(trx);
+      });
+      await isLocked;
+      const pending = request();
+      try {
+        await waitForLockWaiter();
+      } finally {
+        release();
+        await holder;
+      }
+      return pending;
+    }
+
+    it('deux avis simultanés sur deux consultations : la note du praticien compte les deux', async () => {
+      await insertAppointment('race1', 'completed', isoDate(-5));
+      await insertAppointment('race2', 'completed', isoDate(-4));
+      // Avis visible restant après le test précédent : 3/5. L'autre transaction (avis 1/5 sur race1) tient la
+      // fiche du praticien, comme un avis en cours d'enregistrement, et écrit la moyenne qu'elle voit (2).
+      const res = await whileLocked(
+        (trx) => sql`select id from public.practitioners where id = ${nurseId} for no key update`.execute(trx),
+        () => app.inject({ method: 'POST', url: '/api/reviews', headers: auth('patient'), payload: { appointmentId: appointments['race2'], rating: 5 } }),
+        async (trx) => {
+          await trx.insertInto('reviews').values({ appointment_id: appointments['race1'], patient_id: userIds['patient'], practitioner_id: nurseId, rating: 1 }).execute();
+          await trx.updateTable('practitioners').set({ rating: 2 }).where('id', '=', nurseId).execute();
+        },
+      );
+      expect(res.statusCode).toBe(201);
+      // (3 + 1 + 5) / 3 = 3 : la moyenne inclut l'avis validé pendant l'attente.
+      expect(res.json().practitioner_rating).toBe(3);
+      expect(Number((await db.db.selectFrom('practitioners').select('rating').where('id', '=', nurseId).executeTakeFirstOrThrow()).rating)).toBe(3);
+    });
+
+    it('double envoi du même avis : le second reçoit 409, pas une erreur serveur', async () => {
+      await insertAppointment('race3', 'completed', isoDate(-6));
+      // Le premier envoi a verrouillé le rendez-vous et inséré son avis, sans avoir encore validé.
+      const res = await whileLocked(
+        async (trx) => {
+          await sql`select id from public.appointments where id = ${appointments['race3']} for no key update`.execute(trx);
+          await trx.insertInto('reviews').values({ appointment_id: appointments['race3'], patient_id: userIds['patient'], practitioner_id: nurseId, rating: 4 }).execute();
+        },
+        () => app.inject({ method: 'POST', url: '/api/reviews', headers: auth('patient'), payload: { appointmentId: appointments['race3'], rating: 4 } }),
+        async () => undefined,
+      );
+      expect(res.statusCode).toBe(409);
+      expect(res.json().message).toBe('Vous avez déjà évalué ce rendez-vous');
+      expect(await db.db.selectFrom('reviews').select('id').where('appointment_id', '=', appointments['race3']).execute()).toHaveLength(1);
+    });
+  });
+
   // ---------------------------------------------------------------------------
   // Moyens de paiement enregistrés
   // ---------------------------------------------------------------------------
