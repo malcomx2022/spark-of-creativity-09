@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { queryBoolean } from '../common/utils/query-boolean';
 
 const page = { page: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(1).max(100).default(20) };
 export const disputeStatusEnum = z.enum(['open', 'investigating', 'resolved', 'closed']);
@@ -19,7 +20,7 @@ export type DisputeMessageDto = z.infer<typeof disputeMessageSchema>;
 export const myDisputesQuerySchema = z.object({ status: disputeStatusEnum.optional(), ...page });
 export type MyDisputesQuery = z.infer<typeof myDisputesQuerySchema>;
 
-export const adminDisputesQuerySchema = z.object({ status: disputeStatusEnum.optional(), priority: priorityEnum.optional(), overdue: z.coerce.boolean().optional(), ...page });
+export const adminDisputesQuerySchema = z.object({ status: disputeStatusEnum.optional(), priority: priorityEnum.optional(), overdue: queryBoolean().optional(), ...page });
 export type AdminDisputesQuery = z.infer<typeof adminDisputesQuerySchema>;
 
 /** Ex updateDisputeMutation (OperationsSection) : prise en charge, résolution, réouverture, fermeture. */

@@ -4417,3 +4417,48 @@ En recette, l'administrateur avait 2 alertes `kyc` non lues et aucun badge.
 **Hors périmètre.**
 - Les autres alertes destinées aux administrateurs (litiges, rapprochements FedaPay, tickets de support) n'ont pas de badge d'onglet ; elles restent dans les notifications générales.
 - Au-delà de 200 alertes KYC non lues, le badge affiche « 99+ » et les plus anciennes sont lues aux ouvertures suivantes de l'onglet.
+
+## 90. API : booléens de chaîne de requête lus littéralement — 10 décembre 2026
+
+**Constat.** Le §87 a corrigé `unreadOnly`, mais deux autres paramètres utilisaient encore `z.coerce.boolean()`. Ce schéma convertit toute chaîne non vide en vrai, donc « false » était lu comme vrai :
+- `GET /practitioners?onlineOnly=false` (liste publique) ne renvoyait que les praticiens en ligne ;
+- `GET /admin/disputes?overdue=false` ne renvoyait que les litiges en retard.
+
+Une valeur quelconque (`onlineOnly=1`, `oui`) était aussi acceptée et activait le filtre. Le front actuel n'envoie pas « false », mais le contrat public de l'API était faux.
+
+En recette, les deux praticiens validés étant hors ligne, `onlineOnly=false` renvoyait 0 praticien, contre 2 sans paramètre.
+
+**Correction.**
+- `api/src/common/utils/query-boolean.ts` : `queryBoolean()` accepte seulement « true » ou « false », lus littéralement ; toute autre valeur est refusée (400).
+- Ce schéma est utilisé par `listPractitionersQuerySchema.onlineOnly`, `adminDisputesQuerySchema.overdue` et `listNotificationsQuerySchema.unreadOnly`. Ce dernier reprend la règle du §87, sans changement de comportement.
+- Plus aucun `z.coerce.boolean()` dans `api/src`.
+
+**Preuves.**
+- `api/src/common/utils/query-boolean.spec.ts` (3 cas, un par paramètre) : « true », « false » et absence sont lus correctement, « 1 » et « oui » sont refusés. Avec les anciens DTO : 2 échecs sur 3, `unreadOnly` étant déjà corrigé.
+- `api/test/practitioners.e2e-spec.ts` : avec le praticien hors ligne, `onlineOnly=true` l'exclut, `onlineOnly=false` le renvoie et `onlineOnly=1` renvoie 400.
+- `api/test/support-disputes.e2e-spec.ts` : avant l'escalade, `overdue=false` renvoie le litige qui n'est pas en retard.
+- Avec les anciens DTO : 2 échecs sur 27 dans ces deux fichiers.
+- Contrôles API :
+  - `npm run typecheck` : ok ;
+  - `npm test -- --runInBand` : 231/231 ;
+  - `npm run build` : ok ;
+  - `npm run test:e2e` (`domicares_e2e`) : 187 réussis, 5 ignorés.
+- Contrôles front (sans modification du front) :
+  - `tsc` : ok ;
+  - `npm run lint` : ok ;
+  - `npm test` : 408 tests ;
+  - `npm run build` : ok ;
+  - Playwright chromium : 40/40 ;
+  - recette chromium : 17/17.
+- API réelle sur la base `domicares_rev` (2 praticiens validés, hors ligne), en lecture seule :
+
+  | Requête | Avant (`origin/main`) | Après |
+  |---|---|---|
+  | `onlineOnly=false` | 0 | 2 |
+  | `onlineOnly=1` | 0 (200) | 400 |
+  | `onlineOnly=true` | 0 | 0 |
+  | sans paramètre | 2 | 2 |
+
+  La base de recette n'a pas de litige : le cas `overdue` est couvert par l'e2e.
+
+**Hors périmètre.** Aucun écran ne propose aujourd'hui un filtre « en retard » sur les litiges, ni « hors ligne » sur la liste publique : seul le contrat de l'API change.
