@@ -4309,8 +4309,6 @@ L'API offrait pourtant `GET /notifications/unread-count` et le filtre `unreadOnl
 
 ## 88. Notifications : accès aux notifications plus anciennes que les 50 dernières — 10 décembre 2026
 
-> Branche empilée sur le §87 (PR malcomx2022/spark-of-creativity-09#235), qui doit être fusionné d'abord.
-
 **Constat.** Le §87 a laissé ce point hors périmètre. `GET /notifications` renvoyait au plus les 50 dernières notifications, sans décalage. Dans l'onglet Notifications, une notification plus ancienne n'était donc accessible par aucun moyen : ni lisible, ni ouvrable, ni supprimable. Les non lues restaient accessibles par le filtre « Non lues » (§87), dans la même limite de 50.
 
 Avec 60 notifications récentes lues et 6 anciennes non lues, l'onglet affichait 50 notifications sans moyen d'aller plus loin.
