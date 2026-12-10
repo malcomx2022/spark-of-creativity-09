@@ -3692,3 +3692,60 @@ Reproduit dans Chromium, fuseau Africa/Porto-Novo, sur la preview et l'API d'ori
 - À vérifier en production : l'absence de doublons existants. Requête :
   `select practitioner_id, service_type, count(*) from practitioner_rates group by 1, 2 having count(*) > 1`.
   La correction n'en crée plus, mais ne supprime pas ceux qui existeraient.
+
+## 77. Séances de groupe : capacité tenue quand le coach la réduit pendant une inscription — 10 décembre 2026
+
+**Constat.** L'inscription à une séance de groupe (`register`) verrouillait la séance (`for update`) avant de
+compter les places. Deux écarts laissaient pourtant passer un inscrit au-delà de la capacité :
+
+- L'inscription lisait la séance (statut, capacité) dans `assertRegistrable`, **avant** de prendre le verrou.
+  Après l'attente du verrou, elle comparait les inscrits à une capacité périmée.
+- La modification par le coach (`PATCH /group-sessions/:id`, via `ownSession`) ne verrouillait pas la séance.
+  Elle comptait les inscrits, puis écrivait la nouvelle capacité. Une inscription validée entre les deux
+  n'était pas vue. La confirmation, l'annulation et la clôture lisaient aussi la séance sans verrou.
+
+Reproduit en e2e sur origin/main, avec un recouvrement réel. Une transaction du test tient le verrou de la
+séance. La requête se bloque dessus (attente constatée dans `pg_stat_activity`). La transaction change alors la
+séance et valide.
+
+- Réduction de la capacité de 3 à 1 pendant qu'un deuxième inscrit est validé : 200. La séance garde 2 inscrits
+  pour une capacité de 1.
+- Inscription pendant que la capacité passe de 3 à 2, avec 2 inscrits : 201. Trois inscrits pour 2 places, et
+  un paiement FedaPay créé pour la place en trop.
+- Inscription pendant l'annulation : **déjà rattrapée** sur origin/main.
+  - La création du paiement relit la séance et refuse (400 « Cette séance a été annulée »).
+  - L'inscription est ensuite retirée.
+  - Ce cas n'était pas un défaut. Le test le garde comme non-régression.
+
+**Correction.** `api/src/group-sessions/group-sessions.service.ts` :
+
+- `assertRegistrable` lit la séance avec `FOR UPDATE`. Le statut et la capacité sont lus une fois le verrou
+  obtenu.
+  - Le verrou séparé de `register` est retiré.
+  - `retryPayment` passe par le même chemin.
+- `ownSession` (modification, confirmation, annulation, clôture) lit aussi la séance avec `FOR UPDATE`. Le
+  comptage des inscrits fait ensuite ne bouge plus jusqu'au COMMIT.
+- Pas de changement de route, de message, de schéma SQL ni de front. Une inscription sur une séance annulée
+  s'arrête dès la lecture de la séance, avec le message existant « Cette séance a été annulée. ».
+
+**Preuves :**
+
+- `api/test/group-sessions-finance.e2e-spec.ts`, bloc « concurrence sur une séance (§77) », 3 tests :
+  - réduction pendant une inscription : 400 « Impossible de réduire la capacité sous le nombre d'inscrits (2) »,
+    capacité inchangée ;
+  - inscription pendant une réduction : 409 « Séance complète », aucune inscription ;
+  - inscription pendant l'annulation : 400, ni inscription ni paiement.
+  - Sur origin/main, deux exécutions :
+    - réduction : 200 au lieu de 400 ;
+    - inscription : 201 au lieu de 409 ;
+    - le troisième test échoue par contrecoup : le patient est déjà inscrit par le deuxième, d'où un 409.
+  - Avec la correction : 17/17, trois exécutions consécutives.
+- API :
+  - `npm run typecheck` ok ;
+  - `npm test -- --runInBand` : 222 tests ok ;
+  - `npm run build` ok, lint ok ;
+  - `npm run test:e2e` sur `domicares_e2e` : 185 tests ok, 5 sautés (MinIO absent).
+- Recette navigateur : `npm run test:recette -- --project chromium` (API et PostgreSQL locaux, base
+  `domicares_e2e`) : 17/17. Elle ne couvre pas spécifiquement les séances de groupe.
+- Le front n'est pas modifié. Il n'y a pas de comparaison avant/après dans le navigateur : ces courses ne se
+  provoquent pas depuis l'interface sans contrôler l'ordre des transactions. Les tests e2e le font.

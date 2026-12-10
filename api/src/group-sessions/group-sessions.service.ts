@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { sql, type Transaction } from 'kysely';
+import type { Transaction } from 'kysely';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { DB, GroupSession } from '../database/types';
 import { DispatchService } from '../notifications/dispatch.service';
@@ -58,7 +58,9 @@ export class GroupSessionsService {
 
   private async ownSession(trx: Transaction<DB>, userId: string, sessionId: string) {
     const coach = await this.coachOf(trx, userId);
-    const session = await trx.selectFrom('group_sessions').selectAll().where('id', '=', sessionId).executeTakeFirst();
+    // Document 15 §77 : modification, confirmation, annulation et clôture verrouillent la séance comme l'inscription.
+    // Le comptage des inscrits (capacité) et le statut lus ensuite ne bougent plus jusqu'au COMMIT.
+    const session = await trx.selectFrom('group_sessions').selectAll().where('id', '=', sessionId).forUpdate().executeTakeFirst();
     if (!session) throw new NotFoundException('Séance non trouvée');
     if (session.coach_id !== coach.id) throw new ForbiddenException('Cette séance ne vous appartient pas');
     return { coach, session };
@@ -271,8 +273,13 @@ export class GroupSessionsService {
   // ---------------------------------------------------------------------------
   // Patient : inscription + paiement, nouvelle tentative
   // ---------------------------------------------------------------------------
+  /**
+   * Document 15 §77 : la séance est lue sous verrou. Lue avant le verrou, elle pouvait être annulée ou voir sa
+   * capacité réduite pendant l'attente : l'inscription repartait alors du statut et de la capacité périmés
+   * (inscription et paiement sur une séance annulée, place au-delà de la capacité).
+   */
   private async assertRegistrable(trx: Transaction<DB>, sessionId: string) {
-    const session = await trx.selectFrom('group_sessions').selectAll().where('id', '=', sessionId).executeTakeFirst();
+    const session = await trx.selectFrom('group_sessions').selectAll().where('id', '=', sessionId).forUpdate().executeTakeFirst();
     if (!session) throw new NotFoundException('Séance non trouvée');
     const coach = await trx.selectFrom('practitioners').select(['id', 'name', 'user_id', 'kyc_status', 'kyc_validated_at']).where('id', '=', session.coach_id).executeTakeFirst();
     if (!coach || coach.kyc_status !== 'approved') throw new BadRequestException("Le coach n'est pas encore vérifié. L'inscription n'est pas possible.");
@@ -288,8 +295,8 @@ export class GroupSessionsService {
       const { session, coach } = await this.assertRegistrable(trx, sessionId);
       const profile = await trx.selectFrom('profiles').select('full_name').where('id', '=', userId).executeTakeFirst();
       const user = await trx.selectFrom('users').select('email').where('id', '=', userId).executeTakeFirstOrThrow();
-      // Réservation atomique : verrou sur la séance, comptage pending + paid (ex reserve_group_session_spot).
-      await sql`select id from public.group_sessions where id = ${sessionId} for update`.execute(trx);
+      // Réservation atomique : la séance est verrouillée par assertRegistrable, comptage pending + paid
+      // (ex reserve_group_session_spot).
       const existing = await trx.selectFrom('group_session_participants').select(['id', 'payment_status']).where('session_id', '=', sessionId).where('patient_id', '=', userId).executeTakeFirst();
       if (existing) {
         if (existing.payment_status === 'paid') throw new ConflictException('Vous êtes déjà inscrit à cette séance');
