@@ -3,7 +3,8 @@ import { isTrustedPushEndpoint } from './push-endpoint';
 
 export const listNotificationsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
-  unreadOnly: z.coerce.boolean().optional(),
+  // Document 15 §87 : `z.coerce.boolean()` lisait « false » comme vrai (chaîne non vide) ; valeur explicite exigée.
+  unreadOnly: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
 });
 export type ListNotificationsQuery = z.infer<typeof listNotificationsQuerySchema>;
 

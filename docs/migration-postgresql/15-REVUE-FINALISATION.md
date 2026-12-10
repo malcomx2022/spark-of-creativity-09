@@ -4249,3 +4249,60 @@ Les séances collectives n'étaient donc jamais comptées dans les revenus affic
   - Séance et inscriptions de test supprimées ensuite.
 
 **Hors périmètre.** L'administrateur ne dispose toujours pas d'écran pour cette liste. La route lui reste ouverte, avec la même règle de téléphone.
+
+## 87. Notifications : non lues comptées et listées au-delà des 50 dernières — 10 décembre 2026
+
+**Constat.** L'onglet « Notifications » (patient, praticien, coach) charge les 50 dernières notifications (`GET /notifications?limit=50`) et calculait tout sur cette page :
+- le badge du titre ;
+- la carte « Non lues » ;
+- le filtre « Non lues » ;
+- l'affichage du bouton « Tout marquer comme lu ».
+
+Dès que les 50 plus récentes étaient lues, une notification non lue plus ancienne n'était ni comptée, ni listée, et le bouton qui l'aurait marquée disparaissait. La carte « Total » affichait 50 au plus.
+
+L'API offrait pourtant `GET /notifications/unread-count` et le filtre `unreadOnly`, sans écran pour les utiliser. Côté API, `unreadOnly` était lu par `z.coerce.boolean()` : `unreadOnly=false` filtrait aussi les non lues, car toute chaîne non vide devient vraie.
+
+**Correction.**
+- `src/hooks/useNotifications.ts` :
+  - `NOTIFICATIONS_PAGE_LIMIT` (50) ;
+  - `useUnreadNotificationsCount` lit `GET /notifications/unread-count` ;
+  - `useUnreadNotifications` lit `GET /notifications?unreadOnly=true`, seulement quand le filtre « Non lues » est choisi ;
+  - les deux clés sont sous `['notifications', userId]` : le temps réel et les mutations existantes (lecture, tout lire, suppression) les rechargent sans changement.
+- `src/components/dashboard/NotificationsSection.tsx` :
+  - le badge, la carte « Non lues » et l'affichage de « Tout marquer comme lu » suivent le total de l'API ;
+  - le filtre « Non lues » liste les non lues renvoyées par l'API, avec un état de chargement ;
+  - « Actualiser » recharge aussi le compteur ;
+  - les cartes « Total » et « Lues » deviennent « Récentes (50 dernières au plus) » et « Lues parmi les récentes » ;
+  - à 320 px, les cartes ont des marges et des libellés réduits, avec retour à la ligne.
+- `api/src/notifications/notifications.dto.ts` : `unreadOnly` accepte seulement `true` ou `false`, lus littéralement. Les autres valeurs sont refusées (400).
+
+**Preuves.**
+- `src/components/dashboard/NotificationsSection.test.tsx`, nouveau cas : 50 notifications récentes lues et 2 non lues selon l'API. Il vérifie :
+  - le badge 2, la carte 2 et « Récentes » 50 ;
+  - que « Tout marquer comme lu » est proposé et appelé ;
+  - que le filtre « Non lues » active la requête dédiée et affiche l'ancienne notification, sans les récentes lues.
+  - Sur `origin/main` : 1 échec et 6 réussites.
+- `api/src/notifications/notifications.dto.spec.ts` (2 tests) : `unreadOnly=false` est lu `false` et une valeur ambiguë est refusée. Sur l'ancien schéma, les 2 échouent.
+- Contrôles front :
+  - `tsc` : ok ;
+  - `npm run lint` : ok ;
+  - `npm test` : 88 fichiers, 401 tests (89 fichiers, 404 tests après fusion de `main` avec le §86) ;
+  - `npm run build` : ok ;
+  - Playwright chromium : 40/40 ;
+  - recette chromium : 17/17.
+- Contrôles API :
+  - `npm run typecheck` : ok ;
+  - `npm test -- --runInBand` : 227/227 ;
+  - `npm run build` : ok ;
+  - `npm run test:e2e` (`domicares_e2e`) : 187 réussis, 5 ignorés. Un premier passage avait échoué en entier (`ECONNREFUSED`, PostgreSQL local arrêté) ; il a été relancé après redémarrage.
+- Navigateur Chromium, API réelle, base `domicares_rev`, patiente de recette. Données : 6 non lues existantes, plus 3 anciennes non lues et 52 récentes lues ajoutées.
+  - **Avant (`origin/main`, 390 px) :** titre sans badge, « Non lues » 0, pas de bouton « Tout marquer comme lu », filtre « Non lues » vide.
+  - **Après (320, 390 et 1280 px) :**
+    - badge 9 et carte « Non lues » 9 ;
+    - bouton présent ;
+    - le filtre « Non lues » liste les 3 anciennes ;
+    - « Tout marquer comme lu » ramène le compteur de l'API à 0 ;
+    - aucun débordement horizontal.
+  - Cet essai a aussi marqué comme lues les 6 notifications de recette existantes. Elles ont été remises en non lues par leur identifiant, et les 55 notifications de test supprimées : état final, 6 non lues comme avant l'essai.
+
+**Hors périmètre.** Il n'y a pas de pagination des notifications plus anciennes que les 50 dernières : l'API n'expose pas de décalage. L'espace administrateur garde sa propre lecture des 50 dernières pour les alertes KYC.
