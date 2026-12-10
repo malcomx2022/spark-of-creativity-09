@@ -1,4 +1,4 @@
-import type { GroupSessionRow } from "@/hooks/useGroupSessions";
+import { groupSessionAwaitingClosure, orderCoachSessions, type GroupSessionRow } from "@/hooks/useGroupSessions";
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ interface SessionsTabProps {
   isLoadingSessions: boolean;
   onCancelSession: (sessionId: string) => void;
   onConfirmSession: (sessionId: string) => void;
+  onCompleteSession: (sessionId: string) => void;
 }
 
 export default function SessionsTab({
@@ -21,6 +22,7 @@ export default function SessionsTab({
   isLoadingSessions,
   onCancelSession,
   onConfirmSession,
+  onCompleteSession,
 }: SessionsTabProps) {
   const [editingSession, setEditingSession] = useState<GroupSessionRow>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -34,13 +36,8 @@ export default function SessionsTab({
     }
   };
 
-  // Sort sessions by date (closest first)
-  const sortedSessions = useMemo(() => {
-    if (!sessions) return [];
-    return [...sessions].sort((a, b) => 
-      new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime()
-    );
-  }, [sessions]);
+  const sortedSessions = useMemo(() => orderCoachSessions(sessions ?? []), [sessions]);
+  const awaitingClosure = useMemo(() => sortedSessions.filter((s) => groupSessionAwaitingClosure(s)).length, [sortedSessions]);
 
   const displayedSessions = sortedSessions.slice(0, sessionsLimit);
   const hasMoreSessions = sortedSessions.length > sessionsLimit;
@@ -97,6 +94,13 @@ export default function SessionsTab({
         </div>
       ) : sortedSessions && sortedSessions.length > 0 ? (
         <>
+          {awaitingClosure > 0 && (
+            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              {awaitingClosure === 1
+                ? "1 séance passée attend votre clôture : ses revenus ne sont comptés qu'une fois la séance clôturée."
+                : `${awaitingClosure} séances passées attendent votre clôture : leurs revenus ne sont comptés qu'une fois la séance clôturée.`}
+            </p>
+          )}
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
               Affichage {displayedSessions.length} sur {sortedSessions.length} séances
@@ -111,6 +115,7 @@ export default function SessionsTab({
                 onEdit={handleEditSession}
                 onCancel={onCancelSession}
                 onConfirm={onConfirmSession}
+                onComplete={onCompleteSession}
               />
             ))}
           </div>

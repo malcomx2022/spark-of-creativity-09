@@ -35,87 +35,12 @@ interface SessionsPage {
  * L'API ne renvoie que les séances planifiées / confirmées dont la date n'est pas passée.
  */
 export function useGroupSessions(coachId?: string, page = 0, pageSize = 50) {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: sessions, isLoading } = useQuery({
     queryKey: ['group-sessions', coachId, page],
     queryFn: () => api.get<SessionsPage>('/group-sessions', { query: { coachId, page, limit: pageSize }, auth: false }),
     enabled: true
-  });
-
-  const cancelSession = useMutation({
-    mutationFn: async (sessionId: string) => {
-      await api.post(`/group-sessions/${sessionId}/cancel`, {});
-    },
-    onMutate: async (sessionId) => {
-      await queryClient.cancelQueries({ queryKey: ['group-sessions'] });
-
-      const previousSessions = queryClient.getQueryData<SessionsPage>(['group-sessions', coachId, page]);
-
-      queryClient.setQueryData<SessionsPage | undefined>(['group-sessions', coachId, page], (old) => {
-        if (!old?.data) return old;
-        return {
-          ...old,
-          data: old.data.filter((s) => s.id !== sessionId)
-        };
-      });
-
-      return { previousSessions };
-    },
-    onError: (err: unknown, sessionId, context) => {
-      queryClient.setQueryData(['group-sessions', coachId, page], context?.previousSessions);
-      toast({
-        title: "Erreur",
-        description: errorMessage(err),
-        variant: "destructive"
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group-sessions'] });
-      toast({
-        title: "Séance annulée",
-        description: "La séance a été annulée avec succès"
-      });
-    },
-  });
-
-  const confirmSession = useMutation({
-    mutationFn: async (sessionId: string) => {
-      await api.post(`/group-sessions/${sessionId}/confirm`, {});
-    },
-    onMutate: async (sessionId) => {
-      await queryClient.cancelQueries({ queryKey: ['group-sessions'] });
-
-      const previousSessions = queryClient.getQueryData<SessionsPage>(['group-sessions', coachId, page]);
-
-      queryClient.setQueryData<SessionsPage | undefined>(['group-sessions', coachId, page], (old) => {
-        if (!old?.data) return old;
-        return {
-          ...old,
-          data: old.data.map((s) =>
-            s.id === sessionId ? { ...s, status: 'confirmee' as const } : s
-          )
-        };
-      });
-
-      return { previousSessions };
-    },
-    onError: (err: unknown, sessionId, context) => {
-      queryClient.setQueryData(['group-sessions', coachId, page], context?.previousSessions);
-      toast({
-        title: "Erreur",
-        description: errorMessage(err),
-        variant: "destructive"
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group-sessions'] });
-      toast({
-        title: "Séance confirmée",
-        description: "La séance a été confirmée avec succès. Les participants inscrits ont été notifiés."
-      });
-    },
   });
 
   // Temps réel : séances et inscriptions (current_participants) via la passerelle Socket.IO de l'API
@@ -129,11 +54,102 @@ export function useGroupSessions(coachId?: string, page = 0, pageSize = 50) {
     sessions: sessions?.data || [],
     count: sessions?.count || 0,
     isLoading,
-    cancelSession: cancelSession.mutate,
+  };
+}
+
+/**
+ * La séance a commencé (date et heure de début passées), même règle que `GroupSessionsService.isPast` côté API :
+ * l'inscription est fermée et le coach peut la clôturer.
+ */
+export function groupSessionStarted(session: Pick<GroupSessionRow, 'scheduled_date' | 'start_time'>, now = new Date()): boolean {
+  return new Date(`${session.scheduled_date.slice(0, 10)}T${session.start_time}`) < now;
+}
+
+/** Séance ouverte (planifiée ou confirmée) dont l'heure de début est passée : elle attend la clôture du coach. */
+export function groupSessionAwaitingClosure(session: { scheduled_date: string; start_time: string; status: string | null }, now = new Date()): boolean {
+  return (session.status === 'planifiee' || session.status === 'confirmee') && groupSessionStarted(session, now);
+}
+
+const sessionStart = (s: GroupSessionRow) => new Date(`${s.scheduled_date.slice(0, 10)}T${s.start_time}`).getTime();
+
+/**
+ * Ordre d'affichage (document 15 §85) : d'abord les séances passées à clôturer, puis les séances à venir
+ * (la plus proche en premier), enfin l'historique (terminées, annulées, la plus récente en premier).
+ */
+export function orderCoachSessions(sessions: GroupSessionRow[], now = new Date()): GroupSessionRow[] {
+  const rank = (s: GroupSessionRow) => (groupSessionAwaitingClosure(s, now) ? 0 : (s.status === 'planifiee' || s.status === 'confirmee') && !groupSessionStarted(s, now) ? 1 : 2);
+  return [...sessions].sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? sessionStart(a) - sessionStart(b) : sessionStart(b) - sessionStart(a)));
+}
+
+export const COACH_GROUP_SESSIONS_LIMIT = 100;
+
+/**
+ * Séances du coach connecté, tous statuts : `GET /group-sessions/coach` (document 15 §85).
+ * Le tableau de bord lisait le catalogue public, limité aux séances ouvertes et non passées : une séance disparaissait
+ * le lendemain sans pouvoir être clôturée, alors que seules les séances « terminee » comptent dans les revenus
+ * (`GET /stats/coach`).
+ */
+export function useCoachGroupSessions(enabled: boolean) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ['group-sessions', 'coach'],
+    queryFn: () => api.get<SessionsPage>('/group-sessions/coach', { query: { page: 0, limit: COACH_GROUP_SESSIONS_LIMIT } }),
+    enabled,
+  });
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['group-sessions'] });
+    queryClient.invalidateQueries({ queryKey: ['coach-stats'] });
+  };
+  const onError = (err: unknown) => {
+    toast({ title: "Erreur", description: errorMessage(err), variant: "destructive" });
+  };
+
+  const cancelSession = useMutation({
+    mutationFn: (sessionId: string) => api.post(`/group-sessions/${sessionId}/cancel`, {}),
+    onError,
+    onSuccess: () => {
+      refresh();
+      toast({ title: "Séance annulée", description: "La séance a été annulée avec succès" });
+    },
+  });
+
+  const confirmSession = useMutation({
+    mutationFn: (sessionId: string) => api.post(`/group-sessions/${sessionId}/confirm`, {}),
+    onError,
+    onSuccess: () => {
+      refresh();
+      toast({ title: "Séance confirmée", description: "La séance a été confirmée avec succès. Les participants inscrits ont été notifiés." });
+    },
+  });
+
+  const completeSession = useMutation({
+    mutationFn: (sessionId: string) => api.post(`/group-sessions/${sessionId}/complete`, {}),
+    onError,
+    onSuccess: () => {
+      refresh();
+      toast({ title: "Séance clôturée", description: "La séance est terminée : ses revenus sont comptés dans votre tableau de bord." });
+    },
+  });
+
+  useEffect(() => {
+    if (!enabled) return;
+    return onTableChange(['group_sessions', 'group_session_participants'], () => {
+      queryClient.invalidateQueries({ queryKey: ['group-sessions', 'coach'] });
+    });
+  }, [enabled, queryClient]);
+
+  return {
+    sessions: query.data?.data ?? [],
+    count: query.data?.count ?? 0,
+    isLoading: query.isLoading,
     cancelSessionAsync: cancelSession.mutateAsync,
     isCancelling: cancelSession.isPending,
-    confirmSession: confirmSession.mutate,
     confirmSessionAsync: confirmSession.mutateAsync,
     isConfirming: confirmSession.isPending,
+    completeSessionAsync: completeSession.mutateAsync,
+    isCompleting: completeSession.isPending,
   };
 }
