@@ -4199,6 +4199,57 @@ Les séances collectives n'étaient donc jamais comptées dans les revenus affic
 - Le tableau de bord charge au plus 100 séances, la limite de la route. La pagination de l'historique reste à faire si un coach dépasse ce volume.
 - La liste des participants (`GET /group-sessions/:id/participants`) n'est toujours pas affichée au coach.
 
+## 86. Séances collectives : le coach consulte ses inscrits, sans le numéro des inscriptions non payées — 10 décembre 2026
+
+**Constat.**
+- **Aucun écran pour la liste.** `GET /group-sessions/:id/participants` (coach de la séance ou administrateur) existait, mais aucun écran ne l'utilisait. La carte du coach n'affichait que des compteurs (« 2/10 participants (1 payé, 1 en attente) »). Pour organiser la séance ou prévenir les inscrits, il ne voyait ni leurs noms ni leurs coordonnées.
+- **Téléphone transmis pour toutes les inscriptions.** La route renvoyait le téléphone du profil quel que soit l'état du paiement. Un patient qui avait seulement commencé une inscription (paiement en attente) ou avait été remboursé voyait donc son numéro transmis au coach.
+
+**Correction.**
+- API, `GroupSessionsService.listParticipants` :
+  - le champ `phone` vaut `null` sauf pour une inscription `paid` ;
+  - route, contrôle d'accès et structure de réponse inchangés ;
+  - nom et état du paiement restent transmis, nécessaires pour suivre les inscriptions.
+- Front :
+  - `useGroupSessionParticipants(sessionId, enabled)` dans `src/hooks/useGroupSessions.ts` : chargé à l'ouverture et rechargé lors d'une modification d'inscription (temps réel) ;
+  - nouvelle fenêtre `src/components/coach/GroupSessionParticipantsDialog.tsx` : nombre d'inscrits et de payés, puis pour chaque inscrit son nom, l'état « Payé », « Paiement en attente » ou « Remboursé » et la date d'inscription ;
+  - pour un inscrit payé seulement, un lien `tel:` vers son numéro ;
+  - états de chargement, d'erreur avec « Réessayer », et liste vide ;
+  - `GroupSessionCard` : bouton « Voir les participants » dans la vue coach. Son `aria-label` nomme la séance. La vue patient ne l'affiche pas.
+
+**Preuves.**
+- e2e `api/test/group-sessions-finance.e2e-spec.ts` : le participant en attente (p3) a désormais un téléphone dans son profil. La liste du coach doit renvoyer le numéro de p1 (payé) et `null` pour p3.
+  - Sur l'ancien service : échec, `Received: "+229…"`, le numéro de p3 était transmis.
+  - Avec la correction : 17/17.
+- Front `src/components/__tests__/GroupSessionParticipants.test.tsx` (3 tests) :
+  - ouverture de la liste (chargée seulement à l'ouverture), noms, états et lien `tel:` limité au payé ;
+  - erreur puis « Réessayer » et liste vide ;
+  - absence du bouton en vue patient.
+  - Sur `origin/main` : 2 échecs (bouton absent), 1 réussite (vue patient).
+- Contrôles front :
+  - `tsc` : ok ;
+  - `npm run lint` : ok ;
+  - `npm test` : 89 fichiers, 403 tests ;
+  - `npm run build` : ok ;
+  - Playwright chromium : 40/40 ;
+  - recette chromium (`domicares_e2e`) : 17/17.
+- Contrôles API :
+  - `npm run typecheck` : ok ;
+  - `npm test -- --runInBand` : 225/225 ;
+  - `npm run build` : ok ;
+  - `npm run test:e2e` (`domicares_e2e`) : le premier passage complet a signalé 1 échec non identifié (sortie tronquée), non reproduit sur les deux passages suivants (187 réussis, 5 ignorés).
+- Navigateur Chromium, API réelle et base `domicares_rev`. Données : une séance confirmée du coach de recette, avec patiente Alpha (payé) et patient Beta (en attente), tous deux avec un téléphone de profil.
+  - **Avant (`origin/main`) :** la route renvoie `pending:+229…762` et `paid:+229…761`, et l'écran n'a aucun bouton de liste.
+  - **Après (320, 390 et 1280 px) :**
+    - la route renvoie `pending:null` et `paid:+229…761` ;
+    - « Voir les participants » ouvre la liste des deux inscrits ;
+    - un seul lien `tel:`, celui de la patiente payée ;
+    - aucun débordement horizontal.
+  - Un chevauchement du bouton de fermeture avec le nom de la séance, vu à 390 px, a été corrigé (marge à droite de l'en-tête).
+  - Séance et inscriptions de test supprimées ensuite.
+
+**Hors périmètre.** L'administrateur ne dispose toujours pas d'écran pour cette liste. La route lui reste ouverte, avec la même règle de téléphone.
+
 ## 87. Notifications : non lues comptées et listées au-delà des 50 dernières — 10 décembre 2026
 
 **Constat.** L'onglet « Notifications » (patient, praticien, coach) charge les 50 dernières notifications (`GET /notifications?limit=50`) et calculait tout sur cette page :
@@ -4235,7 +4286,7 @@ L'API offrait pourtant `GET /notifications/unread-count` et le filtre `unreadOnl
 - Contrôles front :
   - `tsc` : ok ;
   - `npm run lint` : ok ;
-  - `npm test` : 88 fichiers, 401 tests ;
+  - `npm test` : 88 fichiers, 401 tests (89 fichiers, 404 tests après fusion de `main` avec le §86) ;
   - `npm run build` : ok ;
   - Playwright chromium : 40/40 ;
   - recette chromium : 17/17.

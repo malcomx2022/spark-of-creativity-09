@@ -70,7 +70,8 @@ describe('Group sessions & finance (e2e)', () => {
     await signup('coach', emails.coach, { userType: 'practitioner', practitionerType: 'coach_sportif' });
     await signup('p1', emails.p1, { phone: `+2299${suffix}6` });
     await signup('p2', emails.p2);
-    await signup('p3', emails.p3);
+    // Document 15 §86 : p3 garde une inscription en attente ; son numéro ne doit pas être transmis au coach.
+    await signup('p3', emails.p3, { phone: `+2299${suffix}5` });
     await signup('admin', emails.admin);
     await db.db.insertInto('user_roles').values([{ user_id: userIds['admin'], role: 'super_admin' }]).execute();
     const reg = await app.inject({
@@ -219,6 +220,14 @@ describe('Group sessions & finance (e2e)', () => {
     expect(notif).toBeDefined();
     const participantsList = await app.inject({ method: 'GET', url: `/api/group-sessions/${sessionId}/participants`, headers: auth('coach') });
     expect(participantsList.json().map((p: { payment_status: string }) => p.payment_status).sort()).toEqual(['paid', 'pending']);
+    // Document 15 §86 : le numéro n'est transmis au coach que pour une inscription payée.
+    const byStatus = Object.fromEntries(participantsList.json().map((p: { payment_status: string; phone: string | null; full_name: string | null }) => [p.payment_status, p]));
+    const profilePhone = async (key: string) => (await db.db.selectFrom('profiles').select('phone').where('id', '=', userIds[key]).executeTakeFirstOrThrow()).phone;
+    expect(await profilePhone('p3')).toBeTruthy();
+    expect(byStatus.paid.phone).toBe(await profilePhone('p1'));
+    expect(byStatus.pending.patient_id).toBe(userIds['p3']);
+    expect(byStatus.pending.phone).toBeNull();
+    expect(byStatus.pending.full_name).toBeTruthy();
     expect((await app.inject({ method: 'GET', url: `/api/group-sessions/${sessionId}/participants`, headers: auth('p1') })).statusCode).toBe(403);
   });
 

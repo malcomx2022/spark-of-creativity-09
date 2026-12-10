@@ -10,6 +10,7 @@ import { api, auth } from "@/lib/api";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "@/hooks/use-toast";
 import { groupSessionAwaitingClosure } from "@/hooks/useGroupSessions";
+import { GroupSessionParticipantsDialog } from "./GroupSessionParticipantsDialog";
 
 // Traductions des statuts
 const STATUS_LABELS: Record<string, string> = {
@@ -51,6 +52,7 @@ interface GroupSessionCardProps {
 
 export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, onComplete, isCoachView = false }: GroupSessionCardProps) {
   const [registerDialogOpen, setRegisterDialogOpen] = useState(false);
+  const [participantsOpen, setParticipantsOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isAlreadyRegistered, setIsAlreadyRegistered] = useState(false);
   const [isCheckingRegistration, setIsCheckingRegistration] = useState(true);
@@ -216,6 +218,28 @@ export function GroupSessionCard({ session, onEdit, onCancel, onConfirm, onCompl
             </span>
           </div>
         </div>
+
+        {isCoachView && (
+          <>
+            {/* Document 15 §86 : liste des inscrits (GET /group-sessions/:id/participants). */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              aria-label={`Voir les participants de « ${session.session_name} »`}
+              onClick={() => setParticipantsOpen(true)}
+            >
+              <Users className="h-4 w-4 mr-2" aria-hidden="true" />
+              Voir les participants
+            </Button>
+            <GroupSessionParticipantsDialog
+              sessionId={session.id}
+              sessionName={session.session_name}
+              open={participantsOpen}
+              onOpenChange={setParticipantsOpen}
+            />
+          </>
+        )}
 
         {isOverbooking && (
           <Badge variant="destructive" className="w-full justify-center">

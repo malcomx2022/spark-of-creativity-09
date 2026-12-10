@@ -153,3 +153,30 @@ export function useCoachGroupSessions(enabled: boolean) {
     isCompleting: completeSession.isPending,
   };
 }
+
+/** Ligne de `GET /group-sessions/:id/participants` ; `phone` n'est transmis que pour une inscription payée (§86). */
+export interface GroupSessionParticipant {
+  id: string;
+  patient_id: string;
+  payment_status: 'pending' | 'paid' | 'refunded' | null;
+  joined_at: string;
+  full_name: string | null;
+  phone: string | null;
+}
+
+/** Participants d'une séance du coach connecté (document 15 §86), chargés à l'ouverture de la liste. */
+export function useGroupSessionParticipants(sessionId: string, enabled: boolean) {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ['group-sessions', 'participants', sessionId],
+    queryFn: () => api.get<GroupSessionParticipant[]>(`/group-sessions/${sessionId}/participants`),
+    enabled,
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    return onTableChange(['group_session_participants'], () => {
+      queryClient.invalidateQueries({ queryKey: ['group-sessions', 'participants', sessionId] });
+    });
+  }, [enabled, queryClient, sessionId]);
+  return query;
+}
