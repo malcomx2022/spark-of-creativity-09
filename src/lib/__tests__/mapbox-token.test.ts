@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
-import { PUBLIC_CONFIG_QUERY_KEY, resolveMapboxToken } from '@/lib/mapbox-token';
+import { resolveMapboxToken } from '@/lib/mapbox-token';
+import { PUBLIC_CONFIG_QUERY_KEY } from '@/lib/public-config';
 
 // Jeton Mapbox : celui du build en priorité, sinon celui de GET /config/public (image web construite sans jeton).
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));

@@ -1,6 +1,6 @@
 import { LoadingState } from '@/components/LoadingState';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMapboxToken } from '@/hooks/usePublicConfig';
 import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,12 +12,6 @@ import { api, onTableChange, subscribeAppointment } from '@/lib/api';
 import type { PractitionerTrackingStatus } from '@/types/appointment';
 
 const PractitionerTrackingMap = lazy(() => import('./PractitionerTrackingMap'));
-
-const ENV_MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
-
-interface PublicConfig {
-  mapboxToken: string | null;
-}
 
 /** Colonnes de suivi de `GET /appointments/:id` (position renvoyée seulement pendant le trajet). */
 interface TrackedAppointment {
@@ -76,13 +70,7 @@ export function PractitionerTracking({ appointmentId, practitionerName, patientA
   const [status, setStatus] = useState<PractitionerTrackingStatus>(initialStatus);
   const [location, setLocation] = useState<{ lat: number; lng: number; updatedAt: string | null } | null>(null);
 
-  const { data: publicConfig } = useQuery({
-    queryKey: ['public-config'],
-    queryFn: () => api.get<PublicConfig>('/config/public', { auth: false }),
-    enabled: !ENV_MAPBOX_TOKEN,
-    staleTime: 24 * 60 * 60 * 1000,
-  });
-  const mapboxToken = ENV_MAPBOX_TOKEN || publicConfig?.mapboxToken || null;
+  const { mapboxToken } = useMapboxToken();
 
   const refreshTracking = useCallback(async () => {
     try {

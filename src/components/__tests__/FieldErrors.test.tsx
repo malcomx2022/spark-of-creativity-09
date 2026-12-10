@@ -58,7 +58,7 @@ it('formulaire de séance : chaque champ en erreur est invalide et décrit par s
 });
 
 it('adresse sans identifiant fourni : libellé et erreur reliés au champ', () => {
-  render(<AddressSearchInput label="Adresse" value="" onChange={vi.fn()} error="Adresse introuvable" />);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AddressSearchInput label="Adresse" value="" onChange={vi.fn()} error="Adresse introuvable" /></QueryClientProvider>);
   const field = screen.getByLabelText('Adresse');
   expect(field).toHaveAttribute('aria-invalid', 'true');
   expect(field).toHaveAccessibleDescription('Adresse introuvable');

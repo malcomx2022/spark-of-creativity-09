@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import { onlineMutationOptions } from '@/lib/api/mutation-policy';
+import { usePublicConfig } from '@/hooks/usePublicConfig';
+import type { PublicConfig } from '@/lib/public-config';
 
 /** DomiCares Academy (formations Akambi) — contrat des routes /api/academy/* et /api/admin/academy/*. */
 export type AcademyCourseType = 'E_LEARNING' | 'VISIO_CONFERENCE' | 'PRESENTIEL';
@@ -130,14 +132,11 @@ export function useAcademyCertificateDownload() {
   });
 }
 
+const selectAcademyEnabled = (config: PublicConfig) => config.academyEnabled === true;
+
 /** Onglet Academy affiché seulement si l'API l'annonce activée ; les droits restent contrôlés par /academy/*. */
 export function useAcademyEnabled() {
-  return useQuery({
-    queryKey: ['public-config'],
-    queryFn: () => api.get<{ academyEnabled?: boolean }>('/config/public', { auth: false }),
-    staleTime: 5 * 60_000,
-    select: (config) => config.academyEnabled === true,
-  });
+  return usePublicConfig(selectAcademyEnabled);
 }
 
 // --- Administration ---

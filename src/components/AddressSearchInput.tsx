@@ -5,6 +5,7 @@ import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { MapPin, Building2, Home, Loader2, Clock } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { useMapboxToken } from '@/hooks/usePublicConfig';
 import { cn } from '@/lib/utils';
 import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
 import { api } from '@/lib/api';
@@ -109,44 +110,31 @@ export function AddressSearchInput({
     }
   }, [recentSearches]);
 
-  // Récupérer le token Mapbox une seule fois
-  const [mapboxToken, setMapboxToken] = useState<string | null>(null);
-  const [tokenError, setTokenError] = useState(false);
+  // Jeton Mapbox : celui du build, sinon la configuration publique partagée (une seule requête pour tous les
+  // champs d'adresse et la carte, au lieu d'une par champ monté).
+  const { mapboxToken, isLoading: tokenLoading, isError: tokenFetchError } = useMapboxToken();
+  const tokenError = !tokenLoading && !mapboxToken;
 
   useEffect(() => {
-    const fetchToken = async () => {
-      try {
-        // Variable d'environnement en priorité, sinon configuration publique de l'API (ex get-mapbox-token)
-        const envToken = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
-        const token = envToken || (await api.get<{ mapboxToken: string | null }>('/config/public', { auth: false })).mapboxToken;
-
-        if (!token) {
-          setTokenError(true);
-          console.error('❌ Token Mapbox non configuré');
-          toast({
-            variant: 'destructive',
-            title: '⚙️ Configuration manquante',
-            description: 'Le service de recherche d\'adresse n\'est pas configuré. Veuillez contacter l\'administrateur pour activer le token Mapbox.',
-            duration: 7000,
-          });
-          return;
-        }
-        
-        setMapboxToken(token);
-      } catch (err) {
-        console.error('❌ Erreur lors du chargement du token Mapbox:', err);
-        setTokenError(true);
-        toast({
-          variant: 'destructive',
-          title: '❌ Erreur de configuration',
-          description: 'Impossible de charger la configuration de recherche d\'adresse. Vérifiez votre connexion internet.',
-          duration: 5000,
-        });
-      }
-    };
-    
-    fetchToken();
-  }, []);
+    if (tokenLoading || mapboxToken) return;
+    if (tokenFetchError) {
+      console.error('❌ Erreur lors du chargement du token Mapbox');
+      toast({
+        variant: 'destructive',
+        title: '❌ Erreur de configuration',
+        description: 'Impossible de charger la configuration de recherche d\'adresse. Vérifiez votre connexion internet.',
+        duration: 5000,
+      });
+      return;
+    }
+    console.error('❌ Token Mapbox non configuré');
+    toast({
+      variant: 'destructive',
+      title: '⚙️ Configuration manquante',
+      description: 'Le service de recherche d\'adresse n\'est pas configuré. Veuillez contacter l\'administrateur pour activer le token Mapbox.',
+      duration: 7000,
+    });
+  }, [tokenLoading, mapboxToken, tokenFetchError]);
 
   // Recherche Mapbox avec debounce
   const performSearch = useCallback(async (query: string) => {

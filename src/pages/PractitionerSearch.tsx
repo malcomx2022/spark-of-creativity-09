@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useMapboxToken } from '@/hooks/usePublicConfig';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import LazyPractitionerMap from '@/components/LazyPractitionerMap';
@@ -117,17 +118,8 @@ export default function PractitionerSearch() {
     );
   }, [logActivity]);
 
-  // Récupérer le token Mapbox via la configuration publique de l'API - priorité haute avec cache long
-  const { data: mapboxData, isLoading: isLoadingMapbox } = useQuery({
-    queryKey: ['mapbox-token'],
-    queryFn: () => api.get<{ mapboxToken: string | null; features: Record<string, boolean> }>('/config/public', { auth: false }),
-    staleTime: 1000 * 60 * 60 * 24, // Cache 24h car le token ne change pas souvent
-    gcTime: 1000 * 60 * 60 * 24, // Garder en cache 24h
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-  });
-
-  const mapboxToken = (import.meta.env.VITE_MAPBOX_TOKEN as string | undefined) || mapboxData?.mapboxToken || '';
+  // Jeton Mapbox : celui du build, sinon la configuration publique partagée (aucune requête si le build l'a).
+  const { mapboxToken, isLoading: isLoadingMapbox } = useMapboxToken();
 
   const {
     data: practitionersData = [],

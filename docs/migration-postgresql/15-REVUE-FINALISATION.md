@@ -3812,3 +3812,50 @@ commencer par `pk.`. Sinon, l'API ne démarre plus. Contrôle après déploiemen
   - avec `MAPBOX_TOKEN=sk.secret`, l'API refuse de démarrer avec le message attendu.
 - Non vérifié : rendu de la carte dans un navigateur avec un vrai jeton (aucun jeton dans ce conteneur) ; valeur
   du jeton sur le VPS ; restriction d'URL dans le tableau de bord Mapbox.
+
+## 79. Configuration publique : une seule requête et une seule entrée de cache pour tous les écrans — 10 décembre 2026
+
+**Constat (suite du §78) :**
+
+- `GET /config/public` était lu sous quatre formes :
+  - `['enabled-features']` (accueil, 30 min) ;
+  - `['mapbox-token']` (recherche de praticien, 24 h, même si le jeton était déjà dans le build) ;
+  - `['public-config']` (suivi du praticien, Academy, administration) ;
+  - un appel direct, hors cache, à chaque montage d'un `AddressSearchInput`. Le formulaire de rendez-vous,
+    l'inscription ou l'ajout d'adresse refaisaient donc la requête à chaque ouverture.
+- Les trois clés gardaient chacune leur copie de la même réponse, avec des durées de fraîcheur différentes.
+
+**Correction (front seulement) :**
+
+- `src/lib/public-config.ts` (nouveau) : type `PublicConfig`, clé unique `['public-config']`, fraîcheur
+  commune de 5 minutes, `fetchPublicConfig`, `getEnvMapboxToken`.
+  - 5 minutes : c'était la durée de l'Academy. Un drapeau modifié en administration apparaît sans recharger
+    la page.
+- `src/hooks/usePublicConfig.ts` (nouveau) :
+  - `usePublicConfig(select)` ;
+  - `useMapboxToken()` : jeton du build sans aucune requête, sinon jeton de l'API.
+- Écrans branchés sur ces hooks :
+  - `pages/Index.tsx` (fonctionnalités) ;
+  - `pages/PractitionerSearch.tsx` et `PractitionerTracking.tsx` (`useMapboxToken`) ;
+  - `hooks/useAcademy.ts` (`useAcademyEnabled`) ;
+  - `admin/ApiManagementSection.tsx` ;
+  - `AddressSearchInput.tsx` : mêmes messages « Configuration manquante » / « Erreur de configuration »,
+    affichés une fois la configuration chargée ou en échec.
+- `lib/mapbox-token.ts` (`resolveMapboxToken`, utilisé par `LocationSection`) lit la même entrée de cache.
+- API, route et réponse inchangées.
+
+**Preuves :**
+
+- `src/hooks/__tests__/usePublicConfig.test.tsx` (nouveau, 3 tests) :
+  - fonctionnalités, jeton Mapbox, Academy et deux champs d'adresse montés ensemble : **une seule** requête
+    `/config/public`. Avant la correction, chaque champ d'adresse ajoutait la sienne ;
+  - jeton intégré au build : aucune requête ;
+  - aucun jeton : `null` une fois chargé.
+- `AddressSearchInput.test.tsx` et `FieldErrors.test.tsx` montent le champ sous un `QueryClientProvider`, comme
+  dans `App.tsx`.
+- Front :
+  - `npx tsc --noEmit -p tsconfig.app.json` ok ;
+  - `npm test` : 382 tests ok ;
+  - `npm run lint` ok, `npm run build` ok ;
+  - `npx playwright test --project chromium` : 40/40. Ces scénarios simulent `/api/config/public`.
+- Non lancé localement : projets WebKit (iPhone, iPad) de `test:browser`, couverts par la CI.
