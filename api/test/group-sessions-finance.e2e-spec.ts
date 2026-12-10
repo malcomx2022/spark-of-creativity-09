@@ -574,4 +574,86 @@ describe('Group sessions & finance (e2e)', () => {
     expect(adminNotif).toBeDefined();
     expect((await app.inject({ method: 'GET', url: `/api/group-sessions/${sessionId}` })).statusCode).toBe(404);
   });
+
+  // ---------------------------------------------------------------------------
+  // Document 15 §77 : la séance est lue sous verrou par l'inscription et par les actions du coach.
+  // Une transaction du test tient le verrou de la séance ; la requête se bloque dessus (attente constatée
+  // dans pg_stat_activity), puis la transaction change la séance et valide : la requête doit voir ce changement.
+  // ---------------------------------------------------------------------------
+  describe('concurrence sur une séance (§77)', () => {
+    let raceSession = '';
+    const register = (key: string) => app.inject({ method: 'POST', url: `/api/group-sessions/${raceSession}/register`, headers: auth(key), payload: { paymentMethod: 'mtn', phoneNumber: '+22997000001' } });
+    const registered = async (key: string) => (await db.db.selectFrom('group_session_participants').select('id').where('session_id', '=', raceSession).where('patient_id', '=', userIds[key]).execute()).length;
+
+    async function waitForLockWaiter() {
+      for (let i = 0; i < 250; i++) {
+        const r = await sql<{ n: number }>`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`.execute(db.db);
+        if (r.rows[0].n > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error('aucune requête en attente du verrou de la séance');
+    }
+
+    /** Tient le verrou de la séance pendant `request`, puis applique `change` et valide. */
+    async function whileLocked<T>(request: () => Promise<T>, change: (trx: Parameters<Parameters<DatabaseService['runAs']>[1]>[0]) => Promise<unknown>) {
+      let locked!: () => void;
+      let release!: () => void;
+      const isLocked = new Promise<void>((resolve) => { locked = resolve; });
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      const holder = db.runAs({ role: 'service_role' }, async (trx) => {
+        await sql`select id from public.group_sessions where id = ${raceSession} for update`.execute(trx);
+        locked();
+        await gate;
+        await change(trx);
+      });
+      await isLocked;
+      const pending = request();
+      try {
+        await waitForLockWaiter();
+      } finally {
+        release();
+        await holder;
+      }
+      return pending;
+    }
+
+    beforeAll(async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/group-sessions', headers: auth('coach'), payload: { sessionName: 'Course du soir', sessionType: 'groupe', maxParticipants: 3, minParticipants: 1, scheduledDate: futureDate(6), startTime: '18:00', endTime: '19:00', pricePerPerson: PRICE, location: 'Stade de l’Amitié, Cotonou' } });
+      expect(res.statusCode).toBe(201);
+      raceSession = res.json().id;
+      expect((await register('p1')).statusCode).toBe(201);
+    });
+
+    it('capacité réduite par le coach pendant une inscription : la réduction voit l’inscrit de plus et est refusée', async () => {
+      const shrink = await whileLocked(
+        () => app.inject({ method: 'PATCH', url: `/api/group-sessions/${raceSession}`, headers: auth('coach'), payload: { maxParticipants: 1 } }),
+        (trx) => trx.insertInto('group_session_participants').values({ session_id: raceSession, patient_id: userIds['p2'], payment_status: 'pending' }).execute(),
+      );
+      expect(shrink.statusCode).toBe(400);
+      expect(shrink.json().message).toBe("Impossible de réduire la capacité sous le nombre d'inscrits (2)");
+      const row = await db.db.selectFrom('group_sessions').select('max_participants').where('id', '=', raceSession).executeTakeFirstOrThrow();
+      expect(row.max_participants).toBe(3);
+    });
+
+    it('inscription pendant une réduction de capacité : la place n’existe plus', async () => {
+      // État indépendant du test précédent : capacité 3, deux inscrits (p1, p2).
+      await db.runAs({ role: 'service_role' }, (trx) => trx.updateTable('group_sessions').set({ max_participants: 3 }).where('id', '=', raceSession).execute());
+      const late = await whileLocked(() => register('p3'), (trx) => trx.updateTable('group_sessions').set({ max_participants: 2 }).where('id', '=', raceSession).execute());
+      expect(late.statusCode).toBe(409);
+      expect(late.json().message).toBe('Séance complète - Plus de places disponibles');
+      expect(await registered('p3')).toBe(0);
+    });
+
+    // Sur origin/main, ce cas était déjà rattrapé plus loin (création du paiement, puis retrait de l'inscription) :
+    // le test garde ce comportement ; l'inscription s'arrête désormais dès la lecture de la séance.
+    it('inscription pendant l’annulation : refusée, ni inscription ni paiement sur la séance annulée', async () => {
+      await db.runAs({ role: 'service_role' }, (trx) => trx.updateTable('group_sessions').set({ max_participants: 3 }).where('id', '=', raceSession).execute());
+      const late = await whileLocked(() => register('p3'), (trx) => trx.updateTable('group_sessions').set({ status: 'annulee' }).where('id', '=', raceSession).execute());
+      expect(late.statusCode).toBe(400);
+      expect(late.json().message).toMatch(/^Cette séance a été annulée/);
+      expect(await registered('p3')).toBe(0);
+      const payments = await db.db.selectFrom('payments').select('id').where('appointment_id', 'like', `group_session_${raceSession}_%`).where('patient_id', '=', userIds['p3']).execute();
+      expect(payments).toHaveLength(0);
+    });
+  });
 });
