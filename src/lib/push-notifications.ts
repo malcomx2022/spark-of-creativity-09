@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { devLog } from '@/lib/dev-log';
 
 /** Clé publique VAPID fournie par l'API (`GET /api/push/vapid-public-key`), plus de clé en dur. */
 async function getVapidPublicKey(): Promise<string> {
@@ -51,7 +52,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   }
 
   const permission = await Notification.requestPermission();
-  console.log('Notification permission:', permission);
+  devLog('Notification permission:', permission);
   return permission;
 }
 
@@ -67,7 +68,7 @@ async function registerServiceWorker(): Promise<ServiceWorkerRegistration> {
     const registration = await navigator.serviceWorker.register('/sw.js', {
       scope: '/',
     });
-    console.log('Service Worker registered:', registration);
+    devLog('Service Worker registered:', registration);
     
     // Wait for the service worker to be ready
     await navigator.serviceWorker.ready;
@@ -92,7 +93,7 @@ export async function subscribeToPush(userId: string): Promise<boolean> {
     // Request permission
     const permission = await requestNotificationPermission();
     if (permission !== 'granted') {
-      console.log('Notification permission denied');
+      devLog('Notification permission denied');
       return false;
     }
 
@@ -105,7 +106,7 @@ export async function subscribeToPush(userId: string): Promise<boolean> {
       applicationServerKey: urlBase64ToUint8Array(await getVapidPublicKey()) as unknown as BufferSource,
     });
 
-    console.log('Push subscription:', subscription);
+    devLog('Push subscription:', subscription);
 
     // Save subscription via the API (table push_subscriptions, upsert user_id + endpoint)
     const subscriptionData = subscription.toJSON();
@@ -117,7 +118,7 @@ export async function subscribeToPush(userId: string): Promise<boolean> {
       userAgent: navigator.userAgent,
     });
 
-    console.log('Push subscription saved successfully');
+    devLog('Push subscription saved successfully');
     return true;
   } catch (error) {
     console.error('Error subscribing to push:', error);
@@ -140,7 +141,7 @@ export async function unsubscribeFromPush(userId: string): Promise<void> {
     if (subscription) {
       // Unsubscribe from push
       await subscription.unsubscribe();
-      console.log('Unsubscribed from push');
+      devLog('Unsubscribed from push');
 
       // Remove from database via the API
       void userId;

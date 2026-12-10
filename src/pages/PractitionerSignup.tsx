@@ -35,6 +35,7 @@ import {
   clearPendingRegistration,
   hasPendingRegistrationForUser
 } from "@/lib/registration-recovery";
+import { devLog } from '@/lib/dev-log';
 
 interface SignupFormData {
   firstName: string;
@@ -752,7 +753,7 @@ export default function PractitionerSignup() {
             documents: documentsBase64
           });
 
-          console.log('⏱️ Timeout - Inscription sauvegardée pour récupération, userId:', userId);
+          devLog('⏱️ Timeout - Inscription sauvegardée pour récupération, userId:', userId);
 
           // Le compte auth est créé, on redirige vers la page de succès
           // L'utilisateur pourra finaliser via /complete-registration si nécessaire
@@ -872,7 +873,7 @@ export default function PractitionerSignup() {
           documents: documentsBase64
         });
 
-        console.log('⚠️ Inscription sauvegardée pour récupération, userId:', userId);
+        devLog('⚠️ Inscription sauvegardée pour récupération, userId:', userId);
 
         // Afficher toast avec les détails
         toast({

@@ -45,6 +45,7 @@ import {
   HelpCircle,
   TrendingUp,
 } from "lucide-react";
+import { devLog } from '@/lib/dev-log';
 
 interface PaymentInfoSectionProps {
   practitionerId: string;
@@ -294,7 +295,7 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
     // ✅ AMÉLIORATION P1-3: Ne pas écraser les modifications en cours de l'utilisateur
     // Seulement réinitialiser si pas de changements non sauvegardés
     if (formContext.hasChanges) {
-      console.log('Form has unsaved changes, skipping reset');
+      devLog('Form has unsaved changes, skipping reset');
       return;
     }
 

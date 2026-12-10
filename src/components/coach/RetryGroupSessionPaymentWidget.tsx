@@ -20,6 +20,7 @@ import { clearPersistedPaymentState } from '@/lib/payment-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { devLog } from '@/lib/dev-log';
 
 type PaymentMethod = 'mtn' | 'moov';
 
@@ -141,7 +142,7 @@ export function RetryGroupSessionPaymentWidget({
       const txId = parseInt(String(result.transactionId));
       setTransactionId(txId);
 
-      console.log('Retry payment transaction created:', txId);
+      devLog('Retry payment transaction created:', txId);
       
     } catch (error) {
       console.error('Retry payment error:', error);
@@ -198,7 +199,7 @@ export function RetryGroupSessionPaymentWidget({
   // Initialize FedaPay widget
   useEffect(() => {
     if (paymentStatus === 'pending' && transactionId && fedapayConfig && fedapayScriptLoaded && containerRef.current && !widgetInitialized) {
-      console.log('Initializing FedaPay widget for retry:', transactionId);
+      devLog('Initializing FedaPay widget for retry:', transactionId);
       
       if (containerRef.current) {
         containerRef.current.innerHTML = '';
@@ -230,7 +231,7 @@ export function RetryGroupSessionPaymentWidget({
             container: '#fedapay-retry-container',
             onComplete: async (data: import("@/lib/fedapay-widget").FedaPayCompletePayload) => {
               const { onSuccess, onComplete, onOpenChange, queryClient } = completion.current;
-              console.log('FedaPay onComplete:', data);
+              devLog('FedaPay onComplete:', data);
               
               const isSuccess = data.reason === "CHECKOUT COMPLETE" || 
                                data.reason === 1 || 

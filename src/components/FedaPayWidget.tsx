@@ -19,6 +19,7 @@ import { MOBILE_MONEY_PROVIDERS, formatAmount } from '@/lib/payment-config';
 import { normalizePhoneNumber } from '@/lib/phone-utils';
 import { clearPersistedPaymentState, setPersistedPaymentState } from '@/lib/payment-storage';
 import { useQueryClient } from '@tanstack/react-query';
+import { devLog } from '@/lib/dev-log';
 
 type PaymentMethod = 'mtn' | 'moov';
 
@@ -220,7 +221,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
         throw new Error('Vous devez être connecté pour effectuer un paiement');
       }
 
-      console.log('Creating payment transaction...');
+      devLog('Creating payment transaction...');
 
       // POST /payments (ex Edge Function create-payment) : transaction FedaPay + enregistrement du paiement
       let result: { transactionId?: string | number; paymentId?: string; paymentUrl?: string; token?: string } | null = null;
@@ -237,7 +238,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
         // 409 : un paiement est déjà en attente pour ce rendez-vous → proposer son annulation
         if (isApiError(error, 409)) {
           const body = (error.body ?? {}) as { paymentId?: string; message?: string; error?: string };
-          console.log('409 error detected, showing cancel button');
+          devLog('409 error detected, showing cancel button');
           setIsProcessing(false);
           setPaymentStatus('error');
 
@@ -318,7 +319,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
         throw new Error('Configuration de paiement non disponible');
       }
 
-      console.log('Payment transaction created successfully:', {
+      devLog('Payment transaction created successfully:', {
         transactionId: txId,
         environment: fedapayConfig.environment,
         amount
@@ -392,7 +393,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
   // Initialize FedaPay widget when we have transactionId
   useEffect(() => {
     if (paymentStatus === 'pending' && transactionId && fedapayConfig && containerRef.current && !widgetInitialized) {
-      console.log('Initializing FedaPay widget with transaction:', transactionId);
+      devLog('Initializing FedaPay widget with transaction:', transactionId);
 
       // Vérifier si le script a eu une erreur de chargement
       if (fedapayLoadError) {
@@ -408,7 +409,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
 
       // Attendre que le script soit chargé
       if (!fedapayScriptLoaded) {
-        console.log('Waiting for FedaPay script to load...');
+        devLog('Waiting for FedaPay script to load...');
         return;
       }
 
@@ -446,7 +447,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
             container: '#fedapay-container',
             onComplete: async (data: import("@/lib/fedapay-widget").FedaPayCompletePayload) => {
               const { onSuccess, onComplete, onOpenChange, addPaymentMethod, queryClient, saveMethod, paymentMethod } = completion.current;
-              console.log('FedaPay onComplete:', data);
+              devLog('FedaPay onComplete:', data);
               
               // Check for successful payment - FedaPay returns "CHECKOUT COMPLETE" as string
               const isSuccess = data.reason === "CHECKOUT COMPLETE" || 
@@ -454,7 +455,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
                                data.transaction?.status === "approved";
               
               if (isSuccess) {
-                console.log('Payment completed successfully');
+                devLog('Payment completed successfully');
                 setPaymentStatus('success');
                 setIsProcessing(false);
 
@@ -471,7 +472,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
                         phoneNumber: sanitizedPhone,
                         setAsDefault: true,
                       });
-                      console.log('Payment method saved successfully');
+                      devLog('Payment method saved successfully');
                     }
                   } catch (saveError) {
                     console.error('Failed to save payment method:', saveError);
@@ -486,7 +487,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
                     await new Promise(resolve => setTimeout(resolve, 1500));
                     
                     // Forcer la synchronisation du statut avec FedaPay
-                    console.log('Syncing payment status with FedaPay...');
+                    devLog('Syncing payment status with FedaPay...');
                     const payments = (await api.get<{ id: string; status: string }[]>('/payments', { query: { appointmentId } }))
                       .filter((p) => ['initiated', 'pending'].includes(p.status));
 
@@ -498,7 +499,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
                     await new Promise(resolve => setTimeout(resolve, 1500));
                     
                     // Invalider et refetch les queries
-                    console.log('Refreshing data...');
+                    devLog('Refreshing data...');
                     await queryClient.invalidateQueries({ queryKey: ['payments'] });
                     await queryClient.invalidateQueries({ queryKey: ['appointments'] });
                     await queryClient.invalidateQueries({ queryKey: ['patient-appointments'] });
@@ -526,7 +527,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
                   onOpenChange(false);
                 }, 4000);
               } else if (data.reason === 2 || data.reason === "DIALOG_DISMISSED") {
-                console.log('Payment dialog dismissed');
+                devLog('Payment dialog dismissed');
                 setPaymentStatus('error');
                 setIsProcessing(false);
                 
@@ -540,7 +541,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
           });
           
           setWidgetInitialized(true);
-          console.log('FedaPay widget initialized successfully');
+          devLog('FedaPay widget initialized successfully');
         } catch (error) {
           console.error('Error initializing FedaPay widget:', error);
           setPaymentStatus('error');

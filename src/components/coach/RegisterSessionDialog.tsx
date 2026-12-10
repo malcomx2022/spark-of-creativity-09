@@ -1,4 +1,5 @@
 import { GroupSessionPaymentWidget } from "./GroupSessionPaymentWidget";
+import { devLog } from "@/lib/dev-log";
 
 interface RegisterSessionDialogProps {
   open: boolean;
@@ -22,10 +23,10 @@ export function RegisterSessionDialog({ open, onOpenChange, session }: RegisterS
       onOpenChange={onOpenChange}
       session={session}
       onSuccess={() => {
-        console.log('✅ Inscription et paiement réussis');
+        devLog('✅ Inscription et paiement réussis');
       }}
       onComplete={() => {
-        console.log('✅ Processus complété');
+        devLog('✅ Processus complété');
       }}
     />
   );
