@@ -201,3 +201,49 @@ test('espace patient : « Paiement requis » renvoie vers la carte, sans débord
   await expect(focused).toBeInViewport();
   expect(errors).toEqual([]);
 });
+
+// Document 15 §104 : un second clic sur « Payer » pendant qu'un paiement est ouvert (409 PAYMENT_IN_PROGRESS)
+// n'affiche plus « Le paiement a échoué » : la fenêtre propose « Vérifier le paiement » et « Annuler et réessayer »,
+// lisibles et sans débordement sur petit écran.
+test('paiement déjà ouvert : vérifier ou annuler depuis la fenêtre de paiement, sans débordement', async ({ page, context }) => {
+  await isolateServices(context);
+  const user = { id: 'test-patient', email: 'patient@test.invalid', metadata: { full_name: 'Nom long de validation navigateur', patient_onboarding_completed: true }, createdAt: new Date().toISOString() };
+  await context.addInitScript(session => localStorage.setItem('domicares.session', JSON.stringify(session)), { user, accessToken: 'fixture', refreshToken: 'fixture', expiresAt: Date.now() + 3600000 });
+  const row = {
+    id: 'apt-confirme', patient_id: user.id, patient_name: user.metadata.full_name, practitioner_id: 'p1', practitioner_name: 'Docteur Recette',
+    specialty: 'Généraliste', date: '2026-12-20', time: '10:00', duration: 60, status: 'confirmed', address: 'Rue 12, Cotonou', reason: 'Consultation',
+    notes: null, urgency_level: null, payment_amount: 15000, practitioner_status: 'assigned',
+  };
+  await context.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    const method = route.request().method();
+    if (path.endsWith('/payments') && method === 'POST') {
+      return route.fulfill({ status: 409, json: { statusCode: 409, error: 'PAYMENT_IN_PROGRESS', message: 'Un paiement est en cours de traitement. Veuillez patienter 1 minute(s) ou annulez-le pour recommencer.', paymentId: 'pay-0' } });
+    }
+    let data: unknown = [];
+    if (path.endsWith('/auth/me')) data = { user, role: 'patient', adminRoles: [], profile: { full_name: user.metadata.full_name } };
+    if (path.endsWith('/appointments/page')) data = { data: [row], count: 1 };
+    if (path.endsWith('/payments/config')) data = { publicKey: 'pk_sandbox_test', environment: 'sandbox', provider: 'fedapay' };
+    if (path.endsWith('/profile')) data = { full_name: 'Awa Patiente', phone: '+2290166000001' };
+    if (path.includes('/group-sessions') || path.endsWith('/disputes')) data = { data: [], count: 0 };
+    if (path.includes('/stats')) data = {};
+    await route.fulfill({ json: data });
+  });
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/dashboard/patient?tab=appointments');
+    await page.locator('#rdv-apt-confirme [data-action="pay"]').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Nom complet *')).toHaveValue('Awa Patiente');
+    await dialog.getByRole('button', { name: /^Payer/ }).click();
+    await expect(dialog.getByText('Un paiement est déjà ouvert pour ce rendez-vous')).toBeVisible();
+    await expect(dialog.getByText(/a échoué/)).toHaveCount(0);
+    for (const name of ['Vérifier le paiement', 'Annuler et réessayer']) {
+      const button = dialog.getByRole('button', { name });
+      await expect(button).toBeVisible();
+      await expect.poll(() => button.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+    await expect.poll(() => dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    if (width === 390) await page.screenshot({ path: 'test-results/paiement-deja-ouvert-390.png' });
+  }
+});

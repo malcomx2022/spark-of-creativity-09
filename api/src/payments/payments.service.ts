@@ -125,20 +125,9 @@ export class PaymentsService {
       const paid = await trx.selectFrom('payments').select('id').where('appointment_id', '=', appointmentId).where('status', 'in', ['paid', 'partially_refunded']).executeTakeFirst();
       if (paid) throw new ConflictException({ statusCode: 409, error: 'ALREADY_PAID', message: 'Ce rendez-vous est déjà payé', paymentId: paid.id });
 
-      // Paiement encore ouvert : bloque 2 min (UX) ; au-delà il est remplacé, après vérification chez FedaPay.
+      // Paiement encore ouvert : bloque 2 min (UX) ; au-delà il est remplacé. Dans les deux cas, FedaPay est
+      // interrogé d'abord (après cette transaction) : approuvé → payé ; refusé ou annulé → remplacé sans attente.
       const existing = await trx.selectFrom('payments').select(['id', 'status', 'created_at', 'fedapay_transaction_id']).where('appointment_id', '=', appointmentId).where('status', 'in', OPEN_STATUSES).orderBy('created_at', 'desc').executeTakeFirst();
-      if (existing) {
-        const ageMs = Date.now() - existing.created_at.getTime();
-        const timeoutMs = this.config.PAYMENT_PENDING_TIMEOUT_MINUTES * 60_000;
-        if (ageMs <= timeoutMs) {
-          const remaining = Math.ceil((timeoutMs - ageMs) / 60_000);
-          throw new ConflictException({
-            statusCode: 409, error: 'PAYMENT_IN_PROGRESS',
-            message: `Un paiement est en cours de traitement. Veuillez patienter ${remaining} minute(s) ou annulez-le pour recommencer.`,
-            paymentId: existing.id, retryAfter: remaining, existingPaymentStatus: existing.status,
-          });
-        }
-      }
       // Clé d'idempotence dérivée du rendez-vous et du rang de la tentative (m4) : la contrainte unique de
       // payments.idempotency_key refuse alors un second paiement créé en parallèle pour le même rang, là où
       // une clé aléatoire à chaque appel ne protégeait de rien.
@@ -150,15 +139,28 @@ export class PaymentsService {
     // approbation tardive après un second paiement débitait le patient deux fois. On interroge FedaPay :
     // approuvé entre-temps → il est comptabilisé et le rendez-vous est payé, pas de second encaissement ;
     // sinon il est annulé ici ET chez FedaPay.
+    // Document 15 §104 : un paiement récent n'est plus refusé sans regarder FedaPay. Le patient qui a validé
+    // sur son téléphone puis relance « Payer » voyait « paiement en cours » alors que FedaPay l'avait approuvé
+    // (webhook pas encore reçu) ; un paiement déjà refusé ou annulé chez FedaPay le faisait attendre 2 min.
     if (existing) {
-      if (existing.fedapay_transaction_id) {
-        const remote = await this.fedapay.getTransaction(existing.fedapay_transaction_id).catch(() => null);
-        if (remote && normalizeStatus(remote.status) === 'paid') {
-          await this.transition(existing.id, 'paid', remote.status, 'create:replace');
-          throw new ConflictException({ statusCode: 409, error: 'ALREADY_PAID', message: 'Ce paiement vient d’être confirmé', paymentId: existing.id });
-        }
+      const remote = existing.fedapay_transaction_id ? await this.fedapay.getTransaction(existing.fedapay_transaction_id).catch(() => null) : null;
+      const remoteStatus = remote ? normalizeStatus(remote.status) : null;
+      if (remote && remoteStatus === 'paid') {
+        await this.transition(existing.id, 'paid', remote.status, 'create:replace');
+        throw new ConflictException({ statusCode: 409, error: 'ALREADY_PAID', message: 'Ce paiement vient d’être confirmé', paymentId: existing.id });
       }
-      await this.cancelOpen(existing.id, 'create:replace', 'timeout');
+      const ageMs = Date.now() - existing.created_at.getTime();
+      const timeoutMs = this.config.PAYMENT_PENDING_TIMEOUT_MINUTES * 60_000;
+      const closedRemotely = remoteStatus === 'failed' || remoteStatus === 'canceled';
+      if (ageMs <= timeoutMs && !closedRemotely) {
+        const remaining = Math.ceil((timeoutMs - ageMs) / 60_000);
+        throw new ConflictException({
+          statusCode: 409, error: 'PAYMENT_IN_PROGRESS',
+          message: `Un paiement est en cours de traitement. Veuillez patienter ${remaining} minute(s) ou annulez-le pour recommencer.`,
+          paymentId: existing.id, retryAfter: remaining, existingPaymentStatus: existing.status,
+        });
+      }
+      await this.cancelOpen(existing.id, 'create:replace', closedRemotely && remote ? remote.status : 'timeout');
     }
 
     // Transaction + token FedaPay (hors transaction SQL : appels réseau).

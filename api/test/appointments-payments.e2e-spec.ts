@@ -359,6 +359,30 @@ describe('Appointments & payments (e2e)', () => {
     expect(sync.json()).toMatchObject({ status: 'failed' });
   });
 
+  it('nouvelle tentative juste après la première : FedaPay est interrogé avant le refus « paiement en cours » (document 15 §104)', async () => {
+    const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(24), time: '11:00', reason: 'Relance paiement' } });
+    const id = created.json().id;
+    const first = await app.inject({ method: 'POST', url: `/api/appointments/${id}/respond`, headers: auth('practitioner'), payload: { action: 'accept', paymentMethod: 'mtn' } });
+    const txA = first.json().transactionId as string;
+    // Refusé chez FedaPay (webhook pas encore reçu) : la nouvelle tentative part tout de suite, sans attendre 2 min.
+    fedapay.setStatus(txA, 'declined');
+    const second = await app.inject({ method: 'POST', url: '/api/payments', headers: auth('patient'), payload: { appointmentId: id, paymentMethod: 'moov', phoneNumber: patientPhone, payerName: 'User patient' } });
+    expect(second.statusCode).toBe(201);
+    expect((await db.db.selectFrom('payments').select('status').where('id', '=', first.json().paymentId).executeTakeFirstOrThrow()).status).toBe('canceled');
+    // Approuvé chez FedaPay (validé sur le téléphone, webhook pas encore reçu) : « déjà payé », pas « paiement en cours ».
+    fedapay.setStatus(second.json().transactionId, 'approved');
+    const third = await app.inject({ method: 'POST', url: '/api/payments', headers: auth('patient'), payload: { appointmentId: id, paymentMethod: 'mtn', phoneNumber: patientPhone, payerName: 'User patient' } });
+    expect(third.statusCode).toBe(409);
+    expect(third.json()).toMatchObject({ error: 'ALREADY_PAID', paymentId: second.json().paymentId });
+    expect((await app.inject({ method: 'GET', url: `/api/appointments/${id}`, headers: auth('patient') })).json().status).toBe('confirmed');
+    // Toujours en attente chez FedaPay : le refus de 2 min est conservé.
+    const created2 = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(24), time: '14:00', reason: 'Relance en attente' } });
+    await app.inject({ method: 'POST', url: `/api/appointments/${created2.json().id}/respond`, headers: auth('practitioner'), payload: { action: 'accept', paymentMethod: 'mtn' } });
+    const again = await app.inject({ method: 'POST', url: '/api/payments', headers: auth('patient'), payload: { appointmentId: created2.json().id, paymentMethod: 'mtn', phoneNumber: patientPhone, payerName: 'User patient' } });
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error).toBe('PAYMENT_IN_PROGRESS');
+  });
+
   it('double encaissement : un paiement remplacé puis approuvé tardivement est signalé, pas crédité deux fois', async () => {
     const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(12), time: '16:00', reason: 'Doublon' } });
     const id = created.json().id;
