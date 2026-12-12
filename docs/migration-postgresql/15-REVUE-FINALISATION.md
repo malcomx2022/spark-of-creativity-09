@@ -4533,3 +4533,25 @@ En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF rembo
 **Hors périmètre.**
 - Au-delà de 200 paiements, les deux onglets (praticien et coach) restent limités par la route `GET /payments`. Un total calculé par l'API reste à faire pour ce volume.
 - Le filtre de période est appliqué après la lecture des 200 derniers paiements. Pour un historique plus long, la période « Tout » est donc tronquée de la même façon.
+
+## 93. Revenus du coach : paiements des séances au-delà des 100 plus récentes — 12 décembre 2026
+
+**Constat.** L'onglet « Revenus » du coach rattache chaque paiement de séance de groupe à une séance de `GET /group-sessions/coach`, pour la compter et la nommer. Il ne lisait que la première page de cette liste : 100 séances, de la plus récente à la plus ancienne, séances futures comprises. Le paiement d'une séance plus ancienne était donc écarté, alors que `GET /payments` le renvoyait bien au coach. Un coach qui a planifié 100 séances à venir voyait ainsi « Revenus séances » à 0 F CFA, malgré un paiement reçu pour une séance passée. Le total net, les graphiques et l'export PDF suivaient le même calcul.
+
+**Correction** (`src/components/dashboard/coach/CoachPayoutsSection.tsx`) :
+- L'onglet lit toutes les pages de `GET /group-sessions/coach` (100 séances par page, la taille maximale de la route). Il s'arrête à la dernière page, au plus tard à 20 pages (2 000 séances).
+- Le rattachement et l'affichage des paiements ne changent pas.
+- L'API n'est pas modifiée.
+
+**Preuves :**
+- `src/components/dashboard/coach/CoachPayoutsSection.test.tsx`, nouveau test : 101 séances, un paiement sur la plus récente et un sur la 101ᵉ. Le résultat attendu est « 2 paiements », 8 500 F CFA, et la page 1 demandée. Ce test échoue sur l'ancien code (« 2 paiements » introuvable).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK (0 avertissement), `npm test` 93 fichiers et 413 tests OK, `npm run build` OK, `npx playwright test --project chromium` 40/40.
+- Recette (`playwright.recette.config.ts`, Chromium) : 17/17.
+- Navigateur Chromium à 390 px, API réelle, base `domicares_rev`, coach de recette. Ajouts temporaires, tous marqués `S93` : 100 séances à venir, 1 séance passée et 1 paiement `paid` de 10 000 XOF (8 500 nets) sur cette séance passée.
+  - **Avant (`origin/main`) :** « Revenus séances » 0 F CFA, 0 paiement.
+  - **Après :** 8 500 F CFA, 1 paiement. Aucun débordement horizontal.
+  - Nettoyage : séances et paiement supprimés. État final : 0 séance, 0 paiement, 0 écriture comptable, solde du coach à 0.
+
+**Hors périmètre.**
+- Les paiements restent limités aux 200 derniers renvoyés par `GET /payments` (voir §92).
+- L'onglet lit encore deux fois `GET /payments`, une fois pour les rendez-vous et une fois pour les séances. Le résultat est juste ; seule une requête est en trop.
