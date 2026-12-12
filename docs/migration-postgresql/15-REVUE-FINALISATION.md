@@ -4655,3 +4655,45 @@ En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF rembo
 **Hors périmètre.**
 - La recherche porte sur le sujet et le nom du demandeur, comme l'API le faisait déjà. Elle ne porte ni sur la description ni sur le téléphone.
 - Les autres recherches `ILIKE` de l'API, hors support et paiements, n'ont pas été passées en revue dans ce lot.
+
+## 97. Paiement d'un rendez-vous déjà réglé : plus de « Paiement requis », 409 `ALREADY_PAID` reconnu — 12 décembre 2026
+
+**Constat.** Un rendez-vous `confirmed` peut être payé ou non. Il redevient `confirmed` sans paiement quand un paiement en attente est annulé. L'onglet « Rendez-vous » du patient décide donc d'afficher le bandeau « Paiement requis » d'après ses paiements. Trois défauts :
+- Un paiement remboursé en partie (`partially_refunded`) n'était pas compté comme encaissé. Le rendez-vous revenait sous « Paiement requis », avec « Payer maintenant » et « Annuler ». L'API, elle, le considère comme payé : `POST /payments` refuse avec 409 `ALREADY_PAID`, et le solde du praticien le compte.
+- L'onglet lisait les 100 derniers paiements, tous statuts confondus. Un rendez-vous payé plus ancien que ces 100 paiements revenait aussi sous « Paiement requis ».
+- `FedaPayWidget` traitait toute réponse 409 comme un paiement déjà en cours. Pour `ALREADY_PAID`, il affichait « ⏳ Paiement déjà en cours » et proposait « Annuler et réessayer ». Ce bouton cherchait un paiement en attente qui n'existe pas, puis échouait (« Impossible d'annuler le paiement »).
+
+**Correction (front uniquement ; l'API ne change pas) :**
+- `src/lib/settled-payment.ts`, nouveau : `SETTLED_PAYMENT_STATUSES` (`authorized`, `paid`, `partially_refunded`) et `hasSettledPayment`. Un paiement compte aussi comme encaissé si ses fonds sont prêts ou versés (`payout_status` `ready` ou `paid`), comme avant.
+- `AppointmentsTab.tsx` :
+  - La requête ne lit que les paiements encaissés (`status=authorized,paid,partially_refunded`, 200 au plus).
+  - Sa clé de cache, `['payments', patientId, 'settled']`, ne se mélange plus avec la liste du tableau de bord. Les invalidations existantes sur `['payments']` la couvrent toujours.
+  - Le bandeau utilise `hasSettledPayment`.
+- `PatientDashboard.tsx` : le contrôle avant paiement utilise `hasSettledPayment`. Une copie inutilisée du calcul `confirmedAwaitingPayment` est retirée.
+- `FedaPayWidget.tsx`, sur 409 `ALREADY_PAID` :
+  - message « Rendez-vous déjà payé » ;
+  - rafraîchissement des paiements et des rendez-vous ;
+  - fermeture de la fenêtre, sans appel à `onError`.
+  - Les autres 409 (paiement en cours) gardent « Annuler et réessayer ».
+
+**Preuves :**
+- Front :
+  - `src/lib/__tests__/settled-payment.test.ts`, nouveau : statuts comptés et ignorés, filtre envoyé à l'API.
+  - `src/components/__tests__/OrphanedPayment.test.tsx` : deux rendez-vous confirmés, dont un avec un paiement `partially_refunded`. Seul l'autre est sous « Paiement requis (1) », et la requête porte sur `status=authorized,paid,partially_refunded`. Ce test échoue sur l'ancien onglet.
+  - `src/components/__tests__/FedaPayWidget.test.tsx` : sur 409 `ALREADY_PAID`, l'écran affiche « Rendez-vous déjà payé », pas « Paiement déjà en cours », et la fenêtre se ferme sans `onError`. Ce test échoue sur l'ancien widget.
+  - `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 95 fichiers et 421 tests OK, `npm run build` OK, `npx playwright test --project chromium` 40/40.
+- API : aucun fichier modifié ; ses contrôles n'ont pas été relancés pour ce lot.
+- Recette (`playwright.recette.config.ts`, Chromium) : 17/17.
+- Navigateur Chromium à 390 px, API réelle, base `domicares_rev`, patiente A de recette.
+  - Ajout temporaire d'un paiement `partially_refunded` sur son rendez-vous confirmé du 06/12/2026 avec Docteur Gamma :
+    - **Avant (`origin/main`) :** « Paiement requis (8) », dont ce rendez-vous. « Payer » affiche « ⏳ Paiement déjà en cours — Ce rendez-vous est déjà payé — Annuler et réessayer ».
+    - **Après :** « Paiement requis (7) », sans ce rendez-vous.
+  - Paiement `paid` inséré pour le rendez-vous du coach du 06/12, alors que la page est déjà ouverte, puis « Payer » :
+    - **Avant :** « ⏳ Paiement déjà en cours … Annuler et réessayer », fenêtre restée ouverte.
+    - **Après :** « Rendez-vous déjà payé », fenêtre fermée, rendez-vous retiré du bandeau.
+  - Nettoyage : les 2 paiements ajoutés sont supprimés. État final : 0 paiement, 0 écriture comptable.
+
+**Hors périmètre.**
+- Au-delà de 200 paiements encaissés, le bandeau peut encore se tromper pour les plus anciens. L'API refuse alors le paiement (409), et l'écran l'affiche maintenant correctement.
+- Constaté pendant la vérification : `usePatientAppointments` (`src/hooks/useAppointments.ts`) met en cache sous `['appointments', 'patient', patientId, page]`, sans la taille de page. L'onglet (10 par page) et le tableau de bord (100) partagent donc la même entrée. Après un rafraîchissement, l'onglet peut afficher les 100 rendez-vous du tableau de bord : « Paiement requis (23) » au lieu de 7 dans l'essai ci-dessus. C'est le cas sur `origin/main` aussi, après tout paiement réussi. Non corrigé dans ce lot.
+- `GroupSessionPaymentWidget` n'est pas concerné : une inscription déjà payée reçoit une réponse 400, avec son propre message.

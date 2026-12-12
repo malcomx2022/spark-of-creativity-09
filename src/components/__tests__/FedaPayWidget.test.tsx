@@ -147,6 +147,20 @@ it("signale un paiement déjà en cours (409) sans ouvrir le widget ni appeler o
   expect(mocks.setPersisted).not.toHaveBeenCalled();
 });
 
+// Document 15 §97 : rendez-vous déjà encaissé (409 ALREADY_PAID) : ni « paiement en cours » ni
+// « Annuler et réessayer » ; les listes sont rafraîchies et la fenêtre se ferme.
+it('rendez-vous déjà payé (409 ALREADY_PAID) : signalé comme réglé, listes rafraîchies et fenêtre fermée', async () => {
+  mocks.post.mockRejectedValue(new mocks.FakeApiError(409, 'Ce rendez-vous est déjà payé', { error: 'ALREADY_PAID', paymentId: 'pay-0' }));
+  const { user, onError, onOpenChange } = renderWidget();
+  await submit(user);
+
+  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Rendez-vous déjà payé' }));
+  expect(mocks.toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: '⏳ Paiement déjà en cours' }));
+  expect(mocks.init).not.toHaveBeenCalled();
+  expect(onError).not.toHaveBeenCalled();
+});
+
 it("une autre erreur de l'API est remontée à onError et purge l'état de paiement persisté", async () => {
   mocks.post.mockRejectedValue(new mocks.FakeApiError(400, 'Le montant ne correspond pas au tarif'));
   const { user, onError, onSuccess } = renderWidget();
