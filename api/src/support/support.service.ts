@@ -5,6 +5,7 @@ import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { DB } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import type { AdminTicketsQuery, CreateTicketDto, FaqDto, MyTicketsQuery, PublicFaqQuery, UpdateFaqDto, UpdateTicketDto } from './support.dto';
+import { containsPattern } from '../common/utils/like-pattern';
 
 const SUPPORT_ROLES = ['super_admin', 'ops', 'support'];
 const CLOSED = ['resolu', 'ferme'];
@@ -81,7 +82,11 @@ export class SupportService {
       let base = trx.selectFrom('support_tickets').leftJoin('profiles', 'profiles.id', 'support_tickets.user_id');
       if (q.status) base = base.where('support_tickets.status', '=', q.status);
       if (q.priority) base = base.where('support_tickets.priority', '=', q.priority);
-      if (q.search) base = base.where((eb) => eb.or([eb('support_tickets.subject', 'ilike', `%${q.search}%`), eb('profiles.full_name', 'ilike', `%${q.search}%`)]));
+      // Document 15 §96 : `%` et `_` saisis ne sont plus des jokers.
+      if (q.search) {
+        const like = containsPattern(q.search);
+        base = base.where((eb) => eb.or([eb('support_tickets.subject', 'ilike', like), eb('profiles.full_name', 'ilike', like)]));
+      }
       const count = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
       const data = await base.selectAll('support_tickets').select(['profiles.full_name as user_full_name', 'profiles.phone as user_phone']).orderBy('support_tickets.created_at', 'desc').offset(q.page * q.limit).limit(q.limit).execute();
       return { data, count: Number(count.n) };
