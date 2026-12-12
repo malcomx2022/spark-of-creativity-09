@@ -81,3 +81,15 @@ it('sans durée renvoyée, n’en invente pas', async () => {
   expect(await screen.findByText(/selon la configuration après le paiement/)).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(/48\s?h/);
 });
+
+// Document 15 §100 : un rendez-vous annulé après paiement garde ses fonds en retenue tant que le
+// remboursement n'est pas enregistré ; l'écran ne le propose pas à la libération.
+it('ne compte pas un rendez-vous annulé à rembourser comme libérable', async () => {
+  mocks.get.mockResolvedValue({ data: [{ ...row('dddddddd', 6_000, past, false), awaiting_refund: true }, row('bbbbbbbb', 4_000, past, false)] });
+  renderSection();
+
+  expect(await screen.findByText('Annulé, à rembourser')).toBeInTheDocument();
+  expect(screen.getByText("Bloqué jusqu'à l'enregistrement du remboursement")).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Libérer manuellement \(1\)/ })).toBeEnabled();
+  expect(screen.getAllByText('Prêt')).toHaveLength(1);
+});

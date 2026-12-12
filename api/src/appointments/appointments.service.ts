@@ -4,6 +4,8 @@ import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { Appointment, AppointmentUpdate, DB } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { SmsService } from '../notifications/sms.service';
+import { BalancesService } from '../payments/balances.service';
+import { holdFundsForCancellation } from '../payments/cancellation-hold';
 import { OPEN_STATUSES } from '../payments/fees';
 import { PaymentsService } from '../payments/payments.service';
 import { haversineKm } from '../practitioners/practitioners.service';
@@ -25,6 +27,7 @@ export class AppointmentsService {
     private readonly inApp: InAppNotificationsService,
     private readonly sms: SmsService,
     private readonly payments: PaymentsService,
+    private readonly balances: BalancesService,
   ) {}
 
   private formatDate(d: string): string {
@@ -329,6 +332,20 @@ export class AppointmentsService {
       // Lu après la mise à jour (ligne verrouillée) : un encaissement validé juste avant l'annulation est vu ici ;
       // un encaissement plus tardif trouve le rendez-vous annulé et part en remboursement (PaymentsService.transition).
       const paid = await trx.selectFrom('payments').select('id').where('appointment_id', '=', id).where('status', 'in', ['paid', 'partially_refunded']).where('payout_status', '!=', 'failed').executeTakeFirst();
+      if (paid) {
+        // Document 15 §100 : l'annulation d'un rendez-vous encaissé ne doit pas laisser partir les fonds au praticien
+        // pendant que le patient attend son remboursement. Les fonds restent ou redeviennent retenus (funds.release les
+        // ignore tant que le paiement n'est pas remboursé) et la finance est prévenue pour traiter le remboursement.
+        const { held, engaged } = await holdFundsForCancellation(trx, id, userId);
+        if (held.length && appointment.practitioner_id) await this.balances.recompute(trx, appointment.practitioner_id);
+        await trx.insertInto('payment_events').values({ payment_id: paid.id, event_type: 'payment.appointment_cancelled', event_data: JSON.stringify({ appointment_id: id, cancelled_by: userId, by_role: isAdmin ? 'admin' : isPatient ? 'patient' : 'practitioner', reason: reason ?? null, funds_held: held, already_in_payout: engaged }) }).execute();
+        await this.payments.notifyFinanceAdmins(
+          trx,
+          'Remboursement à traiter : rendez-vous annulé',
+          `Le rendez-vous du ${appointment.date} à ${appointment.time} (${appointment.practitioner_name}) a été annulé après paiement (paiement ${paid.id}). Les fonds restent retenus jusqu'à l'enregistrement du remboursement.${engaged.length ? ' Attention : une partie est déjà engagée dans un reversement au praticien.' : ''}`,
+          '/admin?tab=finance',
+        );
+      }
       const other = isPatient ? (await trx.selectFrom('practitioners').select('user_id').where('id', '=', appointment.practitioner_id).executeTakeFirst())?.user_id : appointment.patient_id;
       if (other) await this.inApp.notifyUser(trx, other, { title: 'Rendez-vous annulé', message: `Le rendez-vous du ${appointment.date} à ${appointment.time} a été annulé.${paid ? ' Un remboursement sera traité par le support.' : ''}`, type: 'appointment' });
       return { ...appointmentResponse(updated, userId), refundRequired: !!paid };

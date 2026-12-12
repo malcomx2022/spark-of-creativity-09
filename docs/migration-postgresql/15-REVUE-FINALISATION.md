@@ -4770,3 +4770,78 @@ Côté front, `FedaPayWidget`, `PaymentCallback` et l'onglet « Rendez-vous » l
 - Le remboursement reste manuel (finance), comme pour un doublon.
 
 **Hors périmètre.** Les séances de groupe (coach) ne sont pas concernées par ce lot : une inscription payée après l'annulation d'une séance garde son traitement actuel.
+
+## 100. Rendez-vous payé puis annulé : fonds retenus jusqu'au remboursement, finance prévenue — 12 décembre 2026
+
+**Constat.** `AppointmentsService.cancel` accepte l'annulation d'un rendez-vous déjà payé (`confirmed`, `in-progress`).
+L'autre partie reçoit « Un remboursement sera traité par le support » et la réponse porte `refundRequired: true`.
+Mais rien d'autre ne se passait :
+- la finance n'était pas prévenue : le remboursement dépendait d'un signalement du patient ;
+- le paiement restait `paid` / `held`, et `funds.release` le passait en `ready` à `hold_until` (2 jours après le
+  paiement par défaut). Le montant entrait dans le solde disponible du praticien et pouvait partir au prochain
+  reversement, pour une visite annulée ;
+- un rendez-vous pris plus de 2 jours à l'avance avait déjà ses fonds en `ready` au moment de l'annulation : ils y
+  restaient.
+
+Reproduit sur PostgreSQL 16 local : rendez-vous payé, fonds libérés, puis annulation par le patient ; le paiement
+reste `ready` (test ci-dessous, en échec sur l'ancien code : `payout_status` reçu `ready`, attendu `held`).
+
+**Décision.** Le remboursement reste une action de la finance (canal API FedaPay ou manuel, §71 et document 08) :
+aucun remboursement automatique n'est ajouté. Tant que le paiement d'un rendez-vous annulé est encore `paid` (aucun
+remboursement enregistré), ses fonds restent retenus. Un remboursement enregistré, total ou partiel, lève le blocage :
+le restant d'un remboursement partiel suit alors le parcours habituel (libération à `hold_until`).
+
+**Correction.**
+- `api/src/payments/cancellation-hold.ts` (nouveau), sur le modèle de `dispute-hold.ts` (§55) :
+  - `paymentAwaitingCancellationRefund()` : paiement `paid` sur un rendez-vous `cancelled` ;
+  - `holdFundsForCancellation()` : les paiements `ready` du rendez-vous repassent en `held` (événement
+    `funds_held_cancellation`), sauf ceux réservés par un reversement `planned`, `sent` ou `completed`, que la
+    fonction signale.
+- `AppointmentsService.cancel`, quand un paiement est encaissé :
+  - remise en retenue ci-dessus et recalcul du solde du praticien ;
+  - événement `payment.appointment_cancelled` (auteur, rôle, motif, paiements retenus ou déjà engagés) ;
+  - notification de la finance « Remboursement à traiter : rendez-vous annulé », qui précise si une partie est déjà
+    engagée dans un reversement.
+- `FinanceService` :
+  - `releaseHeldFunds` (job `funds.release` et bouton d'administration) ignore ces paiements ;
+  - `heldPayments` renvoie `awaiting_refund` par ligne et `awaiting_refund_count`, et ne les compte pas comme prêts.
+- Front, `FundsReleaseSection` : badge « Annulé, à rembourser », mention « Bloqué jusqu'à l'enregistrement du
+  remboursement », règle rappelée dans la carte « Informations » ; ces lignes ne sont pas comptées comme libérables.
+- Ne changent pas : routes, statuts, schéma SQL, ledger, canal de remboursement, annulation d'un paiement encore ouvert,
+  paiement tardif sur rendez-vous clos (§99), séances de groupe.
+
+**Base existante.** Aucune migration. Les paiements de rendez-vous annulés avant ce correctif et encore `held` sont
+bloqués dès le déploiement. Ceux déjà passés en `ready` ne sont pas repris automatiquement ; requête de contrôle à
+lancer sur le VPS (lecture seule) avant la mise en production :
+
+```sql
+select p.id, p.amount, p.payout_status, a.date, a.practitioner_name
+from payments p join appointments a on a.id = p.appointment_id
+where a.status = 'cancelled' and p.status = 'paid' and p.payout_status in ('held', 'ready');
+```
+
+**Preuves** (12/12/2026, Node 22, PostgreSQL 16 local chargé comme en CI).
+- `api/test/appointments-payments.e2e-spec.ts`, test « rendez-vous payé puis annulé » : paiement, libération des fonds,
+  annulation par le patient → `refundRequired: true`, paiement `held`, solde disponible diminué, événements tracés,
+  finance notifiée ; `funds.release` et le bouton de libération ne libèrent rien ; `held-funds` signale
+  `awaiting_refund` ; remboursement manuel → `refunded`, fonds toujours non libérés, retenue du praticien diminuée.
+  Le nettoyage de la suite supprime aussi les remboursements et leurs écritures.
+- API : `npm run typecheck` OK, `npm test -- --runInBand` 238/238, `npm run build` OK ; `npm run test:e2e`
+  14 suites, 192 tests OK (suite S3 ignorée faute de MinIO local, exigée en CI).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm test` 425/425 (dont un test `FundsReleaseSection`),
+  `npm run lint` OK, `npm run build` OK.
+- Non joué : sandbox FedaPay réelle et recette sur `staging` (annuler un rendez-vous payé, vérifier l'alerte finance
+  et l'écran « Release Fonds »).
+
+**Statut `pending` des rendez-vous (point examiné, non modifié).** La contrainte `appointments_status_check` accepte
+encore `pending`, ancien statut que plus aucun parcours n'écrit. L'API et le front le traitent comme un rendez-vous
+actif et payable (`ACTIVE_STATUSES`, `PAYABLE_STATUSES`, statistiques, `AppointmentCard`), pour les données importées.
+Le retirer exige de savoir si la base de production en contient, puis de décider de leur conversion : sans accès à
+cette base, rien n'est changé. Contrôle à lancer sur le VPS (lecture seule) :
+
+```sql
+select status, count(*) from appointments where status = 'pending' group by status;
+```
+
+Si le résultat est vide, le retrait pourra faire l'objet d'un lot : contrainte resserrée dans un fichier SQL
+idempotent rejoué après `schema.native.sql`, et retrait de `pending` des listes de l'API et du front.
