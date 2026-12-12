@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { FedaPaySandboxNumbers } from '@/components/FedaPaySandboxNumbers';
-import { BENIN_LOCAL_NUMBER_LENGTHS, BENIN_MOBILE_MONEY_PATTERN } from '@/lib/fedapay-phone';
+import { BENIN_LOCAL_NUMBER_LENGTHS, BENIN_MOBILE_MONEY_PATTERN, fedapayPageUrl } from '@/lib/fedapay-phone';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -17,6 +17,7 @@ import { api, auth, errorMessage as apiErrorMessage, isApiError } from '@/lib/ap
 import { useSavedPaymentMethods } from '@/hooks/useSavedPaymentMethods';
 import { MOBILE_MONEY_PROVIDERS, MOBILE_MONEY_PROVIDER_LIST, formatAmount } from '@/lib/payment-config';
 import { OperatorLogo } from '@/components/OperatorLogo';
+import { FedaPayPageFallback } from '@/components/FedaPayPageFallback';
 import { normalizePhoneNumber } from '@/lib/phone-utils';
 import { clearPersistedPaymentState, setPersistedPaymentState } from '@/lib/payment-storage';
 import { useQueryClient } from '@tanstack/react-query';
@@ -45,6 +46,8 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
   const [openPayment, setOpenPayment] = useState<{ id: string | null; message: string } | null>(null);
   const [isCheckingOpen, setIsCheckingOpen] = useState(false);
   const [transactionId, setTransactionId] = useState<number | null>(null);
+  // Page de paiement FedaPay de la transaction : repli si le formulaire intégré ne se charge pas.
+  const [paymentPageUrl, setPaymentPageUrl] = useState<string | null>(null);
   const [saveMethod, setSaveMethod] = useState(false);
   const [fedapayConfig, setFedapayConfig] = useState<{ publicKey: string; environment: string } | null>(null);
   const [widgetInitialized, setWidgetInitialized] = useState(false);
@@ -276,6 +279,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
 
       const txId = parseInt(String(result.transactionId));
       setTransactionId(txId);
+      setPaymentPageUrl(fedapayPageUrl(result.paymentUrl));
 
       // Document 15 §56 : paiement créé côté serveur, mémorisé pour le propriétaire de la session.
       // Après un rechargement, l'onglet Rendez-vous propose d'en vérifier le statut ou de l'annuler.
@@ -407,6 +411,7 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
   };
 
   const resetState = () => {
+    setPaymentPageUrl(null);
     setIsProcessing(false);
     setOpenPayment(null);
     setPaymentStatus('idle');
@@ -809,6 +814,8 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
               className="w-full min-h-[420px] border rounded-lg overflow-hidden"
               style={{ height: '420px' }}
             />
+
+            <FedaPayPageFallback url={paymentPageUrl} />
             
             <Button 
               variant="outline" 

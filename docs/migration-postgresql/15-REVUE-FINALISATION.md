@@ -5128,3 +5128,63 @@ alternatif « MTN » / « Moov Money »).
 `tests/browser/compatibility.spec.ts` : logos visibles et chargés (`naturalWidth` > 0) dans la fenêtre de paiement à 320
 et 390 px, sans débordement. Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 445/445,
 `npm run build` OK, `npx playwright test --project chromium` 42/42. Non joué : WebKit local (Docker indisponible).
+
+## 106. Formulaire FedaPay intégré resté gris et relecture de la documentation sandbox — 12 décembre 2026
+
+**Constat.** En recette, la zone du formulaire FedaPay intégré reste grise (icône de nuage) après « Payer ». L'équipe
+demande aussi si la documentation du sandbox FedaPay a changé.
+
+**Documentation FedaPay relue le 12/12/2026** (`docs.fedapay.com`, journal des modifications et page « Envoi de
+requêtes »).
+- 7 novembre 2025 : `momo_test` devient l'**unique** mode Mobile Money du sandbox. Il remplace les anciens
+  environnements de test opérateurs (MTN, Moov…), qui sont retirés.
+- Numéros de test : succès avec **64000001** et **66000001** uniquement ; tout autre numéro simule un échec.
+- Les autres entrées (solde consolidé, compte Tap & Go et KYC, champ description des reversements) ne touchent pas
+  l'intégration Domicares.
+- Ces règles rejoignent les constats déjà notés : document 09 §4 bis (`momo_test` seul ouvert) et document 16 §6, ligne
+  8 (paiements `0166000001` et `0164000001` réussis depuis l'interface le 12/11, transactions créées avec `mtn_open` /
+  `moov`).
+- Le mode transmis à la création de la transaction reste donc inchangé. Un passage à `momo_test` côté API a été
+  envisagé, puis écarté : il n'est pas vérifiable sans clé sandbox, et le parcours actuel a déjà abouti en recette.
+
+**Cause probable de la zone grise.** Le formulaire intégré est une page de `sandbox-checkout.fedapay.com` chargée
+dans un cadre. Depuis la session, ce domaine (autorisé) coupe la connexion TLS : réinitialisation avec curl, 502 dans
+Chromium, à 15:20 et de nouveau à 15:26 UTC. Pendant ce temps, `checkout.fedapay.com` et `sandbox-api.fedapay.com`
+répondent. Un cadre dont la page ne charge pas reste gris. L'incident vient du sandbox FedaPay, pas de Domicares. Le
+navigateur de l'équipe n'a pas pu être observé directement.
+
+**Corrections (front uniquement).**
+- `FedaPayPageFallback` est affiché sous le formulaire intégré des trois widgets de paiement : `FedaPayWidget`,
+  `GroupSessionPaymentWidget` et `RetryGroupSessionPaymentWidget`. Il propose : « Le formulaire ne s'affiche pas ?
+  Ouvrir la page de paiement FedaPay ».
+  - Le lien mène à la page FedaPay de la **même** transaction : l'URL `paymentUrl` renvoyée par l'API, déjà mémorisée
+    (§56).
+  - `fedapayPageUrl` (`lib/fedapay-phone.ts`) ne retient que les URL HTTPS de `fedapay.com` et de ses sous-domaines.
+  - Aucune nouvelle transaction n'est créée. La confirmation passe comme avant par le webhook et la vérification du
+    statut.
+- `FedaPaySandboxNumbers` (sandbox seulement) n'affiche plus de numéro par opérateur. Il indique : paiement réussi
+  avec `+229 01 66 00 00 01` ou `+229 01 64 00 00 01`, MTN comme Moov ; échec simulé avec tout autre numéro.
+
+**Preuves** (12/12/2026, Node 22).
+- `FedaPayWidget.test.tsx` :
+  - nouveaux numéros affichés ;
+  - lien de repli présent avec une URL `https://sandbox-process.fedapay.com/…` ;
+  - lien absent pour une URL qui n'est pas servie par FedaPay.
+- Front :
+  - `npx tsc --noEmit -p tsconfig.app.json` OK ;
+  - `npm run lint` OK ;
+  - `npm test` 447/447 ;
+  - `npm run build` OK ;
+  - `npx playwright test --project chromium` 42/42.
+- API inchangée : `npm test -- --runInBand` 250/250. `npm run test:e2e` : 16 suites, 204 tests OK, la suite S3 étant
+  ignorée.
+
+**Non joué.**
+- Paiement sandbox réel : clé non fournie à cette session.
+- Ouverture de la page de repli : domaine `sandbox-process.fedapay.com` non autorisé depuis la session.
+- WebKit local.
+
+**À rejouer en recette après déploiement** :
+- un paiement avec `0166000001` ;
+- si le cadre reste gris, le lien de repli ;
+- un relevé de la disponibilité de `sandbox-checkout.fedapay.com` depuis le poste.
