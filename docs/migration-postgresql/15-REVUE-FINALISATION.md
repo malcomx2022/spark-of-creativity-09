@@ -4695,5 +4695,35 @@ En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF rembo
 
 **Hors périmètre.**
 - Au-delà de 200 paiements encaissés, le bandeau peut encore se tromper pour les plus anciens. L'API refuse alors le paiement (409), et l'écran l'affiche maintenant correctement.
-- Constaté pendant la vérification : `usePatientAppointments` (`src/hooks/useAppointments.ts`) met en cache sous `['appointments', 'patient', patientId, page]`, sans la taille de page. L'onglet (10 par page) et le tableau de bord (100) partagent donc la même entrée. Après un rafraîchissement, l'onglet peut afficher les 100 rendez-vous du tableau de bord : « Paiement requis (23) » au lieu de 7 dans l'essai ci-dessus. C'est le cas sur `origin/main` aussi, après tout paiement réussi. Non corrigé dans ce lot.
+- Constaté pendant la vérification : `usePatientAppointments` (`src/hooks/useAppointments.ts`) met en cache sous `['appointments', 'patient', patientId, page]`, sans la taille de page. L'onglet (10 par page) et le tableau de bord (100) partagent donc la même entrée. Après un rafraîchissement, l'onglet peut afficher les 100 rendez-vous du tableau de bord : « Paiement requis (23) » au lieu de 7 dans l'essai ci-dessus. C'est le cas sur `origin/main` aussi, après tout paiement réussi. Non corrigé dans ce lot ; corrigé au §98.
 - `GroupSessionPaymentWidget` n'est pas concerné : une inscription déjà payée reçoit une réponse 400, avec son propre message.
+
+## 98. Listes de rendez-vous : la taille de page fait partie de la clé de cache — 12 décembre 2026
+
+**Constat (relevé au §97).** `usePatientAppointments(patientId, page, pageSize)` (`src/hooks/useAppointments.ts`) mettait ses données en cache sous `['appointments', 'patient', patientId, page]`, sans `pageSize`.
+- L'onglet « Rendez-vous » (`AppointmentsTab.tsx`) l'appelle avec 10 par page, le tableau de bord (`PatientDashboard.tsx`) avec 100. Pour la page 0, les deux partagent donc la même entrée.
+- Après une invalidation de `['appointments']` (paiement réussi, annulation, événement temps réel), c'est la requête du dernier lecteur rendu, celle de 100, qui remplit l'entrée. L'onglet affiche alors 100 rendez-vous sur sa « page 1 » et le bandeau « Paiement requis (N) » compte trop : 23 au lieu de 7 dans l'essai du §97. Au premier chargement, l'inverse est possible : le tableau de bord ne reçoit que 10 rendez-vous.
+- Même collision côté praticien : `PractitionerDashboard.tsx` lit 200 rendez-vous ; `CareNotesSection`, `ConsultationReportSection` et `AppointmentSelectionDialog` en lisent 100 avec la même clé.
+- Vérification des invalidations : `AppointmentsTab.tsx` invalidait `['patient-appointments']` après la reprise d'un paiement orphelin réglé (vérification au chargement et synchronisation manuelle). Aucune requête ne porte cette clé : la liste du patient n'était pas rafraîchie par ces deux chemins.
+
+**Correction (front uniquement ; l'API ne change pas) :**
+- `src/hooks/useAppointments.ts` : nouvel objet `appointmentListKeys`. Clés `['appointments', 'patient', patientId, page, pageSize]` et `['appointments', 'practitioner', practitionerId, page, pageSize]`. La taille ajoutée en fin de clé garde intacts les préfixes existants.
+- Invalidations vérifiées, toutes par préfixe (correspondance partielle par défaut de TanStack Query, aucune `exact: true`, aucun `setQueryData`/`getQueryData` sur ces listes) :
+  - `['appointments']` : `FedaPayWidget`, `PractitionerStatusControl`, `PatientDashboard` ;
+  - `['appointments', 'patient', patientId]` : écouteur temps réel du hook, `useCreateAppointment`, `useMutateAppointment`, `PatientDashboard` (invalidation et `refetchQueries`) ;
+  - `['appointments', 'practitioner', id]` : écouteur temps réel, `useMutateAppointment`, `CoachDashboard`.
+  Toutes couvrent les nouvelles clés.
+- `AppointmentsTab.tsx` : les deux invalidations `['patient-appointments']` deviennent `['appointments', 'patient', patientId]` (synchronisation manuelle) et `['appointments', 'patient']` (vérification au chargement, pour ne pas ajouter `patientId` aux dépendances de cet effet et le relancer ; le cache ne contient que le compte courant, `session-cache.ts`).
+
+**Preuves :**
+- `src/hooks/__tests__/useAppointments.test.tsx`, nouveau (hooks réels, un seul `QueryClient`, `GET /appointments/page` simulé selon `limit`/`offset`) :
+  - patient : onglet (10) puis tableau de bord (100), invalidation de `['appointments']` : l'onglet garde 10 lignes, le tableau de bord 100. **Sur l'ancien code**, l'assertion après invalidation échoue : « expected … to have a length of 10 but got 100 ».
+  - patient : `invalidateQueries(['appointments', 'patient', patientId])` puis un événement temps réel redemandent les deux tailles (10 et 100). Échoue sur l'ancien code (le tableau de bord reçoit 10).
+  - praticien : listes de 100 et 200 distinctes après invalidation. Échoue sur l'ancien code (200 attendus, 100 reçus).
+- `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK (0 erreur, 0 avertissement), `npm test` 96 fichiers et 424 tests OK, `npm run build` OK, `npx playwright test --project chromium --trace off` 40/40.
+- API : aucun fichier modifié ; ses contrôles n'ont pas été relancés pour ce lot.
+- Non fait dans cet environnement : l'essai navigateur sur API réelle (base de recette, patiente A) du §97, qui devrait maintenant afficher « Paiement requis (7) » après un paiement réussi. À rejouer lors de la prochaine recette.
+
+**Hors périmètre.**
+- `FedaPayWidget.tsx` invalide et relance aussi `['patient-appointments']`, sans effet mais sans conséquence : l'invalidation voisine de `['appointments']` couvre déjà les listes. Laissé en l'état.
+- Le bandeau « Paiement requis » ne compte que les rendez-vous de la page affichée de l'onglet (10). C'est le comportement d'origine, désormais cohérent avec la pagination.

@@ -75,11 +75,21 @@ async function fetchOwnAppointments(field: 'patient_id' | 'practitioner_id', id:
   return { data: result.data.filter(row => row[field] === id).map(toAppointment), count: result.count };
 }
 
+/**
+ * Clés de cache des listes de rendez-vous. La taille de page en fait partie (document 15 §98) : l'onglet
+ * « Rendez-vous » (10 par page) et le tableau de bord (100) ne doivent pas partager la même entrée. Les
+ * invalidations par préfixe (`['appointments']`, `['appointments', 'patient', patientId]`) les couvrent toutes.
+ */
+export const appointmentListKeys = {
+  patient: (patientId: string | undefined, page: number, pageSize: number) => ['appointments', 'patient', patientId, page, pageSize] as const,
+  practitioner: (practitionerId: string | undefined, page: number, pageSize: number) => ['appointments', 'practitioner', practitionerId, page, pageSize] as const,
+};
+
 export function usePatientAppointments(patientId?: string, page = 0, pageSize = 100) {
   const queryClient = useQueryClient();
 
   const query = useQuery({
-    queryKey: ['appointments', 'patient', patientId, page],
+    queryKey: appointmentListKeys.patient(patientId, page, pageSize),
     queryFn: async () => {
       if (!patientId) return { data: [], count: 0 };
       return fetchOwnAppointments('patient_id', patientId, page, pageSize);
@@ -103,7 +113,7 @@ export function usePractitionerAppointments(practitionerId?: string, page = 0, p
   const queryClient = useQueryClient();
 
   const query = useQuery({
-    queryKey: ['appointments', 'practitioner', practitionerId, page],
+    queryKey: appointmentListKeys.practitioner(practitionerId, page, pageSize),
     queryFn: async () => {
       if (!practitionerId) return { data: [], count: 0 };
       return fetchOwnAppointments('practitioner_id', practitionerId, page, pageSize);
