@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PAYMENT_STATUSES } from '../payments/payments.dto';
 
 const page = { page: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(1).max(100).default(20) };
 
@@ -28,7 +29,17 @@ export const paymentInfoSchema = z
 export type PaymentInfoDto = z.infer<typeof paymentInfoSchema>;
 
 export const adminPaymentsQuerySchema = z.object({
-  status: z.string().max(30).optional(),
+  // Document 15 §94 : un ou plusieurs statuts connus, séparés par des virgules (`paid,partially_refunded` pour
+  // l'écran des remboursements, en une seule liste paginée). Un statut inconnu est refusé (400) au lieu de
+  // renvoyer une liste vide.
+  status: z
+    .string()
+    .max(200)
+    .transform((v) => v.split(','))
+    .pipe(z.array(z.enum(PAYMENT_STATUSES)).min(1).max(PAYMENT_STATUSES.length))
+    .optional(),
+  /** Référence du paiement, transaction FedaPay, numéro de facture (exacts) ou nom du patient / payeur (partiel). */
+  search: z.string().trim().min(2).max(100).optional(),
   payoutStatus: z.enum(['pending', 'held', 'ready', 'paid', 'failed']).optional(),
   /** Borne inférieure de création (ISO 8601), ex métriques des dernières 24 h. */
   from: z.string().datetime().optional(),

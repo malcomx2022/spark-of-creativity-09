@@ -3,6 +3,9 @@ import { z } from 'zod';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const groupSession = /^group_session_[0-9a-f-]{36}_[0-9a-f-]{36}$/i;
 
+/** Statuts d'un paiement (filtres `status` des listes, séparés par des virgules). */
+export const PAYMENT_STATUSES = ['initiated', 'pending', 'authorized', 'paid', 'failed', 'canceled', 'refunded', 'partially_refunded', 'chargeback'] as const;
+
 /** Port de PaymentRequestSchema (create-payment). */
 export const createPaymentSchema = z.object({
   appointmentId: z.string().refine((v) => uuid.test(v) || groupSession.test(v), "Format d'identifiant invalide (UUID ou group_session_{uuid}_{uuid} attendu)"),
@@ -22,7 +25,7 @@ export const listPaymentsQuerySchema = z.object({
     .string()
     .max(200)
     .transform((v) => v.split(','))
-    .pipe(z.array(z.enum(['initiated', 'pending', 'authorized', 'paid', 'failed', 'canceled', 'refunded', 'partially_refunded', 'chargeback'])).min(1).max(9))
+    .pipe(z.array(z.enum(PAYMENT_STATUSES)).min(1).max(PAYMENT_STATUSES.length))
     .optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });

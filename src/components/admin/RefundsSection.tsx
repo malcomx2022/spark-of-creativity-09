@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { RefreshCcw, CheckCircle2 } from "lucide-react";
+import { RefreshCcw, CheckCircle2, Search } from "lucide-react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /**
@@ -21,6 +22,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 type RefundChannel = 'fedapay' | 'manual';
 
 const REFUND_STATUS_LABELS: Record<string, string> = { pending: 'En attente de confirmation', completed: 'Effectué', failed: 'Échoué' };
+
+/** Paiements remboursables par page (document 15 §94). */
+const REFUNDABLE_PAGE_SIZE = 20;
 
 /** Ligne de GET /admin/finance/payments (jointures patient et rendez-vous aplaties). */
 interface RefundablePayment {
@@ -60,6 +64,9 @@ export function RefundsSection() {
   const [channel, setChannel] = useState<RefundChannel>('fedapay');
   const [providerReference, setProviderReference] = useState("");
   const [confirmRef, setConfirmRef] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const queryClient = useQueryClient();
 
   // Chaque paiement ouvre sa propre fenêtre avec un formulaire vierge : le motif, le canal ou la référence
@@ -72,19 +79,19 @@ export function RefundsSection() {
     setProviderReference("");
   };
 
-  // Fetch paid payments eligible for refund
-  const { data: payments, isLoading } = useQuery({
-    queryKey: ['refundable-payments'],
-    queryFn: async () => {
-      const [paid, partial] = await Promise.all([
-        api.get<{ data: RefundablePayment[] }>('/admin/finance/payments', { query: { status: 'paid', limit: 50 } }),
-        api.get<{ data: RefundablePayment[] }>('/admin/finance/payments', { query: { status: 'partially_refunded', limit: 50 } }),
-      ]);
-      return [...paid.data, ...partial.data]
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 50);
-    }
+  // Document 15 §94 : une seule liste paginée des paiements remboursables, avec recherche. Avant, seuls les
+  // 50 plus récents étaient proposés : un paiement plus ancien (litige tranché tard) ne pouvait pas être remboursé.
+  const searchTerm = debouncedSearch.length >= 2 ? debouncedSearch : undefined;
+  const { data: refundable, isLoading } = useQuery({
+    queryKey: ['refundable-payments', page, searchTerm ?? ''],
+    queryFn: () => api.get<{ data: RefundablePayment[]; count: number }>('/admin/finance/payments', {
+      query: { status: 'paid,partially_refunded', page, limit: REFUNDABLE_PAGE_SIZE, ...(searchTerm ? { search: searchTerm } : {}) },
+    }),
+    placeholderData: (previous) => previous,
   });
+  const payments = refundable?.data;
+  const total = refundable?.count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / REFUNDABLE_PAGE_SIZE));
 
   // Fetch refund history
   const { data: refunds } = useQuery({
@@ -176,6 +183,17 @@ export function RefundsSection() {
       {/* Refundable Payments */}
       <Card className="p-6">
         <h3 className="text-lg font-semibold mb-4">Paiements Remboursables</h3>
+        <div className="relative mb-4">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            type="search"
+            aria-label="Rechercher un paiement remboursable"
+            placeholder="Nom du patient, référence du paiement, transaction FedaPay ou facture"
+            className="pl-9"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+          />
+        </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -323,13 +341,28 @@ export function RefundsSection() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    Aucun paiement remboursable
+                    {searchTerm ? 'Aucun paiement remboursable ne correspond à cette recherche' : 'Aucun paiement remboursable'}
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
         </div>
+        {total > REFUNDABLE_PAGE_SIZE && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              Page {page + 1} sur {pageCount} ({total} paiements)
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                Précédent
+              </Button>
+              <Button variant="outline" size="sm" disabled={page + 1 >= pageCount} onClick={() => setPage((p) => p + 1)}>
+                Suivant
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Refund History */}

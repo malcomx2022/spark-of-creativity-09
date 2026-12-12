@@ -334,7 +334,7 @@ export function FinanceSection() {
                       <SelectItem value="pending">En attente</SelectItem>
                       <SelectItem value="paid">Payés</SelectItem>
                       <SelectItem value="failed">Échoués</SelectItem>
-                      <SelectItem value="cancelled">Annulés</SelectItem>
+                      <SelectItem value="canceled">Annulés</SelectItem>
                       <SelectItem value="refunded">Remboursés</SelectItem>
                     </SelectContent>
                   </Select>

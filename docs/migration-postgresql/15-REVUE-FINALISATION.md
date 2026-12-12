@@ -4555,3 +4555,39 @@ En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF rembo
 **Hors périmètre.**
 - Les paiements restent limités aux 200 derniers renvoyés par `GET /payments` (voir §92).
 - L'onglet lit encore deux fois `GET /payments`, une fois pour les rendez-vous et une fois pour les séances. Le résultat est juste ; seule une requête est en trop.
+
+## 94. Remboursements : tous les paiements remboursables, avec recherche et pagination — 12 décembre 2026
+
+**Constat.**
+- L'écran « Remboursements » de l'administration lisait deux listes de 50 paiements (`paid`, puis `partially_refunded`) et n'en gardait que les 50 plus récents, sans recherche ni pagination. Un paiement plus ancien ne pouvait pas être remboursé depuis l'interface, par exemple celui d'un litige tranché quelques semaines plus tard.
+- Dans la liste des paiements de l'administration, le filtre « Annulés » envoyait `status=cancelled`. Les paiements annulés ont le statut `canceled` : le filtre affichait toujours « Aucune transaction ». L'API acceptait n'importe quelle chaîne comme statut et renvoyait une liste vide au lieu de signaler l'erreur.
+
+**Correction :**
+- API (`GET /admin/finance/payments`, `finance.dto.ts`, `finance.service.ts`) :
+  - `status` accepte un ou plusieurs statuts connus, séparés par des virgules. Un statut inconnu reçoit une réponse 400. La liste des statuts (`PAYMENT_STATUSES`) est la même que celle de `GET /payments` (§91).
+  - Nouveau paramètre `search`, de 2 à 100 caractères. Il cherche une correspondance exacte sur la référence du paiement, la transaction FedaPay ou le numéro de facture, et une correspondance partielle, sans tenir compte de la casse, sur le nom du patient ou du payeur. `%` et `_` sont échappés : ils ne valent que pour eux-mêmes.
+  - Le total (`count`) porte sur le même périmètre que la page. La forme de la réponse ne change pas.
+- Front :
+  - `RefundsSection.tsx` fait une seule lecture paginée (`status=paid,partially_refunded`, 20 par page, « Précédent » et « Suivant »). Un champ de recherche (saisie temporisée de 300 ms) revient à la page 1. Quand une recherche ne trouve rien, l'écran le dit.
+  - `FinanceSection.tsx` : le filtre « Annulés » envoie `canceled`.
+
+**Preuves :**
+- API :
+  - `src/finance/finance.dto.spec.ts`, nouveau (2 tests) : plusieurs statuts et recherche acceptés ; `cancelled`, `paid,` et une recherche d'un seul caractère refusés.
+  - `test/group-sessions-finance.e2e-spec.ts`, lectures de la finance. `status=paid,partially_refunded` ne renvoie que ces statuts et `status=cancelled` reçoit une réponse 400. La recherche par référence en majuscules trouve exactement le paiement. La recherche par nom ne renvoie que ce patient, avec un total égal à la liste. `search=%%` ne renvoie rien et `search=a` reçoit une réponse 400.
+  - Ce test échoue sur l'ancienne API : 0 paiement pour `status=paid,partially_refunded`.
+  - `npm run typecheck` OK, `npm test -- --runInBand` 235/235, `npm run build` OK.
+  - `npm run test:e2e` sur `domicares_e2e` : 187 réussis, 5 ignorés, sur deux passages consécutifs. Un passage antérieur avait signalé 1 échec que je n'ai pas pu identifier : le journal n'était pas conservé, PostgreSQL n'a pas redémarré pendant ce passage, et l'échec n'est pas réapparu.
+- Front :
+  - `src/components/__tests__/AdminRowDialogs.test.tsx`, nouveau test : 45 paiements. Il vérifie la première requête (`status=paid,partially_refunded`, page 0), l'affichage « Page 1 sur 3 (45 paiements) », le passage à la page 3 avec le bouton « Suivant » désactivé, puis la recherche qui revient à la page 0. Il échoue sur l'ancien écran.
+  - Les simulations des trois tests existants du même fichier suivent maintenant la liste de statuts.
+  - `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 93 fichiers et 414 tests OK, `npm run build` OK, `npx playwright test --project chromium` 40/40.
+- Recette (`playwright.recette.config.ts`, Chromium) : 17/17.
+- Navigateur Chromium, API réelle, base `domicares_rev`, administrateur de recette. Ajouts temporaires marqués `S94` : 54 paiements payés récents, 1 paiement payé de 12 345 XOF vieux de 30 jours (« S94 Ancien ») et 1 paiement annulé.
+  - **Avant (`origin/main`) :** le filtre « Annulés » affiche « Aucune transaction ». L'écran des remboursements propose 50 paiements, sans champ de recherche ; celui de 12 345 XOF n'est pas proposé.
+  - **Après :** le filtre « Annulés » affiche le paiement annulé. L'écran des remboursements affiche 20 lignes et « Page 1 sur 3 (55 paiements) ». La recherche « S94 Ancien » trouve 1 ligne, et sa fenêtre propose « Montant Maximum: 12,345 XOF ». Aucun débordement horizontal à 390 px.
+  - Nettoyage : les 56 paiements ont été supprimés. État final : 0 paiement, 0 remboursement, 0 écriture comptable.
+
+**Hors périmètre.**
+- La recherche ne porte pas sur le téléphone du patient.
+- La liste « Transactions patients » de l'administration n'a pas reçu de champ de recherche ; seul son filtre « Annulés » est corrigé.
