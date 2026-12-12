@@ -6,7 +6,7 @@ import type { DB, Practitioner, PractitionerUpdate } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { decodeDataUrl, MAX_KYC_DOCUMENT_SIZE, StorageService } from '../storage/storage.service';
 import type { AvailableQuery, ListPractitionersQuery, RegisterPractitionerDto, UpdateDocumentsDto, UpdatePractitionerDto } from './practitioners.dto';
-import { assertPhotoUnlocked } from './photo-lock';
+import { assertKycCheckedFieldsUnchanged } from './kyc-lock';
 
 /** Colonnes exposées publiquement (= get_public_practitioners / practitioners_public_view). */
 const PUBLIC_COLUMNS = [
@@ -276,7 +276,13 @@ export class PractitionersService {
       updated_at: new Date(),
     };
     const p = await this.database.runAs({ role: 'authenticated', userId }, async (trx) => {
-      if (dto.image !== undefined) await assertPhotoUnlocked(trx, userId, dto.image);
+      await assertKycCheckedFieldsUnchanged(trx, userId, {
+        image: dto.image,
+        specialty: dto.specialty,
+        licenseNumber: dto.licenseNumber,
+        diplomas: dto.diplomas,
+        certifications: dto.certifications,
+      });
       return trx.updateTable('practitioners').set(patch).where('user_id', '=', userId).returningAll().executeTakeFirst();
     });
     if (!p) throw new NotFoundException('Aucun enregistrement praticien pour ce compte');

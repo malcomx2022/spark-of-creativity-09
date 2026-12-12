@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "@/lib/api";
+import { withStepUp } from "@/lib/step-up";
+import { StepUpDialog } from "./StepUpDialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -108,7 +110,8 @@ export function PayoutsManagementSection() {
   const processBatchMutation = useMutation({
     mutationFn: async (batchId: string) => {
       // Un transfert FedaPay par reversement : délai étendu
-      return api.post<{ success: boolean; batchId: string; status: string; results: ProcessingResults }>(`/admin/finance/payout-batches/${batchId}/process`, undefined, { timeoutMs: 180_000 });
+      // Mot de passe reconfirmé avant d'envoyer les transferts (document 15 §102).
+      return withStepUp((headers) => api.post<{ success: boolean; batchId: string; status: string; results: ProcessingResults }>(`/admin/finance/payout-batches/${batchId}/process`, undefined, { timeoutMs: 180_000, headers }));
     },
     onSuccess: (data) => {
       setProcessingResult(data.results);
@@ -169,6 +172,7 @@ export function PayoutsManagementSection() {
 
   return (
     <div className="space-y-6">
+      <StepUpDialog />
       {/* Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="p-6">

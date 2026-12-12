@@ -16,7 +16,7 @@ vi.mock('@/lib/api', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), useToast: () => ({ toast: vi.fn() }) }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(async () => { cleanup(); vi.clearAllMocks(); (await import('@/lib/step-up')).clearStepUp(); });
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
@@ -62,23 +62,84 @@ it('remboursement : la saisie abandonnée pour un paiement n’est pas reprise p
   expect(within(dialog).getByLabelText('Raison')).toHaveValue('');
 });
 
-it('remboursement : enregistré une fois pour le paiement choisi, puis la fenêtre se ferme', async () => {
-  const user = userEvent.setup();
-  mocks.post.mockResolvedValue({ status: 'completed' });
-  await mountRefunds();
-  await user.click(screen.getByRole('button', { name: /^Rembourser Ines Patiente/ }));
+/** Réponses de POST : /auth/reauth accepte `Motdepasse#2026` seulement (document 15 §102). */
+const postReplies = (refund: unknown = { status: 'completed' }) => mocks.post.mockImplementation(async (path: string, body?: { password?: string }) => {
+  if (path === '/auth/reauth') {
+    if (body?.password !== 'Motdepasse#2026') throw new Error('Mot de passe incorrect');
+    return { stepUpToken: 'step-up-1', expiresIn: 300 };
+  }
+  return refund;
+});
+
+async function askRefund(user: ReturnType<typeof userEvent.setup>, name: string, amountValue: string, reason: string) {
+  await user.click(screen.getByRole('button', { name: new RegExp(`^Rembourser ${name}`) }));
   const dialog = await screen.findByRole('dialog');
   const amount = within(dialog).getByLabelText(/Montant Maximum/);
   await user.clear(amount);
-  await user.type(amount, '3000');
-  await user.type(within(dialog).getByLabelText('Raison'), 'Retard du praticien');
+  await user.type(amount, amountValue);
+  await user.type(within(dialog).getByLabelText('Raison'), reason);
   await user.click(within(dialog).getByRole('button', { name: 'Confirmer le Remboursement' }));
+}
 
-  expect(mocks.post).toHaveBeenCalledTimes(1);
-  expect(mocks.post).toHaveBeenCalledWith('/admin/finance/refunds', {
+it('remboursement : mot de passe reconfirmé, enregistré une fois pour le paiement choisi, puis les fenêtres se ferment', async () => {
+  const user = userEvent.setup();
+  postReplies();
+  await mountRefunds();
+  await askRefund(user, 'Ines Patiente', '3000', 'Retard du praticien');
+
+  // Rien n'est envoyé avant la confirmation du mot de passe ; une erreur laisse la fenêtre ouverte.
+  const stepUp = await screen.findByRole('dialog', { name: 'Confirmez votre mot de passe' });
+  expect(mocks.post).not.toHaveBeenCalledWith('/admin/finance/refunds', expect.anything(), expect.anything());
+  await user.type(within(stepUp).getByLabelText('Mot de passe'), 'faux');
+  await user.click(within(stepUp).getByRole('button', { name: 'Confirmer' }));
+  expect(await within(stepUp).findByRole('alert')).toHaveTextContent('Mot de passe incorrect');
+  const field = within(stepUp).getByLabelText('Mot de passe');
+  await user.clear(field);
+  await user.type(field, 'Motdepasse#2026');
+  await user.click(within(stepUp).getByRole('button', { name: 'Confirmer' }));
+
+  await vi.waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/admin/finance/refunds', {
     paymentId: 'pay1', refundAmount: 3000, reason: 'Retard du praticien', channel: 'fedapay',
-  }, { timeoutMs: 60_000 });
+  }, { timeoutMs: 60_000, headers: { 'X-Step-Up-Token': 'step-up-1' } }));
+  expect(mocks.post.mock.calls.filter(([path]) => path === '/admin/finance/refunds')).toHaveLength(1);
   await vi.waitFor(() => expect(screen.queryAllByRole('dialog')).toHaveLength(0));
+
+  // Confirmation encore valide : le remboursement suivant ne redemande pas le mot de passe.
+  await askRefund(user, 'Awa Patiente', '2000', 'Geste commercial');
+  await vi.waitFor(() => expect(mocks.post.mock.calls.filter(([path]) => path === '/admin/finance/refunds')).toHaveLength(2));
+  expect(mocks.post.mock.calls.filter(([path]) => path === '/auth/reauth')).toHaveLength(2);
+});
+
+it('remboursement : annuler la confirmation du mot de passe n’envoie rien et garde la saisie', async () => {
+  const user = userEvent.setup();
+  postReplies();
+  await mountRefunds();
+  await askRefund(user, 'Ines Patiente', '3000', 'Retard du praticien');
+  const stepUp = await screen.findByRole('dialog', { name: 'Confirmez votre mot de passe' });
+  await user.click(within(stepUp).getByRole('button', { name: 'Annuler' }));
+
+  await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Opération annulée')));
+  expect(mocks.post).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(screen.getByLabelText('Raison')).toHaveValue('Retard du praticien');
+});
+
+it('confirmation expirée côté API : mot de passe redemandé une fois, puis la requête est rejouée', async () => {
+  const { withStepUp, storeStepUp, registerStepUpPrompt } = await import('@/lib/step-up');
+  storeStepUp('ancien', 300);
+  const prompt = vi.fn(async () => { storeStepUp('nouveau', 300); return true; });
+  const unregister = registerStepUpPrompt(prompt);
+  const run = vi.fn(async (headers: Record<string, string>) => {
+    if (headers['X-Step-Up-Token'] === 'ancien') throw Object.assign(new Error('Confirmez'), { status: 403, body: { error: 'STEP_UP_REQUIRED' } });
+    return 'ok';
+  });
+  await expect(withStepUp(run)).resolves.toBe('ok');
+  expect(prompt).toHaveBeenCalledTimes(1);
+  expect(run.mock.calls.map(([h]) => h['X-Step-Up-Token'])).toEqual(['ancien', 'nouveau']);
+  // Un autre refus n'ouvre pas la confirmation.
+  await expect(withStepUp(async () => { throw Object.assign(new Error('Interdit'), { status: 403 }); })).rejects.toThrow('Interdit');
+  expect(prompt).toHaveBeenCalledTimes(1);
+  unregister();
 });
 
 // Document 15 §71 : un paiement partiellement remboursé n'offre que son restant remboursable.

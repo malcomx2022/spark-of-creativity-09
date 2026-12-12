@@ -339,7 +339,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
               <div>
                 <p className="font-medium">Dossier validé</p>
                 <p className="text-sm mt-1">
-                  Votre dossier a été validé. Vous ne pouvez plus modifier vos documents, uniquement les consulter.
+                  Votre dossier a été validé. Vos documents, votre photo, vos diplômes et votre numéro d'agrément ne se modifient plus qu'avec le support ; le reste de votre profil reste modifiable.
                 </p>
               </div>
             </div>
@@ -381,8 +381,9 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
               <CardTitle>Profil professionnel</CardTitle>
               <CardDescription>Vos informations et compétences</CardDescription>
             </div>
-            {!isKYCValidated() && (
-              <>
+            {/* Document 15 §102 : après validation, les informations d'exercice restent modifiables ;
+                seules les qualifications vérifiées (diplômes, numéro d'agrément) restent verrouillées. */}
+            <>
                 {!isEditing ? (
                   <Button onClick={() => setIsEditing(true)}>Modifier</Button>
                 ) : (
@@ -402,8 +403,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
                     </Button>
                   </div>
                 )}
-              </>
-            )}
+            </>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -418,7 +418,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
               id="bio"
               value={formData.bio}
               onChange={(e) => setFormData({ ...formData, bio: e.target.value.slice(0, BIO_MAX_LENGTH) })}
-              disabled={!isEditing || isKYCValidated()}
+              disabled={!isEditing}
               rows={4}
               placeholder="Présentez votre parcours et votre approche..."
               className={formData.bio.length > BIO_MAX_LENGTH * 0.9 ? 'border-orange-500' : ''}
@@ -442,7 +442,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
                 id="languages"
                 value={formData.languages}
                 onChange={(e) => setFormData({ ...formData, languages: e.target.value })}
-                disabled={!isEditing || isKYCValidated()}
+                disabled={!isEditing}
                 placeholder="Français, Anglais, ..."
               />
             </div>
@@ -460,7 +460,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
                 inputMode="numeric"
                 value={formData.years_experience}
                 onChange={(e) => setFormData({ ...formData, years_experience: numberInput(e.target.value) })}
-                disabled={!isEditing || isKYCValidated()}
+                disabled={!isEditing}
               />
             </div>
             <div>
@@ -500,6 +500,13 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
             </div>
           </div>
 
+          {isKYCValidated() && (
+            <p className="text-sm text-muted-foreground flex items-start gap-2">
+              <Info className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+              Diplômes et numéro d'agrément vérifiés avec votre dossier : contactez le support pour les modifier.
+            </p>
+          )}
+
           <div>
             <Label htmlFor="radius">Rayon d'intervention (km)</Label>
             <Input
@@ -511,7 +518,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
               inputMode="numeric"
               value={formData.intervention_radius}
               onChange={(e) => setFormData({ ...formData, intervention_radius: numberInput(e.target.value) })}
-              disabled={!isEditing || isKYCValidated()}
+              disabled={!isEditing}
             />
           </div>
 
@@ -521,7 +528,7 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
               id="communes"
               value={formData.communes_served}
               onChange={(e) => setFormData({ ...formData, communes_served: e.target.value })}
-              disabled={!isEditing || isKYCValidated()}
+              disabled={!isEditing}
               rows={2}
               placeholder="Paris 15e, Issy-les-Moulineaux, ..."
             />

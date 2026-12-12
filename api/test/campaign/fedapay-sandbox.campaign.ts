@@ -89,8 +89,16 @@ describe(`Campagne FedaPay (${MODE})`, () => {
     tokens[key] = res.json().session.accessToken;
     userIds[key] = res.json().user.id;
   }
+  /** Remboursements et versements : confirmation du mot de passe (X-Step-Up-Token, document 15 §102). */
+  const MONEY_ROUTES = /^\/api\/admin\/finance\/(payouts|refunds|refunds\/[^/]+\/confirm|payout-batches\/[^/]+\/process)$/;
   async function call(method: 'GET' | 'POST' | 'PUT', url: string, as: string, payload?: Record<string, unknown>) {
-    return app.inject({ method, url, headers: auth(as), ...(payload ? { payload } : {}) });
+    let headers: Record<string, string> = auth(as);
+    if (method === 'POST' && MONEY_ROUTES.test(url)) {
+      const res = await app.inject({ method: 'POST', url: '/api/auth/reauth', headers, payload: { password } });
+      if (res.statusCode !== 200) throw new Error(`confirmation du mot de passe : ${res.statusCode} ${scrub(res.body)}`);
+      headers = { ...headers, 'x-step-up-token': res.json().stepUpToken };
+    }
+    return app.inject({ method, url, headers, ...(payload ? { payload } : {}) });
   }
   const runJob = (name: string, options: Record<string, unknown> = {}) => call('POST', `/api/admin/jobs/${name}/run`, 'admin', options);
   const payment = (id: string) => db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payments').select(['status', 'payout_status', 'net_amount', 'amount']).where('id', '=', id).executeTakeFirstOrThrow());

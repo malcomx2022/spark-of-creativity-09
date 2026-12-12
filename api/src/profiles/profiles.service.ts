@@ -3,7 +3,7 @@ import { isValidE164, normalizeAccountPhone } from '../auth/phone.util';
 import { withDateOnly } from '../common/utils/date-only';
 import { DatabaseService } from '../database/database.service';
 import type { Profile, ProfileUpdate } from '../database/types';
-import { assertPhotoUnlocked } from '../practitioners/photo-lock';
+import { assertPhotoUnlocked } from '../practitioners/kyc-lock';
 import type { UpdateProfileDto } from './profiles.dto';
 
 /** Table profiles : lecture/écriture de son propre profil (ex policies "Users can view/update own profile"). */

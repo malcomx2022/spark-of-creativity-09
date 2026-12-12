@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { auth } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
-import { IDLE_ACTIVITY_KEY, lastActivity, recordActivity } from '@/lib/idle-activity';
+import { IDLE_ACTIVITY_KEY, IDLE_HOLDS_EVENT, IDLE_HOLDS_KEY, idleHoldReference, lastActivity, recordActivity } from '@/lib/idle-activity';
 
 const IDLE_TIMEOUT = 15 * 60 * 1000; // 15 minutes
 const WARNING_BEFORE_TIMEOUT = 60 * 1000; // 1 minute warning
@@ -93,7 +93,9 @@ export function useIdleTimeout() {
   const schedule = useCallback(() => {
     if (loggingOutRef.current) return;
     clearTimer();
-    const idleFor = Date.now() - lastActivity();
+    const now = Date.now();
+    // Document 15 §102 : une visite ou une attente en cours compte comme une activité (plafonnée).
+    const idleFor = now - Math.max(lastActivity(), idleHoldReference(now));
     const untilLogout = IDLE_TIMEOUT - idleFor;
     if (untilLogout <= 0) {
       void logout();
@@ -123,8 +125,9 @@ export function useIdleTimeout() {
       if (warningDismissRef.current) scheduleRef.current();
     };
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === IDLE_ACTIVITY_KEY) scheduleRef.current();
+      if (event.key === IDLE_ACTIVITY_KEY || event.key === IDLE_HOLDS_KEY) scheduleRef.current();
     };
+    const handleHolds = () => scheduleRef.current();
 
     recordActivity(Date.now());
     scheduleRef.current();
@@ -133,12 +136,14 @@ export function useIdleTimeout() {
       document.addEventListener(event, handleActivity, { passive: true });
     });
     window.addEventListener('storage', handleStorage);
+    window.addEventListener(IDLE_HOLDS_EVENT, handleHolds);
 
     return () => {
       events.forEach(event => {
         document.removeEventListener(event, handleActivity);
       });
       window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(IDLE_HOLDS_EVENT, handleHolds);
       clearTimer();
       warningDismissRef.current?.();
       warningDismissRef.current = null;

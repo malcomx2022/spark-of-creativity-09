@@ -5,6 +5,7 @@ import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-use
 import { AdminOnly } from '../common/decorators/roles.decorator';
 import { AdminRolesGuard } from '../common/guards/admin-roles.guard';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { StepUpGuard } from '../common/guards/step-up.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   AdminPaymentsQuery, adminPaymentsQuerySchema, ConfirmRefundDto, confirmRefundSchema, CreateBatchDto, createBatchSchema, CreatePayoutDto, createPayoutSchema, ListQuery, listQuerySchema, PaymentInfoDto, paymentInfoSchema, PayoutsQuery, payoutsQuerySchema,
@@ -72,6 +73,7 @@ export class AdminFinanceController {
   }
 
   @Post('payouts')
+  @UseGuards(StepUpGuard)
   @ApiOperation({ summary: 'Reversement individuel immédiat (ex create-payout)' })
   createPayout(@CurrentUser() user: AuthenticatedUser, @Body(new ZodValidationPipe(createPayoutSchema)) dto: CreatePayoutDto, @Req() req: FastifyRequest) {
     return this.finance.createPayout(user.id, dto, req.ip);
@@ -99,6 +101,7 @@ export class AdminFinanceController {
   }
 
   @Post('payout-batches/:id/process')
+  @UseGuards(StepUpGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Exécute les transferts FedaPay du lot (ex process-payout-batch)' })
   processBatch(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Req() req: FastifyRequest) {
@@ -111,12 +114,14 @@ export class AdminFinanceController {
   }
 
   @Post('refunds')
+  @UseGuards(StepUpGuard)
   @ApiOperation({ summary: 'Remboursement total ou partiel (ex process-refund) — canal API FedaPay ou manuel (fait depuis le tableau de bord FedaPay)' })
   refund(@CurrentUser() user: AuthenticatedUser, @Body(new ZodValidationPipe(refundSchema)) dto: RefundDto, @Req() req: FastifyRequest) {
     return this.finance.refund(user.id, dto, req.ip);
   }
 
   @Post('refunds/:id/confirm')
+  @UseGuards(StepUpGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Confirme un remboursement en attente après vérification chez FedaPay' })
   confirmRefund(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(confirmRefundSchema)) dto: ConfirmRefundDto, @Req() req: FastifyRequest) {

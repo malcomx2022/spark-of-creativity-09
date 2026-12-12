@@ -36,6 +36,7 @@ import { useCoachGroupSessions } from "@/hooks/useGroupSessions";
 import { usePractitionerAppointments, useMutateAppointment } from "@/hooks/useAppointments";
 import { useCoachStats } from "@/hooks/useCoachStats";
 import { CoachStatsCards } from "@/components/coach/CoachStatsCards";
+import { useVisitIdleHold } from '@/hooks/useVisitIdleHold';
 
 // Lazy load tabs
 const SessionsTab = lazy(() => import("@/components/dashboard/coach/tabs/SessionsTab"));
@@ -95,6 +96,8 @@ export default function CoachDashboard() {
   } = usePractitionerAppointments(coach?.id, 0, 100);
   
   const appointments = useMemo(() => appointmentsResult?.data || [], [appointmentsResult?.data]);
+  // Document 15 §102 : une visite en cours retient la déconnexion pour inactivité.
+  useVisitIdleHold(appointments);
 
   const mutateAppointment = useMutateAppointment();
   const [processingAppointment, setProcessingAppointment] = useState<string | null>(null);

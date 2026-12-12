@@ -3,7 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
-import { IDLE_ACTIVITY_KEY, resetIdleActivityForTests } from '@/lib/idle-activity';
+import { clearIdleHolds, IDLE_ACTIVITY_KEY, IDLE_HOLD_MAX_MS, IDLE_HOLDS_KEY, resetIdleActivityForTests, syncIdleHolds } from '@/lib/idle-activity';
+import { useVisitIdleHold, visitsInProgress } from '@/hooks/useVisitIdleHold';
+import type { Appointment } from '@/types/appointment';
 
 // Document 15 §39 : l'inactivité se mesure sur tous les onglets qui partagent la session.
 const mocks = vi.hoisted(() => ({
@@ -105,4 +107,56 @@ it('l’activité locale est publiée aux autres onglets, au plus toutes les 5 s
   act(() => { document.dispatchEvent(new KeyboardEvent('keydown')); });
   await act(async () => { await vi.advanceTimersByTimeAsync(15 * MINUTE - 1000); });
   expect(mocks.signOut).not.toHaveBeenCalled();
+});
+
+// Document 15 §102 (lot B) : une visite en cours compte comme une activité, dans la limite de 4 h.
+type VisitRow = Pick<Appointment, 'id' | 'status' | 'practitionerStatus'>;
+
+it('visites en cours : seuls les rendez-vous confirmés ou commencés, praticien en route, arrivé ou en consultation', () => {
+  const rows: VisitRow[] = [
+    { id: 'a', status: 'confirmed', practitionerStatus: 'assigned' },
+    { id: 'b', status: 'confirmed', practitionerStatus: 'en_route' },
+    { id: 'c', status: 'in-progress', practitionerStatus: 'in_progress' },
+    { id: 'd', status: 'awaiting_confirmation', practitionerStatus: 'in_progress' },
+    { id: 'e', status: 'confirmed', practitionerStatus: 'arrived' },
+  ];
+  expect(visitsInProgress(rows)).toEqual(['b', 'c', 'e']);
+});
+
+it('pendant une visite, aucune déconnexion même sans geste ; à la fin de la visite, 15 min habituelles', async () => {
+  const { rerender } = renderHook(({ rows }: { rows: VisitRow[] }) => { useIdleTimeout(); useVisitIdleHold(rows); }, {
+    wrapper,
+    initialProps: { rows: [{ id: 'v1', status: 'in-progress', practitionerStatus: 'in_progress' }] as VisitRow[] },
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(90 * MINUTE); });
+  expect(mocks.signOut).not.toHaveBeenCalled();
+  expect(warningCalls()).toHaveLength(0);
+
+  // Consultation terminée : la retenue est levée et compte comme une activité à cet instant.
+  rerender({ rows: [{ id: 'v1', status: 'awaiting_confirmation', practitionerStatus: 'in_progress' }] });
+  await act(async () => { await vi.advanceTimersByTimeAsync(14 * MINUTE); });
+  expect(warningCalls()).toHaveLength(1);
+  expect(mocks.signOut).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(MINUTE); });
+  expect(mocks.signOut).toHaveBeenCalledTimes(1);
+});
+
+it('visite jamais close : la retenue cesse au bout de 4 h, puis avertissement et déconnexion', async () => {
+  renderHook(() => { useIdleTimeout(); useVisitIdleHold([{ id: 'v1', status: 'confirmed', practitionerStatus: 'arrived' }]); }, { wrapper });
+  await act(async () => { await vi.advanceTimersByTimeAsync(IDLE_HOLD_MAX_MS + 13 * MINUTE); });
+  expect(mocks.signOut).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2 * MINUTE); });
+  expect(warningCalls().length).toBeGreaterThan(0);
+  expect(mocks.signOut).toHaveBeenCalledTimes(1);
+});
+
+it('la retenue d’un autre onglet protège aussi celui-ci, et la déconnexion l’efface', async () => {
+  renderHook(() => useIdleTimeout(), { wrapper });
+  await act(async () => { await vi.advanceTimersByTimeAsync(10 * MINUTE); });
+  act(() => syncIdleHolds('visit', ['v9']));
+  await act(async () => { await vi.advanceTimersByTimeAsync(60 * MINUTE); });
+  expect(mocks.signOut).not.toHaveBeenCalled();
+  // Déconnexion (auth.signOut appelle clearIdleHolds) : plus aucune retenue pour le compte suivant.
+  act(() => clearIdleHolds());
+  expect(localStorage.getItem(IDLE_HOLDS_KEY)).toBeNull();
 });

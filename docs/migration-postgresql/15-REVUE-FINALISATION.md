@@ -4862,7 +4862,7 @@ rôle, nouvelle authentification avant les actions financières) attendent une d
   `approved`, un changement de photo répond 403 (« Photo verrouillée… Contactez le support »). Renvoyer la photo
   actuelle reste accepté ; les autres champs du profil restent modifiables ; un dossier non validé n'est pas concerné.
 - Hors périmètre : les autres champs désactivés par l'interface après validation (spécialité, numéro d'ordre…) ne
-  sont toujours verrouillés que par l'interface. Les fermer côté API est une règle métier à décider.
+  sont toujours verrouillés que par l'interface. Les fermer côté API est une règle métier à décider (décidé et appliqué au §102).
 
 **Doublons retirés (front).**
 
@@ -4911,3 +4911,89 @@ durées de session.
 - Navigateur : `npx playwright test --project chromium` 41/41, dont « espace patient : « Paiement requis » renvoie vers
   la carte » à 320, 390, 768 et 1280 px sans débordement (grille, onglet actif, focus sur « Payer maintenant »).
 - Non joué : projets WebKit (`npm run test:webkit`, démon Docker indisponible dans cet environnement) et recette sur appareil réel.
+
+## 102. Qualifications verrouillées après KYC, activité pendant une visite, durées de session par rôle (lots B et C) — 12 décembre 2026
+
+**Origine.** Suite du §101 : l'équipe a demandé de prendre la meilleure décision métier sur trois points restés ouverts
+(champs verrouillés après validation, lot B, lot C). Les décisions ci-dessous sont appliquées et testées.
+
+**Décision 1 : ce que la validation KYC a vérifié ne change plus sans le support.**
+- Règle : après `kyc_status = approved`, la photo, la spécialité, le numéro d'agrément (`license_number`), les diplômes et
+  les certifications ne se modifient plus en libre-service, dans l'API comme à l'écran. Motif : ce sont les informations
+  contrôlées par l'équipe ; les modifier sans contrôle rendrait la validation trompeuse pour les patients. Le chemin
+  existant reste celui du support : un nouveau justificatif (`PUT /practitioners/me/documents`) repasse le dossier en
+  `pending` (fiche retirée de la recherche jusqu'à la nouvelle validation), ce qui rouvre ces champs.
+- Les informations d'exercice restent libres, y compris après validation : présentation, langues, années d'expérience,
+  rayon d'intervention, communes, zone, adresse, types de séance, disponibilité. L'écran les verrouillait aussi
+  auparavant (bouton « Modifier » masqué après validation) : le praticien ne pouvait plus ajuster son rayon ni ses communes.
+- API : `api/src/practitioners/kyc-lock.ts` (renommé depuis `photo-lock.ts`), `assertKycCheckedFieldsUnchanged`, appelé
+  dans la transaction de `PractitionersService.updateOwn` ; `assertPhotoUnlocked` (§101) en dérive. 403 avec un message
+  qui renvoie au support ; renvoyer la valeur actuelle reste accepté (comparaison après suppression des espaces et des
+  entrées vides).
+- Front : `ProfessionalProfileSection` affiche « Modifier » quel que soit le statut ; diplômes et numéro d'agrément
+  restent désactivés après validation, avec la mention « Diplômes et numéro d'agrément vérifiés avec votre dossier :
+  contactez le support pour les modifier ».
+
+**Lot B : une visite en cours compte comme activité.**
+- Règle : la déconnexion après 15 minutes d'inactivité (`useIdleTimeout`) est suspendue tant qu'un rendez-vous de
+  l'utilisateur est `confirmed`/`in-progress` avec un suivi `en_route`, `arrived` ou `in_progress` (praticien ou coach en
+  route ou en consultation, patient qui attend ou reçoit la visite). Les 15 minutes repartent de la fin de la visite.
+  Plafond : 4 h après le début du suivi, la règle ordinaire reprend (avertissement à 14 min, déconnexion à 15 min).
+- Front : `src/lib/idle-activity.ts` (`syncIdleHolds`, `idleHoldReference`, `clearIdleHolds`, clé
+  `domicares.idle-holds` partagée entre onglets), `src/hooks/useVisitIdleHold.ts` appelé par les trois tableaux de bord
+  (listes de rendez-vous tenues à jour en temps réel). Effacé à la déconnexion (`auth.signOut`).
+
+**Lot C : durées de session par rôle et confirmation avant les sorties d'argent.**
+
+| Compte | Jeton d'accès | Refresh (glissant) | Durée maximale depuis la connexion |
+|---|---|---|---|
+| Patient, praticien, coach | 15 min (inchangé) | 30 jours (inchangé) | 90 jours (`SESSION_MAX_AGE_SECONDS`) |
+| Administrateur (ligne `user_roles`) | 15 min | 30 min (`ADMIN_REFRESH_TTL_SECONDS`) | 12 h (`ADMIN_SESSION_MAX_AGE_SECONDS`) |
+
+- Base : `db/native/150_session_limits.sql` ajoute `refresh_tokens.family_started_at` (début de la session, recopié à
+  chaque rotation), rempli pour les sessions existantes avec le plus ancien `created_at` de leur famille. Idempotent ;
+  retour arrière `db/native/rollback/150_session_limits.down.sql`. Branché dans les trois workflows CI, `prepare-db.sh`,
+  `build-native-schema.sh`, `import-native.sh`, `deploy/vps/docker-compose.yml` (initialisation) et contrôlé par
+  `deploy/vps/preflight.sh`.
+- API : `TokensService.issueSession` fixe `expires_at = min(maintenant + refresh, début + durée maximale)` ; au-delà,
+  `POST /auth/refresh` répond 401 « Session expirée » et l'écran de connexion s'affiche (comportement existant).
+- Confirmation du mot de passe (step-up) : `POST /auth/reauth { password }` (authentifié, limité par IP, même compteur
+  d'échecs et même verrou que la connexion) renvoie un jeton valable 5 min (`STEP_UP_TTL_SECONDS`), signé avec un secret
+  dérivé : il ne vaut pas jeton d'accès et un jeton d'accès ne le remplace pas. `StepUpGuard` l'exige (en-tête
+  `X-Step-Up-Token`, émis pour l'appelant) sur les quatre routes qui font sortir de l'argent : `POST /admin/finance/payouts`,
+  `POST /admin/finance/payout-batches/:id/process`, `POST /admin/finance/refunds`, `POST /admin/finance/refunds/:id/confirm`.
+  Sans lui : 403 `STEP_UP_REQUIRED`. La création d'un lot, la libération des fonds retenus et les autres routes ne
+  changent pas.
+- Front : `src/lib/step-up.ts` (`withStepUp`, jeton en mémoire seulement, effacé à la déconnexion) et
+  `src/components/admin/StepUpDialog.tsx` (fenêtre « Confirmez votre mot de passe ») dans `RefundsSection` et
+  `PayoutsManagementSection`. Rien n'est envoyé avant la confirmation ; un mauvais mot de passe laisse la fenêtre ouverte
+  avec le message ; annuler n'envoie rien et garde la saisie ; une confirmation encore valide n'est pas redemandée.
+
+**Déploiement (ordre impératif).**
+1. Sur le VPS, appliquer `db/native/150_session_limits.sql` puis `020_grants.sql` (en-tête du fichier) **avant** de
+   déployer l'API qui lit la colonne ; `deploy/vps/preflight.sh` signale son absence.
+2. Optionnel : ajuster les quatre variables dans `.env` (valeurs par défaut dans `deploy/vps/.env.example`).
+3. Effets attendus : une session patient ouverte depuis plus de 90 jours se termine à son prochain refresh ; un
+   administrateur se reconnecte après 30 min sans activité ou 12 h ; il saisit son mot de passe avant un remboursement ou
+   le traitement d'un lot. La campagne FedaPay (`test/campaign/fedapay-sandbox.campaign.ts`) envoie la confirmation.
+
+**Preuves** (12/12/2026, Node 22, PostgreSQL 16 local chargé comme en CI).
+- `api/test/practitioners.e2e-spec.ts`, « qualifications verrouillées après validation KYC… » : 403 sur numéro,
+  diplômes, certifications et spécialité (base inchangée), 200 sur présentation, langues, expérience, rayon et communes ;
+  nouveau justificatif → `pending` → numéro modifiable ; nouvelle validation → de nouveau 403.
+- `api/test/session-limits.e2e-spec.ts` (nouveau) : patient 30 jours glissants bornés à 90 jours puis 401 ; administrateur
+  30 min bornées à 12 h puis 401 ; 403 `STEP_UP_REQUIRED` sur les quatre routes, mauvais mot de passe 401 avec compteur
+  incrémenté, confirmation acceptée et compteur remis à zéro, jeton refusé comme jeton d'accès et pour un autre compte.
+  `group-sessions-finance` et `appointments-payments` envoient désormais la confirmation.
+- `api/src/auth/tokens.service.spec.ts` : durées par rôle, plafond à la rotation, refus au-delà, séparation des secrets.
+- SQL : `150_session_limits.sql` appliqué deux fois sur la base locale existante et sur une base neuve contenant des
+  sessions (familles de 100 et 2 jours retrouvées), retour arrière puis réapplication OK.
+- API : `npm run typecheck` OK, `npm test -- --runInBand` 244/244, `npm run build` OK, `npm run test:e2e` 15 suites,
+  197 tests OK (suite S3 ignorée faute de MinIO local, exigée en CI).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm run build` OK, `npm test` 438/438, dont
+  `IdleTimeout.test.tsx` (visite de 90 min sans déconnexion, plafond de 4 h, autre onglet),
+  `ProfessionalProfileSection.test.tsx` (dossier validé : rayon modifiable, qualifications verrouillées) et
+  `AdminRowDialogs.test.tsx` (confirmation avant remboursement, erreur, annulation, rejeu après expiration).
+- Navigateur : `npx playwright test --project chromium` 41/41.
+- Non joué : projets WebKit (démon Docker indisponible dans cet environnement), recette sur appareil réel, application
+  du fichier 150 sur le VPS.

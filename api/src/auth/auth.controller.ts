@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { RouteConfig } from '@nestjs/platform-fastify';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
@@ -8,6 +9,8 @@ import { APP_CONFIG, AppConfig } from '../config/config.module';
 import { AuthService, RequestMeta, SessionResponse } from './auth.service';
 import {
   changePasswordSchema,
+  ReauthDto,
+  reauthSchema,
   forgotPasswordSchema,
   LoginDto,
   loginSchema,
@@ -127,6 +130,16 @@ export class AuthController {
   @HttpCode(200)
   resetPassword(@Body(new ZodValidationPipe(resetPasswordSchema)) dto: { token: string; password: string }) {
     return this.auth.resetPassword(dto.token, dto.password);
+  }
+
+  @Post('reauth')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @RouteConfig({ rateLimit: { max: 10, timeWindow: 10 * 60 * 1000 } })
+  @ApiOperation({ summary: 'Confirmation du mot de passe : jeton X-Step-Up-Token exigé avant remboursement ou versement (document 15 §102)' })
+  reauth(@CurrentUser() user: AuthenticatedUser, @Body(new ZodValidationPipe(reauthSchema)) dto: ReauthDto) {
+    return this.auth.reauthenticate(user.id, dto.password);
   }
 
   @Post('password/change')

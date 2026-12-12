@@ -35,6 +35,7 @@ import { api, errorMessage, isApiError } from '@/lib/api';
 import { getKYCMessage, calculateMonthlyTotalMinutes } from '@/lib/practitionerHelpers';
 import Header from '@/components/Header';
 import { SUPPORT_EMAIL } from '@/lib/contact';
+import { useVisitIdleHold } from '@/hooks/useVisitIdleHold';
 
 // Lazy load dashboard tabs
 const ProfessionalProfileSection = lazy(() => import('@/components/dashboard/practitioner/ProfessionalProfileSection').then(m => ({ default: m.ProfessionalProfileSection })));
@@ -99,6 +100,8 @@ export default function PractitionerDashboard() {
   } = usePractitionerAppointments(practitionerId, 0, 200);
   
   const appointments = useMemo(() => appointmentsResult?.data || [], [appointmentsResult?.data]);
+  // Document 15 §102 : une visite en cours retient la déconnexion pour inactivité.
+  useVisitIdleHold(appointments);
 
   const mutateAppointment = useMutateAppointment();
 

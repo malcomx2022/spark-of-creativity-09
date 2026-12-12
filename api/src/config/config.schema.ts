@@ -21,6 +21,13 @@ export const configSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET doit faire au moins 32 caractères'),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   JWT_REFRESH_TTL_SECONDS: z.coerce.number().int().positive().default(30 * 24 * 3600),
+  /** Durée maximale d'une session patient/praticien/coach depuis la connexion, rotations comprises (document 15 §102). */
+  SESSION_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(90 * 24 * 3600),
+  /** Comptes administrateurs (user_roles) : refresh glissant court et durée maximale d'une journée de travail. */
+  ADMIN_REFRESH_TTL_SECONDS: z.coerce.number().int().positive().default(30 * 60),
+  ADMIN_SESSION_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(12 * 3600),
+  /** Validité de la confirmation du mot de passe exigée avant un remboursement ou un versement. */
+  STEP_UP_TTL_SECONDS: z.coerce.number().int().positive().max(900).default(300),
   REQUIRE_EMAIL_VERIFICATION: bool.prefault('true'),
   COOKIE_SECURE: bool.prefault('false'),
 
