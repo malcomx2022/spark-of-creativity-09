@@ -99,7 +99,8 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
               // Le paiement a réussi via webhook, nettoyer et rafraîchir
               clearPersistedPaymentState();
               setOrphanedPayment(null);
-              queryClient.invalidateQueries({ queryKey: ['patient-appointments'] });
+              // Document 15 §98 : préfixe des listes du patient (l'ancienne clé `patient-appointments` n'existait pas).
+              queryClient.invalidateQueries({ queryKey: ['appointments', 'patient'] });
               queryClient.invalidateQueries({ queryKey: ['payments'] });
               toast({
                 title: '✅ Paiement confirmé',
@@ -145,7 +146,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
 
         if (synced) {
           // Rafraîchir les données
-          await queryClient.invalidateQueries({ queryKey: ['patient-appointments'] });
+          await queryClient.invalidateQueries({ queryKey: ['appointments', 'patient', patientId] });
           await queryClient.invalidateQueries({ queryKey: ['payments'] });
 
           // Revérifier le statut

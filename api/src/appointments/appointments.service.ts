@@ -4,6 +4,7 @@ import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
 import type { Appointment, AppointmentUpdate, DB } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { SmsService } from '../notifications/sms.service';
+import { OPEN_STATUSES } from '../payments/fees';
 import { PaymentsService } from '../payments/payments.service';
 import { haversineKm } from '../practitioners/practitioners.service';
 import type { CreateAppointmentDto, ListAppointmentsQuery, PractitionerStatusDto, RespondDto } from './appointments.dto';
@@ -320,10 +321,14 @@ export class AppointmentsService {
       // Document 15 §54 : la consultation a eu lieu. Le patient la confirme ou signale un problème (litige) ;
       // l'annuler annoncerait un remboursement pour une prestation réalisée. L'administration garde la main.
       if (appointment.status === 'awaiting_confirmation' && !isAdmin) throw new ConflictException('La consultation est terminée : elle ne peut plus être annulée. En cas de problème, signalez-le depuis la confirmation de la consultation.');
-      const openPayment = await trx.selectFrom('payments').select(['id', 'status']).where('appointment_id', '=', id).where('status', 'in', ['initiated', 'pending', 'authorized']).executeTakeFirst();
-      if (openPayment) await this.payments.cancelPending(userId, openPayment.id).catch((e) => this.logger.warn(`Annulation paiement ${openPayment.id} : ${e}`));
-      const paid = await trx.selectFrom('payments').select('id').where('appointment_id', '=', id).where('status', '=', 'paid').executeTakeFirst();
+      // Document 15 §99 : l'appartenance est vérifiée par load() (patient, praticien ou administration). cancelPending
+      // refusait l'administration (403 avalé) : le paiement restait ouvert et son lien FedaPay payable.
+      const openPayment = await trx.selectFrom('payments').select(['id', 'status']).where('appointment_id', '=', id).where('status', 'in', OPEN_STATUSES).executeTakeFirst();
+      if (openPayment) await this.payments.cancelOpen(openPayment.id, `appointment:cancel:${userId}`).catch((e) => this.logger.warn(`Annulation paiement ${openPayment.id} : ${e}`));
       const updated = await trx.updateTable('appointments').set({ ...CLEARED_PRACTITIONER_LOCATION, status: 'cancelled', visit_status: 'cancelled', internal_notes: [reason ? `CANCELLED: ${reason}` : null, appointment.internal_notes].filter(Boolean).join('\n') || null, updated_at: new Date() }).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
+      // Lu après la mise à jour (ligne verrouillée) : un encaissement validé juste avant l'annulation est vu ici ;
+      // un encaissement plus tardif trouve le rendez-vous annulé et part en remboursement (PaymentsService.transition).
+      const paid = await trx.selectFrom('payments').select('id').where('appointment_id', '=', id).where('status', 'in', ['paid', 'partially_refunded']).where('payout_status', '!=', 'failed').executeTakeFirst();
       const other = isPatient ? (await trx.selectFrom('practitioners').select('user_id').where('id', '=', appointment.practitioner_id).executeTakeFirst())?.user_id : appointment.patient_id;
       if (other) await this.inApp.notifyUser(trx, other, { title: 'Rendez-vous annulé', message: `Le rendez-vous du ${appointment.date} à ${appointment.time} a été annulé.${paid ? ' Un remboursement sera traité par le support.' : ''}`, type: 'appointment' });
       return { ...appointmentResponse(updated, userId), refundRequired: !!paid };

@@ -369,6 +369,99 @@ describe('Appointments & payments (e2e)', () => {
     expect(alert).toBeDefined();
   });
 
+  // Document 15 §99 : un paiement approuvé chez FedaPay après la fin du rendez-vous (annulation pendant que le
+  // patient valide sur son téléphone, annulation distante refusée) remettait le rendez-vous « confirmed ».
+  it('rendez-vous annulé pendant le paiement : l’approbation tardive ne le rétablit pas, le montant est exclu des soldes et signalé', async () => {
+    const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(20), time: '10:00', reason: 'Annulé puis payé' } });
+    const id = created.json().id;
+    const accepted = await app.inject({ method: 'POST', url: `/api/appointments/${id}/respond`, headers: auth('practitioner'), payload: { action: 'accept', paymentMethod: 'mtn' } });
+    const tx = accepted.json().transactionId as string;
+    const pay = accepted.json().paymentId as string;
+    const cancel = await app.inject({ method: 'POST', url: `/api/appointments/${id}/cancel`, headers: auth('patient'), payload: { reason: 'Empêchement' } });
+    expect(cancel.statusCode).toBe(200);
+    expect(cancel.json()).toMatchObject({ status: 'cancelled', refundRequired: false });
+    const before = await db.db.selectFrom('practitioner_balances').select(['balance_on_hold', 'balance_available']).where('practitioner_id', '=', practitionerId).executeTakeFirstOrThrow();
+
+    // Le patient avait déjà validé sur son téléphone : FedaPay approuve malgré l'annulation.
+    fedapay.setStatus(tx, 'approved');
+    const late = await webhook({ id: `evt-${tag}-cancelled-paid`, name: 'transaction.approved', entity: { id: tx, status: 'approved' } });
+    expect(late.statusCode).toBe(200);
+    expect(late.json()).toMatchObject({ status: 'paid', appointmentClosed: 'cancelled' });
+
+    expect((await app.inject({ method: 'GET', url: `/api/appointments/${id}`, headers: auth('patient') })).json().status).toBe('cancelled');
+    const row = await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payments').select(['status', 'payout_status']).where('id', '=', pay).executeTakeFirstOrThrow());
+    expect(row).toMatchObject({ status: 'paid', payout_status: 'failed' });
+    const after = await db.db.selectFrom('practitioner_balances').select(['balance_on_hold', 'balance_available']).where('practitioner_id', '=', practitionerId).executeTakeFirstOrThrow();
+    expect(after).toEqual(before);
+    const ledger = await db.db.selectFrom('ledger_entries').select('id').where('reference_id', '=', pay).execute();
+    expect(ledger).toHaveLength(0);
+    const alert = await db.db.selectFrom('notifications').select('message').where('user_id', '=', userIds['admin']).where('title', 'like', '%rendez-vous clos%').where('message', 'like', `%${pay}%`).executeTakeFirst();
+    expect(alert).toBeDefined();
+    const practitionerNotice = await db.db.selectFrom('notifications').select('id').where('user_id', '=', userIds['practitioner']).where('title', 'like', '%Nouveau paiement%').where('message', 'like', `%${futureDate(20)}%`).executeTakeFirst();
+    expect(practitionerNotice).toBeUndefined();
+    const patientNotice = await db.db.selectFrom('notifications').select('message').where('user_id', '=', userIds['patient']).where('title', 'like', '%remboursement%').executeTakeFirst();
+    expect(patientNotice).toBeDefined();
+  });
+
+  it('concurrence : approbation reçue pendant une annulation non encore validée — le rendez-vous reste annulé', async () => {
+    const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(23), time: '10:00', reason: 'Course annulation / paiement' } });
+    const id = created.json().id;
+    const accepted = await app.inject({ method: 'POST', url: `/api/appointments/${id}/respond`, headers: auth('practitioner'), payload: { action: 'accept', paymentMethod: 'mtn' } });
+    const tx = accepted.json().transactionId as string;
+    fedapay.setStatus(tx, 'approved');
+
+    let late: Promise<Awaited<ReturnType<typeof webhook>>> | undefined;
+    await db.db.transaction().execute(async (trx) => {
+      // Annulation en cours : la ligne du rendez-vous est verrouillée jusqu'à la validation.
+      await trx.updateTable('appointments').set({ status: 'cancelled', updated_at: new Date() }).where('id', '=', id).execute();
+      late = webhook({ id: `evt-${tag}-race`, name: 'transaction.approved', entity: { id: tx, status: 'approved' } });
+      // Recouvrement réel : le webhook attend le verrou de la ligne avant la validation de l'annulation.
+      let waiting = false;
+      for (let i = 0; i < 100 && !waiting; i++) {
+        const rows = await sql<{ n: number }>`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and query ilike 'update "appointments"%'`.execute(db.db);
+        waiting = rows.rows[0].n > 0;
+        if (!waiting) await new Promise((r) => setTimeout(r, 20));
+      }
+      expect(waiting).toBe(true);
+    });
+    const res = await late!;
+    expect(res.json()).toMatchObject({ status: 'paid', appointmentClosed: 'cancelled' });
+    expect((await app.inject({ method: 'GET', url: `/api/appointments/${id}`, headers: auth('patient') })).json().status).toBe('cancelled');
+    const row = await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payments').select('payout_status').where('id', '=', accepted.json().paymentId).executeTakeFirstOrThrow());
+    expect(row.payout_status).toBe('failed');
+  });
+
+  it('annulation par l’administration : le paiement en attente est aussi annulé, ici et chez FedaPay', async () => {
+    const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(21), time: '10:00', reason: 'Annulation admin' } });
+    const id = created.json().id;
+    const accepted = await app.inject({ method: 'POST', url: `/api/appointments/${id}/respond`, headers: auth('practitioner'), payload: { action: 'accept', paymentMethod: 'mtn' } });
+    const cancel = await app.inject({ method: 'POST', url: `/api/appointments/${id}/cancel`, headers: auth('admin'), payload: { reason: 'Support' } });
+    expect(cancel.statusCode).toBe(200);
+    expect(cancel.json().status).toBe('cancelled');
+    const row = await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payments').select('status').where('id', '=', accepted.json().paymentId).executeTakeFirstOrThrow());
+    expect(row.status).toBe('canceled');
+    expect((await fedapay.getTransaction(accepted.json().transactionId)).status).toBe('canceled');
+  });
+
+  it('paiement approuvé tardivement pendant la consultation : le rendez-vous reste en cours, le paiement est crédité', async () => {
+    const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(22), time: '10:00', reason: 'Payé pendant la visite' } });
+    const id = created.json().id;
+    const accepted = await app.inject({ method: 'POST', url: `/api/appointments/${id}/respond`, headers: auth('practitioner'), payload: { action: 'accept', paymentMethod: 'mtn' } });
+    const tx = accepted.json().transactionId as string;
+    // Le paiement expire (rendez-vous de nouveau « confirmed ») et la consultation commence.
+    await app.inject({ method: 'POST', url: '/api/admin/jobs/payments.cleanup/run', headers: auth('admin'), payload: { expirationMinutes: 0 } });
+    const started = await app.inject({ method: 'PATCH', url: `/api/appointments/${id}/practitioner-status`, headers: auth('practitioner'), payload: { status: 'in_progress' } });
+    expect(started.json().status).toBe('in-progress');
+
+    fedapay.setStatus(tx, 'approved');
+    const late = await webhook({ id: `evt-${tag}-inprogress-paid`, name: 'transaction.approved', entity: { id: tx, status: 'approved' } });
+    expect(late.json()).toMatchObject({ status: 'paid', changed: true });
+    expect(late.json().appointmentClosed).toBeUndefined();
+    expect((await app.inject({ method: 'GET', url: `/api/appointments/${id}`, headers: auth('practitioner') })).json().status).toBe('in-progress');
+    const row = await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payments').select(['status', 'payout_status']).where('id', '=', accepted.json().paymentId).executeTakeFirstOrThrow());
+    expect(row).toMatchObject({ status: 'paid', payout_status: 'held' });
+  });
+
   it('webhook bloqué en « processing » : rendu au rejeu après dix minutes', async () => {
     const eventId = `evt-${tag}-stuck`;
     await db.runAs({ role: 'service_role' }, (trx) => trx.insertInto('webhook_events').values({ event_id: eventId, event_type: 'transaction.approved', payload: JSON.stringify({ id: eventId, name: 'transaction.approved', entity: { id: 'tx-inconnue', status: 'approved' } }), processing_status: 'processing', created_at: new Date(Date.now() - 20 * 60_000) }).execute());
