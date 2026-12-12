@@ -556,6 +556,14 @@ describe('Group sessions & finance (e2e)', () => {
     const coachPayouts = await app.inject({ method: 'GET', url: `/api/admin/finance/payouts?practitionerId=${coachId}&status=completed`, headers: auth('admin') });
     expect(coachPayouts.json().data.every((p: { practitioner_id: string; status: string }) => p.practitioner_id === coachId && p.status === 'completed')).toBe(true);
     expect((await app.inject({ method: 'GET', url: '/api/admin/finance/payouts?practitionerId=pas-un-uuid', headers: auth('admin') })).statusCode).toBe(400);
+    // Document 15 §95 : plusieurs statuts à la fois (reversements en cours : `planned,sent`), total sur le même périmètre.
+    const countOf = async (status: string) => (await app.inject({ method: 'GET', url: `/api/admin/finance/payouts?practitionerId=${coachId}&status=${status}&limit=100`, headers: auth('admin') })).json();
+    const [completed, failed, both] = [await countOf('completed'), await countOf('failed'), await countOf('completed,failed')];
+    expect(completed.count).toBeGreaterThanOrEqual(1);
+    expect(failed.count).toBeGreaterThanOrEqual(1);
+    expect(both.count).toBe(completed.count + failed.count);
+    expect(both.data.every((p: { status: string }) => ['completed', 'failed'].includes(p.status))).toBe(true);
+    expect((await app.inject({ method: 'GET', url: '/api/admin/finance/payouts?status=processing', headers: auth('admin') })).statusCode).toBe(400);
 
     const batches = await app.inject({ method: 'GET', url: '/api/admin/finance/payout-batches?limit=100', headers: auth('admin') });
     expect(batches.json().count).toBeGreaterThanOrEqual(1);

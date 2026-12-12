@@ -56,10 +56,12 @@ const FEDAPAY_STATUSES: Record<string, { label: string; variant: "default" | "se
   refunded: { label: "Remboursée", variant: "outline" },
 };
 
+/** Reversements en cours : planifiés ou envoyés à FedaPay, sans confirmation (statuts de `practitioner_payouts`). */
+const ACTIVE_PAYOUT_STATUSES = "planned,sent";
+const ACTIVE_PAYOUTS_SHOWN = 25;
+
 const PAYOUT_STATUSES: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   planned: { label: "Planifié", variant: "secondary" },
-  queued: { label: "File d'attente", variant: "secondary" },
-  processing: { label: "En traitement", variant: "outline" },
   sent: { label: "Envoyé", variant: "default" },
   completed: { label: "Terminé", variant: "default" },
   failed: { label: "Échec", variant: "destructive" },
@@ -86,15 +88,16 @@ export function PaymentFlowsDashboard() {
     },
   });
 
-  const { data: payouts = [], isLoading: payoutsLoading } = useQuery<PractitionerPayout[]>({
+  // Document 15 §95 : l'API filtre les reversements en cours (planifiés ou envoyés, non confirmés). Avant, ils
+  // étaient cherchés parmi les 100 derniers reversements : un reversement bloqué plus ancien sortait du suivi.
+  const { data: activePayouts, isLoading: payoutsLoading } = useQuery({
     queryKey: ["admin-active-payouts"],
-    queryFn: async () => {
-      // Reversements en cours parmi les 100 derniers (l'API ne filtre que sur un statut à la fois)
-      const res = await api.get<{ data: PractitionerPayout[] }>("/admin/finance/payouts", { query: { limit: 100 } });
-      const active = ["planned", "queued", "processing", "sent"];
-      return res.data.filter((p) => active.includes(p.status ?? "")).slice(0, 25);
-    },
+    queryFn: () => api.get<{ data: PractitionerPayout[]; count: number }>("/admin/finance/payouts", {
+      query: { status: ACTIVE_PAYOUT_STATUSES, limit: ACTIVE_PAYOUTS_SHOWN },
+    }),
   });
+  const payouts = activePayouts?.data ?? [];
+  const activePayoutsCount = activePayouts?.count ?? 0;
 
   const { data: fedapayTransactions = [], isLoading: fedapayLoading } = useQuery<Payment[]>({
     queryKey: ["admin-fedapay-transactions"],
@@ -311,7 +314,10 @@ export function PaymentFlowsDashboard() {
         <Card className="shadow-medical">
           <CardHeader>
             <CardTitle>Reversements en cours</CardTitle>
-            <CardDescription>Suivi en temps réel des versements en préparation</CardDescription>
+            <CardDescription>
+              Suivi en temps réel des versements en préparation
+              {activePayoutsCount > payouts.length && ` (${payouts.length} plus récents sur ${activePayoutsCount})`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {payoutsLoading ? (

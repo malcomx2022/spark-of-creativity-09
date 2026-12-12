@@ -4591,3 +4591,32 @@ En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF rembo
 **Hors périmètre.**
 - La recherche ne porte pas sur le téléphone du patient.
 - La liste « Transactions patients » de l'administration n'a pas reçu de champ de recherche ; seul son filtre « Annulés » est corrigé.
+
+## 95. Suivi des reversements en cours : un reversement bloqué reste visible — 12 décembre 2026
+
+**Constat.** Dans l'administration, l'onglet « Flux temps réel » de la finance a une carte « Reversements en cours ». Elle lisait les 100 derniers reversements, tous statuts confondus, puis ne gardait que les statuts « en cours ». Un reversement resté planifié ou envoyé sans confirmation sortait donc du suivi dès que 100 reversements plus récents existaient. C'est pourtant le cas qu'il faut surveiller : un reversement bloqué. La carte affichait alors « Aucun reversement actif ». Elle cherchait aussi les statuts `queued` et `processing`, qui n'existent pas pour un reversement (`practitioner_payouts_status_check` : `planned`, `sent`, `completed`, `failed`). Le filtre `status` de l'API n'acceptait qu'un statut à la fois.
+
+**Correction :**
+- API (`GET /admin/finance/payouts`, `finance.dto.ts`, `finance.service.ts`) : `status` accepte un ou plusieurs statuts connus (`PAYOUT_STATUSES`), séparés par des virgules. Un statut inconnu reçoit une réponse 400, comme avant. Le total porte sur le même périmètre ; la forme de la réponse ne change pas.
+- Front (`PaymentFlowsDashboard.tsx`) :
+  - La carte demande les reversements en cours à l'API (`status=planned,sent`, 25 au plus).
+  - Si plus de 25 reversements sont en cours, la description le précise : « (25 plus récents sur N) ».
+  - Les libellés des statuts inexistants sont retirés.
+
+**Preuves :**
+- API :
+  - `src/finance/finance.dto.spec.ts`, 2 nouveaux tests : `planned,sent` accepté ; `processing` et `planned,queued` refusés.
+  - `test/group-sessions-finance.e2e-spec.ts`, lectures de la finance : pour le coach, le total de `status=completed,failed` est la somme des totaux de `completed` et de `failed`, et chaque ligne a l'un de ces statuts ; `status=processing` reçoit une réponse 400. Ce test échoue sur l'ancienne API (400 sur la liste de statuts).
+  - `npm run typecheck` OK, `npm test -- --runInBand` 237/237, `npm run build` OK, `npm run test:e2e` sur `domicares_e2e` : 187 réussis, 5 ignorés.
+- Front :
+  - `src/components/admin/PaymentFlowsDashboard.test.tsx`, nouveau : 120 reversements terminés, puis un reversement envoyé plus ancien. Le reversement envoyé est affiché, la carte n'indique pas « Aucun reversement actif », et la requête porte sur `status=planned,sent` avec 25 au plus. Ce test échoue sur l'ancien écran.
+  - `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 94 fichiers et 415 tests OK, `npm run build` OK, `npx playwright test --project chromium` 40/40.
+- Recette (`playwright.recette.config.ts`, Chromium) : 17/17.
+- Navigateur Chromium, API réelle, base `domicares_rev`, administrateur de recette. Ajout temporaire de 101 reversements terminés et, plus ancien qu'eux, d'un reversement « envoyé » de 17 777 XOF vieux de 9 jours. Tous sont marqués `s95` dans `account_details`.
+  - **Avant (`origin/main`) :** « Aucun reversement actif ».
+  - **Après :** le reversement de 17 777 XOF apparaît, au statut « Envoyé ». Aucun débordement horizontal à 390 px.
+  - Nettoyage : les 102 reversements ont été supprimés. État final : 0 reversement, 0 écriture comptable.
+
+**Hors périmètre.**
+- Au-delà de 25 reversements en cours, la carte montre les 25 plus récents et indique le total. L'ordre de l'API (du plus récent au plus ancien) n'est pas modifié.
+- La carte « Transactions FedaPay » du même onglet lit toujours les 100 derniers paiements ; c'est voulu, elle montre l'activité récente.
