@@ -21,6 +21,8 @@ interface HeldPayment {
   practitioner_name: string | null;
   /** Litige actif sur le rendez-vous : fonds non libérables tant qu'il n'est pas traité (doc 15 §55, §59). */
   under_dispute?: boolean;
+  /** Rendez-vous annulé après paiement, remboursement non enregistré : fonds non libérables (doc 15 §100). */
+  awaiting_refund?: boolean;
 }
 
 /** Réponse de GET /admin/finance/held-funds (champs lus par cet écran). */
@@ -66,7 +68,8 @@ export function FundsReleaseSection() {
 
   const now = new Date();
   // Document 15 §59 : un paiement sous litige actif n'est pas libérable, même après la période de hold.
-  const isReleasable = (p: HeldPayment) => !p.under_dispute && !!p.hold_until && new Date(p.hold_until) <= now;
+  // §100 : idem pour un rendez-vous annulé après paiement tant que le remboursement n'est pas enregistré.
+  const isReleasable = (p: HeldPayment) => !p.under_dispute && !p.awaiting_refund && !!p.hold_until && new Date(p.hold_until) <= now;
   const readyToRelease = heldPayments.filter(isReleasable);
   const stillHeld = heldPayments.filter((p) => !isReleasable(p));
   const disputedCount = heldPayments.filter((p) => p.under_dispute).length;
@@ -154,7 +157,7 @@ export function FundsReleaseSection() {
             <div className="min-w-0">
               <CardTitle>Release automatique des fonds</CardTitle>
               <CardDescription>
-                Les fonds échus sont libérés automatiquement toutes les heures, sauf en cas de litige actif
+                Les fonds échus sont libérés automatiquement toutes les heures, sauf en cas de litige actif ou d'annulation à rembourser
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -232,6 +235,11 @@ export function FundsReleaseSection() {
                               <AlertTriangle className="h-3 w-3" />
                               Litige en cours
                             </Badge>
+                          ) : payment.awaiting_refund ? (
+                            <Badge variant="destructive" className="gap-1">
+                              <AlertTriangle className="h-3 w-3" />
+                              Annulé, à rembourser
+                            </Badge>
                           ) : isReady ? (
                             <Badge variant="default" className="gap-1">
                               <CheckCircle className="h-3 w-3" />
@@ -248,6 +256,10 @@ export function FundsReleaseSection() {
                           {payment.under_dispute ? (
                             <span className="text-sm text-muted-foreground">
                               Bloqué jusqu'au traitement du litige
+                            </span>
+                          ) : payment.awaiting_refund ? (
+                            <span className="text-sm text-muted-foreground">
+                              Bloqué jusqu'à l'enregistrement du remboursement
                             </span>
                           ) : isReady ? (
                             <span className="text-sm text-primary font-medium">
@@ -304,6 +316,10 @@ export function FundsReleaseSection() {
           <p>
             <strong>Litiges :</strong> un paiement dont le rendez-vous fait l'objet d'un litige ouvert ou en cours
             d'examen n'est pas libéré, même échu. Il l'est au passage suivant la résolution ou la clôture du litige.
+          </p>
+          <p>
+            <strong>Annulations :</strong> un rendez-vous annulé après paiement garde ses fonds en retenue tant que
+            son remboursement n'est pas enregistré dans « Remboursements ».
           </p>
           <p>
             <strong>Effet :</strong> le paiement passe de <code>held</code> à <code>ready</code> et le solde du

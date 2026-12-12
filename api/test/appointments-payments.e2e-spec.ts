@@ -82,6 +82,9 @@ describe('Appointments & payments (e2e)', () => {
     await db.runAs({ role: 'service_role' }, async (trx) => {
       const ids = Object.values(userIds);
       await sql`delete from public.ledger_entries where reference_id in (select id::text from public.payments where patient_id = any(${ids}::uuid[]))`.execute(trx);
+      // Remboursements (§100) : écritures référencées par le remboursement, pas par le paiement.
+      await sql`delete from public.ledger_entries where reference_id in (select r.id::text from public.payment_refunds r join public.payments p on p.id = r.payment_id where p.patient_id = any(${ids}::uuid[]))`.execute(trx);
+      await sql`delete from public.payment_refunds where payment_id in (select id from public.payments where patient_id = any(${ids}::uuid[]))`.execute(trx);
       await sql`delete from public.ledger_accounts where owner_id = any(${ids}::uuid[]) or owner_id in (select id from public.practitioners where user_id = any(${ids}::uuid[]))`.execute(trx);
       await sql`delete from public.payment_events where payment_id in (select id from public.payments where patient_id = any(${ids}::uuid[]))`.execute(trx);
       await sql`delete from public.payment_attempts where user_id = any(${ids}::uuid[])`.execute(trx);
@@ -401,6 +404,57 @@ describe('Appointments & payments (e2e)', () => {
     expect(practitionerNotice).toBeUndefined();
     const patientNotice = await db.db.selectFrom('notifications').select('message').where('user_id', '=', userIds['patient']).where('title', 'like', '%remboursement%').executeTakeFirst();
     expect(patientNotice).toBeDefined();
+  });
+
+  // Document 15 §100 : un rendez-vous payé puis annulé laissait ses fonds partir au praticien (funds.release) pendant
+  // que le patient attendait le remboursement annoncé, et la finance n'en était pas prévenue.
+  it('rendez-vous payé puis annulé : fonds retenus jusqu’au remboursement, finance prévenue', async () => {
+    const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(21), time: '11:00', reason: 'Payé puis annulé' } });
+    const id = created.json().id;
+    const accepted = await app.inject({ method: 'POST', url: `/api/appointments/${id}/respond`, headers: auth('practitioner'), payload: { action: 'accept', paymentMethod: 'mtn' } });
+    const tx = accepted.json().transactionId as string;
+    const pay = accepted.json().paymentId as string;
+    fedapay.setStatus(tx, 'approved');
+    await webhook({ id: `evt-${tag}-paid-then-cancelled`, name: 'transaction.approved', entity: { id: tx, status: 'approved' } });
+    expect((await app.inject({ method: 'GET', url: `/api/appointments/${id}`, headers: auth('patient') })).json().status).toBe('confirmed');
+
+    // Retenue échue : les fonds deviennent disponibles avant la visite (rendez-vous pris longtemps à l'avance).
+    const payment = () => db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payments').select(['status', 'payout_status']).where('id', '=', pay).executeTakeFirstOrThrow());
+    const balance = () => db.db.selectFrom('practitioner_balances').select(['balance_on_hold', 'balance_available']).where('practitioner_id', '=', practitionerId).executeTakeFirstOrThrow();
+    await db.runAs({ role: 'service_role' }, (trx) => trx.updateTable('payments').set({ hold_until: new Date(Date.now() - 60_000) }).where('id', '=', pay).execute());
+    await app.inject({ method: 'POST', url: '/api/admin/jobs/funds.release/run', headers: auth('admin'), payload: {} });
+    expect(await payment()).toMatchObject({ status: 'paid', payout_status: 'ready' });
+    const released = await balance();
+
+    const cancel = await app.inject({ method: 'POST', url: `/api/appointments/${id}/cancel`, headers: auth('patient'), payload: { reason: 'Empêchement' } });
+    expect(cancel.statusCode).toBe(200);
+    expect(cancel.json()).toMatchObject({ status: 'cancelled', refundRequired: true });
+    // Fonds remis en retenue, solde disponible du praticien diminué d'autant, événement tracé.
+    expect(await payment()).toMatchObject({ status: 'paid', payout_status: 'held' });
+    const afterCancel = await balance();
+    expect(Number(afterCancel.balance_available)).toBeLessThan(Number(released.balance_available));
+    expect(Number(afterCancel.balance_on_hold)).toBeGreaterThan(Number(released.balance_on_hold));
+    const events = await db.db.selectFrom('payment_events').select('event_type').where('payment_id', '=', pay).where('event_type', 'in', ['funds_held_cancellation', 'payment.appointment_cancelled']).execute();
+    expect(events.map((e) => e.event_type).sort()).toEqual(['funds_held_cancellation', 'payment.appointment_cancelled']);
+    const alert = await db.db.selectFrom('notifications').select('id').where('user_id', '=', userIds['admin']).where('title', 'like', 'Remboursement à traiter%').where('message', 'like', `%${pay}%`).executeTakeFirst();
+    expect(alert).toBeDefined();
+
+    // Ni le job ni le bouton d'administration ne libèrent ces fonds ; l'écran les signale.
+    await app.inject({ method: 'POST', url: '/api/admin/jobs/funds.release/run', headers: auth('admin'), payload: {} });
+    await app.inject({ method: 'POST', url: '/api/admin/finance/held-funds/release', headers: auth('admin') });
+    expect(await payment()).toMatchObject({ payout_status: 'held' });
+    const held = (await app.inject({ method: 'GET', url: '/api/admin/finance/held-funds', headers: auth('admin') })).json();
+    expect(held.data.find((r: { id: string }) => r.id === pay)).toMatchObject({ awaiting_refund: true });
+    expect(held.awaiting_refund_count).toBeGreaterThanOrEqual(1);
+
+    // Remboursement enregistré par la finance : paiement remboursé, part du praticien reprise, plus rien à libérer.
+    const refund = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: pay, reason: 'Rendez-vous annulé', channel: 'manual', providerReference: `MANUAL-${tag}` } });
+    expect(refund.statusCode).toBe(201);
+    expect(await payment()).toMatchObject({ status: 'refunded' });
+    await app.inject({ method: 'POST', url: '/api/admin/jobs/funds.release/run', headers: auth('admin'), payload: {} });
+    expect(await payment()).toMatchObject({ status: 'refunded', payout_status: 'held' });
+    const final = await balance();
+    expect(Number(final.balance_on_hold)).toBeLessThan(Number(afterCancel.balance_on_hold));
   });
 
   it('concurrence : approbation reçue pendant une annulation non encore validée — le rendez-vous reste annulé', async () => {

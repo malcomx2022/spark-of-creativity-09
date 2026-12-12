@@ -7,6 +7,7 @@ import type { DB, LedgerAccountType, LedgerOwnerType, PractitionerPayout } from 
 import { DispatchService } from '../notifications/dispatch.service';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { BalancesService, parseGroupSessionRef } from '../payments/balances.service';
+import { paymentAwaitingCancellationRefund } from '../payments/cancellation-hold';
 import { paymentHasActiveDispute } from '../payments/dispute-hold';
 import { containsPattern } from '../common/utils/like-pattern';
 import { FEDAPAY_CLIENT, FedaPayError, fedapayMode, type FedaPayClient, type FedaPayPayout } from '../payments/fedapay.client';
@@ -817,10 +818,11 @@ export class FinanceService implements OnModuleInit {
   // ---------------------------------------------------------------------------
   /**
    * Ex release-held-funds : held → ready une fois hold_until dépassé. Document 15 §55 : les fonds d'un
-   * rendez-vous dont un litige est ouvert ou en cours d'examen restent retenus jusqu'à sa résolution.
+   * rendez-vous dont un litige est ouvert ou en cours d'examen restent retenus jusqu'à sa résolution ; §100 : ceux
+   * d'un rendez-vous annulé après paiement restent retenus tant qu'aucun remboursement n'est enregistré.
    */
   async releaseHeldFunds(adminId?: string) {
-    const due = await this.database.runAs(SERVICE_CONTEXT, (trx) => trx.selectFrom('payments').select(['id', 'appointment_id', 'amount', 'net_amount']).where('payout_status', '=', 'held').where('status', 'in', REFUNDABLE as never).where('hold_until', '<', new Date()).where(({ not }) => not(paymentHasActiveDispute())).orderBy('hold_until').limit(500).execute());
+    const due = await this.database.runAs(SERVICE_CONTEXT, (trx) => trx.selectFrom('payments').select(['id', 'appointment_id', 'amount', 'net_amount']).where('payout_status', '=', 'held').where('status', 'in', REFUNDABLE as never).where('hold_until', '<', new Date()).where(({ not }) => not(paymentHasActiveDispute())).where(({ not }) => not(paymentAwaitingCancellationRefund())).orderBy('hold_until').limit(500).execute());
     const results = { total: due.length, released: 0, failed: 0, errors: [] as Array<{ payment_id: string; error: string }> };
     for (const p of due) {
       try {
@@ -845,10 +847,10 @@ export class FinanceService implements OnModuleInit {
     return this.database.runAs(SERVICE_CONTEXT, async (trx) => {
       // Document 15 §59 : `under_dispute` signale un litige actif sur le rendez-vous ; ces fonds ne sont pas
       // libérables (releaseHeldFunds les ignore, §55) et sortent de ready_count / ready_amount.
-      const rows = await trx.selectFrom('payments').leftJoin('appointments', 'appointments.id', 'payments.appointment_id').select(['payments.id', 'payments.amount', 'payments.net_amount', 'payments.hold_until', 'payments.created_at', 'payments.appointment_id', 'appointments.practitioner_id', 'appointments.practitioner_name']).select(paymentHasActiveDispute().as('under_dispute')).where('payments.payout_status', '=', 'held').where('payments.status', 'in', REFUNDABLE as never).orderBy('payments.hold_until', 'asc').execute();
+      const rows = await trx.selectFrom('payments').leftJoin('appointments', 'appointments.id', 'payments.appointment_id').select(['payments.id', 'payments.amount', 'payments.net_amount', 'payments.hold_until', 'payments.created_at', 'payments.appointment_id', 'appointments.practitioner_id', 'appointments.practitioner_name']).select(paymentHasActiveDispute().as('under_dispute')).select(paymentAwaitingCancellationRefund().as('awaiting_refund')).where('payments.payout_status', '=', 'held').where('payments.status', 'in', REFUNDABLE as never).orderBy('payments.hold_until', 'asc').execute();
       const now = Date.now();
       const amount = (r: (typeof rows)[number]) => r.net_amount ?? r.amount;
-      const ready = rows.filter((r) => !r.under_dispute && r.hold_until && r.hold_until.getTime() <= now);
+      const ready = rows.filter((r) => !r.under_dispute && !r.awaiting_refund && r.hold_until && r.hold_until.getTime() <= now);
       const disputed = rows.filter((r) => r.under_dispute);
       return {
         data: rows,
@@ -857,6 +859,8 @@ export class FinanceService implements OnModuleInit {
         ready_amount: ready.reduce((s, r) => s + amount(r), 0),
         disputed_count: disputed.length,
         disputed_amount: disputed.reduce((s, r) => s + amount(r), 0),
+        // Document 15 §100 : rendez-vous annulé après paiement, remboursement non encore enregistré.
+        awaiting_refund_count: rows.filter((r) => r.awaiting_refund).length,
         // Document 15 §61 : durée réellement appliquée aux nouveaux paiements, affichée par « Release Fonds ».
         hold_period_days: await this.payments.holdPeriodDays(trx),
       };
