@@ -5188,3 +5188,10 @@ navigateur de l'équipe n'a pas pu être observé directement.
 - un paiement avec `0166000001` ;
 - si le cadre reste gris, le lien de repli ;
 - un relevé de la disponibilité de `sandbox-checkout.fedapay.com` depuis le poste.
+
+**Recette (12/12/2026, signalé par l'équipe après déploiement)** : le formulaire intégré ne s'affichant pas, le paiement
+sandbox **a abouti** par le lien « Ouvrir la page de paiement FedaPay ». Le repli fonctionne sur la même transaction.
+Restent à relever :
+- l'état du paiement et du rendez-vous dans Domicares (`paid` / `confirmed`) ;
+- la disponibilité de `sandbox-checkout.fedapay.com` depuis un poste de l'équipe, pour savoir si le formulaire intégré
+  revient de lui-même.
