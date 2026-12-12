@@ -243,6 +243,38 @@ describe('Practitioners, files, KYC (e2e)', () => {
     if (coachRow) expect(coachRow.image).toBe(coachPhoto);
   });
 
+  it('qualifications verrouillées après validation KYC, informations d’exercice libres ; nouveau justificatif (via le support) = réouverture (document 15 §102)', async () => {
+    const patch = (payload: object) => app.inject({ method: 'PATCH', url: '/api/practitioners/me', headers: auth('practitioner'), payload });
+    const before = await db.db.selectFrom('practitioners').select(['specialty', 'license_number', 'diplomas', 'certifications']).where('id', '=', practitionerId).executeTakeFirstOrThrow();
+    expect((await patch({ licenseNumber: 'AUTRE-NUMERO-1' })).statusCode).toBe(403);
+    expect((await patch({ diplomas: ['Diplôme ajouté sans justificatif'] })).statusCode).toBe(403);
+    expect((await patch({ certifications: ['Certification ajoutée'] })).statusCode).toBe(403);
+    expect((await patch({ specialty: 'Autre spécialité' })).statusCode).toBe(403);
+    const after = await db.db.selectFrom('practitioners').select(['specialty', 'license_number', 'diplomas', 'certifications']).where('id', '=', practitionerId).executeTakeFirstOrThrow();
+    expect(after).toEqual(before);
+
+    // Le formulaire renvoie les qualifications inchangées avec les informations d'exercice modifiées.
+    const exercice = await patch({
+      bio: 'Visites à domicile le week-end',
+      languages: ['Français', 'Fon'],
+      yearsExperience: 12,
+      interventionRadius: 25,
+      communesServed: ['Cotonou', 'Abomey-Calavi'],
+      licenseNumber: before.license_number,
+      diplomas: before.diplomas ?? [],
+    });
+    expect(exercice.statusCode).toBe(200);
+    expect(exercice.json()).toMatchObject({ bio: 'Visites à domicile le week-end', intervention_radius: 25, communes_served: ['Cotonou', 'Abomey-Calavi'] });
+
+    // Nouveau justificatif : dossier en vérification, qualifications modifiables, puis nouvelle validation.
+    const docs = await app.inject({ method: 'PUT', url: '/api/practitioners/me/documents', headers: auth('practitioner'), payload: { licenseDocumentUrl: `documents/${userIds['practitioner']}/3-licence.pdf` } });
+    expect(docs.json()).toMatchObject({ kyc_status: 'pending' });
+    expect((await patch({ licenseNumber: 'NOUVEAU-NUMERO-2' })).statusCode).toBe(200);
+    const again = await app.inject({ method: 'POST', url: `/api/admin/kyc/${practitionerId}/decision`, headers: auth('admin'), payload: { status: 'approved', expectedCurrentStatus: 'pending' } });
+    expect(again.statusCode).toBe(200);
+    expect((await patch({ licenseNumber: 'ENCORE-UN-AUTRE' })).statusCode).toBe(403);
+  });
+
   it('la note revient en nombre, pas en chaîne (numeric rendu par node-postgres)', async () => {
     // practitioners.rating est un numeric : node-postgres le rend en chaîne, et types.ts le
     // déclare ainsi en lecture. Le front affiche practitioner.rating.toFixed(1) ; laissée en

@@ -145,6 +145,7 @@ psql -U postgres -d domicares -f ../db/native/schema.native.sql
 psql -U postgres -d domicares -f ../db/native/120_drop_rls_optional.sql   # option B (recommandée)
 psql -U postgres -d domicares -f ../db/native/130_fixes_heritage.sql
 psql -U postgres -d domicares -f ../db/native/140_academy.sql             # tables academy_* (DomiCares Academy)
+psql -U postgres -d domicares -f ../db/native/150_session_limits.sql      # début de session (durée maximale)
 psql -U postgres -d domicares -f ../db/native/020_grants.sql
 psql -U postgres -d domicares -c "ALTER ROLE domicares_app PASSWORD 'devpass'"
 
@@ -173,6 +174,11 @@ procédure dans `../docs/academy/02-RECETTE-PREPRODUCTION.md`. Vérification des
 `node dist/academy/akambi-ping.js` dans le conteneur (`../docs/academy/03-LOT-A0-ECHANGES-ET-ARBITRAGES.md`).
 Tables `academy_*` : `db/native/140_academy.sql` (idempotent, procédure pour une base existante
 dans son en-tête), retour arrière `db/native/rollback/140_academy.down.sql`.
+
+Sessions : durée maximale par rôle bornée par `refresh_tokens.family_started_at`
+(`db/native/150_session_limits.sql`, à appliquer avant de déployer l'API qui le lit ; retour arrière
+`db/native/rollback/150_session_limits.down.sql`). Paramètres `SESSION_MAX_AGE_SECONDS`,
+`ADMIN_REFRESH_TTL_SECONDS`, `ADMIN_SESSION_MAX_AGE_SECONDS`, `STEP_UP_TTL_SECONDS` (document 15 §102).
 
 Soldes praticien : ils sont recalculés par le trigger `trigger_update_balance_on_payment`
 à chaque changement de paiement. L'API n'appelle plus `update_payment_with_balance()` :

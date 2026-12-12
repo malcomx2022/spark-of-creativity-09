@@ -14,7 +14,7 @@ case "$db" in *guides*) ;; *) echo "Le nom de la base doit contenir « guides »
 target=$(node -e 'const u = new URL(process.argv[1]); u.pathname = "/" + process.argv[2]; console.log(u.toString())' "$GUIDES_ADMIN_URL" "$db")
 psql "$GUIDES_ADMIN_URL" -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS \"$db\" WITH (FORCE)" -c "CREATE DATABASE \"$db\""
 dir=$(dirname "$0")/../../db/native
-for f in 010_roles.sql schema.native.sql 120_drop_rls_optional.sql 130_fixes_heritage.sql 140_academy.sql 020_grants.sql; do
+for f in 010_roles.sql schema.native.sql 120_drop_rls_optional.sql 130_fixes_heritage.sql 140_academy.sql 150_session_limits.sql 020_grants.sql; do
   psql "$target" -v ON_ERROR_STOP=1 -q -f "$dir/$f" > /dev/null
 done
 psql "$target" -v ON_ERROR_STOP=1 -q -c "ALTER ROLE domicares_app PASSWORD '$app_password'"

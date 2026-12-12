@@ -5,6 +5,8 @@ import { api } from './client';
 import { clearSession, getCurrentUser, getSession, onAuthStateChange, refreshSession, setSession, updateSessionUser, type AuthSession, type AuthUser, type SessionResponse } from './session';
 import { disconnectRealtime } from './realtime';
 import { detachBrowserPush } from './push-session';
+import { clearIdleHolds } from '@/lib/idle-activity';
+import { clearStepUp } from '@/lib/step-up';
 import type { Profile } from '@/types/profile';
 
 export type { AuthSession, AuthUser, AuthEvent, AuthListener } from './session';
@@ -75,6 +77,8 @@ export const auth = {
       console.warn('[auth] logout API error (session locale effacée)', e);
     } finally {
       clearSession();
+      clearIdleHolds();
+      clearStepUp();
     }
   },
 

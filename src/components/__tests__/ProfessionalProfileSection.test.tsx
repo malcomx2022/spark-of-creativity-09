@@ -18,9 +18,9 @@ const practitioner = {
   years_experience: 5, intervention_radius: 10, diplomas: [], languages: [], communes_served: [],
 } as unknown as PractitionerProfile;
 
-async function editMode() {
+async function editMode(data: PractitionerProfile = practitioner) {
   const user = userEvent.setup();
-  render(<QueryClientProvider client={new QueryClient()}><ProfessionalProfileSection practitionerId="p1" practitionerData={practitioner} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><ProfessionalProfileSection practitionerId="p1" practitionerData={data} /></QueryClientProvider>);
   await user.click(screen.getByRole('button', { name: 'Modifier' }));
   return user;
 }
@@ -57,4 +57,25 @@ it('valeurs valides : envoyées en nombres', async () => {
   await user.click(screen.getByRole('button', { name: 'Sauvegarder' }));
 
   expect(mocks.patch).toHaveBeenCalledWith('/practitioners/me', expect.objectContaining({ yearsExperience: 12, interventionRadius: 10 }));
+});
+
+// Document 15 §102 : dossier validé, informations d'exercice modifiables, qualifications vérifiées verrouillées.
+it('dossier validé : zone et présentation modifiables, diplômes et numéro d’agrément verrouillés', async () => {
+  mocks.patch.mockResolvedValue({});
+  const approved = { ...practitioner, kyc_status: 'approved', diplomas: ['Diplôme d’État infirmier'], license_number: 'AGR-1' } as unknown as PractitionerProfile;
+  const user = await editMode(approved);
+
+  expect(screen.getByLabelText(/Diplômes/)).toBeDisabled();
+  expect(screen.getByLabelText("Numéro d'agrément")).toBeDisabled();
+  expect(screen.getByText(/contactez le support pour les modifier/)).toBeInTheDocument();
+  for (const label of ['Biographie', /Langues/, "Années d'expérience", "Rayon d'intervention (km)", /Communes desservies/]) {
+    expect(screen.getByLabelText(label)).toBeEnabled();
+  }
+
+  const radius = screen.getByLabelText("Rayon d'intervention (km)");
+  await user.clear(radius);
+  await user.type(radius, '30');
+  await user.click(screen.getByRole('button', { name: 'Sauvegarder' }));
+  // Les qualifications partent inchangées : l'API les accepte (même valeur) et refuse tout changement.
+  expect(mocks.patch).toHaveBeenCalledWith('/practitioners/me', expect.objectContaining({ interventionRadius: 30, diplomas: ['Diplôme d’État infirmier'], licenseNumber: 'AGR-1' }));
 });

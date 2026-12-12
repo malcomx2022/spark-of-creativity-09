@@ -49,6 +49,16 @@ describe('Group sessions & finance (e2e)', () => {
   let transferId = '';
 
   const auth = (k: string) => ({ authorization: `Bearer ${tokens[k]}` });
+  /** Confirmation du mot de passe exigée avant remboursement et versement (document 15 §102), mise en cache 4 min. */
+  let stepUp = { token: '', at: 0 };
+  async function money(k = 'admin') {
+    if (!stepUp.token || Date.now() - stepUp.at > 4 * 60_000) {
+      const res = await app.inject({ method: 'POST', url: '/api/auth/reauth', headers: auth(k), payload: { password } });
+      expect(res.statusCode).toBe(200);
+      stepUp = { token: res.json().stepUpToken, at: Date.now() };
+    }
+    return { ...auth(k), 'x-step-up-token': stepUp.token };
+  }
   async function signup(key: string, email: string, extra: Record<string, unknown> = {}) {
     const res = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email, password, fullName: `User ${key}`, ...extra } });
     expect(res.statusCode).toBe(201);
@@ -283,10 +293,10 @@ describe('Group sessions & finance (e2e)', () => {
     expect(detail.json().payouts[0]).toMatchObject({ status: 'planned', amount: NET, practitioner_name: 'Coach Fit' });
     payoutId = detail.json().payouts[0].id;
 
-    const processed = await app.inject({ method: 'POST', url: `/api/admin/finance/payout-batches/${batchId}/process`, headers: auth('admin') });
+    const processed = await app.inject({ method: 'POST', url: `/api/admin/finance/payout-batches/${batchId}/process`, headers: await money() });
     expect(processed.statusCode).toBe(200);
     expect(processed.json()).toMatchObject({ status: 'sent', results: { successCount: 1, failedCount: 0, skippedCount: 0 } });
-    const again = await app.inject({ method: 'POST', url: `/api/admin/finance/payout-batches/${batchId}/process`, headers: auth('admin') });
+    const again = await app.inject({ method: 'POST', url: `/api/admin/finance/payout-batches/${batchId}/process`, headers: await money() });
     expect(again.statusCode).toBe(400);
     const payout = await app.inject({ method: 'GET', url: `/api/admin/finance/payouts/${payoutId}`, headers: auth('admin') });
     expect(payout.json()).toMatchObject({ status: 'sent', payment_method: 'mtn' });
@@ -326,7 +336,7 @@ describe('Group sessions & finance (e2e)', () => {
     await app.inject({ method: 'POST', url: '/api/admin/jobs/funds.release/run', headers: auth('admin') });
     expect(await balance(coachId)).toMatchObject({ balance_available: NET });
     fedapay.failNextPayout = true;
-    const res = await app.inject({ method: 'POST', url: '/api/admin/finance/payouts', headers: auth('admin'), payload: { practitionerId: coachId, description: 'Test échec' } });
+    const res = await app.inject({ method: 'POST', url: '/api/admin/finance/payouts', headers: await money(), payload: { practitionerId: coachId, description: 'Test échec' } });
     expect(res.statusCode).toBe(502);
     expect(res.json()).toMatchObject({ error: 'FEDAPAY_PAYOUT', status: 'failed', amount: NET });
     expect(await balance(coachId)).toMatchObject({ balance_available: NET });
@@ -335,13 +345,13 @@ describe('Group sessions & finance (e2e)', () => {
 
     // Dépôt créé mais démarrage refusé : échec, fonds libérés, dépôt supprimé chez FedaPay (rien ne partira plus tard).
     fedapay.failNextPayoutStart = true;
-    const notStarted = await app.inject({ method: 'POST', url: '/api/admin/finance/payouts', headers: auth('admin'), payload: { practitionerId: coachId, description: 'Test démarrage' } });
+    const notStarted = await app.inject({ method: 'POST', url: '/api/admin/finance/payouts', headers: await money(), payload: { practitionerId: coachId, description: 'Test démarrage' } });
     expect(notStarted.statusCode).toBe(502);
     expect(notStarted.json().message).toContain('non démarré');
     expect(await balance(coachId)).toMatchObject({ balance_available: NET });
     expect([...fedapay.payouts.values()].some((p) => p.status === 'pending')).toBe(false);
 
-    const ok = await app.inject({ method: 'POST', url: '/api/admin/finance/payouts', headers: auth('admin'), payload: { practitionerId: coachId, amount: NET, period: { start: futureDate(-1), end: futureDate(0) } } });
+    const ok = await app.inject({ method: 'POST', url: '/api/admin/finance/payouts', headers: await money(), payload: { practitionerId: coachId, amount: NET, period: { start: futureDate(-1), end: futureDate(0) } } });
     expect(ok.statusCode).toBe(201);
     expect(ok.json()).toMatchObject({ status: 'sent', fedapayStatus: 'started', amount: NET, paymentsCount: 1 });
     expect(await balance(coachId)).toMatchObject({ balance_available: 0 });
@@ -355,7 +365,7 @@ describe('Group sessions & finance (e2e)', () => {
     expect(p3.payout_status).toBe('ready');
 
     // Nouveau reversement possible ; FedaPay peut répondre « sent » dès le démarrage → terminé d'emblée.
-    const again = await app.inject({ method: 'POST', url: '/api/admin/finance/payouts', headers: auth('admin'), payload: { practitionerId: coachId, amount: NET, period: { start: futureDate(-1), end: futureDate(0) } } });
+    const again = await app.inject({ method: 'POST', url: '/api/admin/finance/payouts', headers: await money(), payload: { practitionerId: coachId, amount: NET, period: { start: futureDate(-1), end: futureDate(0) } } });
     expect(again.statusCode).toBe(201);
     expect(again.json()).toMatchObject({ status: 'sent', amount: NET });
     expect(await balance(coachId)).toMatchObject({ balance_available: 0 });
@@ -399,34 +409,34 @@ describe('Group sessions & finance (e2e)', () => {
   it('remboursements : POST /v1/refunds confirmé, refusé, en attente puis confirmé (admin ou job) ou refusé, canal manuel, écritures, inscription remboursée', async () => {
     // FedaPay répond « pending » : rien n'est comptabilisé tant que le remboursement n'est pas confirmé.
     fedapay.pendingNextRefund = true;
-    const pending = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], refundAmount: 2000, reason: 'Geste commercial' } });
+    const pending = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], refundAmount: 2000, reason: 'Geste commercial' } });
     expect(pending.statusCode).toBe(201);
     expect(pending.json()).toMatchObject({ refundAmount: 2000, status: 'pending', paymentStatus: 'paid', netRefund: 0 });
-    const blocked = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], refundAmount: 1000, reason: 'Autre' } });
+    const blocked = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], refundAmount: 1000, reason: 'Autre' } });
     expect(blocked.statusCode).toBe(409);
     expect(blocked.json()).toMatchObject({ error: 'REFUND_PENDING' });
     // Le job ne confirme pas un partiel (la transaction FedaPay reste « approved ») ; l'administrateur le fait.
     const job = await app.inject({ method: 'POST', url: '/api/admin/jobs/payouts.sync/run', headers: auth('admin') });
     expect(job.json().result.refunds.still_pending).toBeGreaterThanOrEqual(1);
     expect((await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payments').select('status').where('id', '=', paymentIds['p1']).executeTakeFirstOrThrow())).status).toBe('paid');
-    const confirmed = await app.inject({ method: 'POST', url: `/api/admin/finance/refunds/${pending.json().refundId}/confirm`, headers: auth('admin'), payload: { providerReference: 'FP-RB-0001' } });
+    const confirmed = await app.inject({ method: 'POST', url: `/api/admin/finance/refunds/${pending.json().refundId}/confirm`, headers: await money(), payload: { providerReference: 'FP-RB-0001' } });
     expect(confirmed.statusCode).toBe(200);
     expect(confirmed.json()).toMatchObject({ refundId: pending.json().refundId, refundAmount: 2000, status: 'completed', paymentStatus: 'partially_refunded', netRefund: 1900 });
-    const twice = await app.inject({ method: 'POST', url: `/api/admin/finance/refunds/${pending.json().refundId}/confirm`, headers: auth('admin'), payload: {} });
+    const twice = await app.inject({ method: 'POST', url: `/api/admin/finance/refunds/${pending.json().refundId}/confirm`, headers: await money(), payload: {} });
     expect(twice.statusCode).toBe(400);
 
     // POST /v1/refunds refusé d'emblée (« failed ») : 502, rien n'est enregistré, le paiement reste remboursable.
     const refundRows = async () => (await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payment_refunds').select('id').where('payment_id', '=', paymentIds['p1']).execute())).length;
     const before = await refundRows();
     fedapay.failNextRefund = true;
-    const refused = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], refundAmount: 1000, reason: 'Refus MTN' } });
+    const refused = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], refundAmount: 1000, reason: 'Refus MTN' } });
     expect(refused.statusCode).toBe(502);
     expect(refused.json()).toMatchObject({ error: 'FEDAPAY_REFUND' });
     expect(await refundRows()).toBe(before);
     // En attente puis refusé par FedaPay : le job lit GET /v1/refunds/{id}, clôt en « failed » sans écriture.
     const providerId = async (refundId: string) => (await db.runAs({ role: 'service_role' }, (trx) => trx.selectFrom('payment_refunds').select(['provider_refund_id', 'status']).where('id', '=', refundId).executeTakeFirstOrThrow()));
     fedapay.pendingNextRefund = true;
-    const willFail = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], refundAmount: 1000, reason: 'Test échec' } });
+    const willFail = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], refundAmount: 1000, reason: 'Test échec' } });
     expect(willFail.json()).toMatchObject({ status: 'pending' });
     fedapay.setRefundStatus((await providerId(willFail.json().refundId)).provider_refund_id!, 'failed');
     const failJob = await app.inject({ method: 'POST', url: '/api/admin/jobs/payouts.sync/run', headers: auth('admin') });
@@ -434,7 +444,7 @@ describe('Group sessions & finance (e2e)', () => {
     expect((await providerId(willFail.json().refundId)).status).toBe('failed');
     // En attente puis « sent » : le job confirme ce partiel d'après l'état du remboursement lui-même.
     fedapay.pendingNextRefund = true;
-    const willSend = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], refundAmount: 2000, reason: 'Geste commercial' } });
+    const willSend = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], refundAmount: 2000, reason: 'Geste commercial' } });
     expect(willSend.json()).toMatchObject({ status: 'pending' });
     fedapay.setRefundStatus((await providerId(willSend.json().refundId)).provider_refund_id!, 'sent');
     const sendJob = await app.inject({ method: 'POST', url: '/api/admin/jobs/payouts.sync/run', headers: auth('admin') });
@@ -442,13 +452,13 @@ describe('Group sessions & finance (e2e)', () => {
     expect((await providerId(willSend.json().refundId)).status).toBe('completed');
 
     // FedaPay confirme dans la réponse : comptabilisé immédiatement.
-    const partial = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], refundAmount: 2000, reason: 'Geste commercial' } });
+    const partial = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], refundAmount: 2000, reason: 'Geste commercial' } });
     expect(partial.statusCode).toBe(201);
     expect(partial.json()).toMatchObject({ refundAmount: 2000, status: 'completed', paymentStatus: 'partially_refunded', netRefund: 1900 });
     // Un webhook « refunded » reçu après un remboursement partiel ne passe pas le paiement en remboursement intégral.
     const refundedEvt = await webhook({ id: `evt-${tag}-refunded-partial`, name: 'transaction.refunded', entity: { id: transactions['p1'], status: 'refunded' } });
     expect(refundedEvt.json()).toMatchObject({ status: 'partially_refunded', changed: false });
-    const tooMuch = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], refundAmount: 5000, reason: 'x' } });
+    const tooMuch = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], refundAmount: 5000, reason: 'x' } });
     expect(tooMuch.statusCode).toBe(400);
     // Document 15 §91 : le coach retrouve ce paiement remboursé en partie dans ses revenus, avec la part remboursée.
     const earned = await app.inject({ method: 'GET', url: '/api/payments?status=paid,partially_refunded&limit=200', headers: auth('coach') });
@@ -458,9 +468,9 @@ describe('Group sessions & finance (e2e)', () => {
     expect(paidOnly.json().map((p: { id: string }) => p.id)).not.toContain(paymentIds['p1']);
     expect((await app.inject({ method: 'GET', url: '/api/payments?status=paid,bogus', headers: auth('coach') })).statusCode).toBe(400);
     // Canal manuel (remboursement fait depuis le tableau de bord FedaPay) : référence obligatoire, aucun appel API.
-    const noRef = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], reason: 'Séance annulée', channel: 'manual' } });
+    const noRef = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], reason: 'Séance annulée', channel: 'manual' } });
     expect(noRef.statusCode).toBe(400);
-    const rest = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: paymentIds['p1'], reason: 'Séance annulée', channel: 'manual', providerReference: 'FP-DASH-4242' } });
+    const rest = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: paymentIds['p1'], reason: 'Séance annulée', channel: 'manual', providerReference: 'FP-DASH-4242' } });
     expect(rest.statusCode).toBe(201);
     expect(rest.json()).toMatchObject({ refundAmount: 4000, status: 'completed', paymentStatus: 'refunded' });
     expect(fedapay.transactions.get(transactions['p1'])?.refunded).toBe(6000);

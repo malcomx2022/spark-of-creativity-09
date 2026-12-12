@@ -46,6 +46,8 @@ export interface RefreshTokensTable {
   expires_at: Timestamp;
   revoked_at: Timestamp | null;
   created_at: GeneratedTimestamp;
+  /** Ouverture de la session (connexion) : recopiée à chaque rotation, borne la durée totale (150_session_limits.sql). */
+  family_started_at: GeneratedTimestamp;
 }
 
 export type AuthTokenKind = 'email_verification' | 'password_reset' | 'magic_link' | 'phone_otp' | 'email_otp';

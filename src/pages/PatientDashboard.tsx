@@ -38,6 +38,7 @@ import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
 import { clearPersistedPaymentState } from '@/lib/payment-storage';
 import { devLog } from '@/lib/dev-log';
 import { hasSettledPayment } from '@/lib/settled-payment';
+import { useVisitIdleHold } from '@/hooks/useVisitIdleHold';
 
 /** Colonnes de `GET /payments` utilisées par le tableau de bord. */
 interface PatientPaymentSummary {
@@ -89,6 +90,8 @@ export default function PatientDashboard() {
   } = usePatientAppointments(patientId, 0, 100);
   
   const appointments = appointmentsResult?.data || [];
+  // Document 15 §102 : une visite en cours retient la déconnexion pour inactivité.
+  useVisitIdleHold(appointments);
 
   const createAppointment = useCreateAppointment(patientId, patientName);
 

@@ -32,6 +32,9 @@ export const resetPasswordSchema = z.object({ token: z.string().min(20), passwor
 /** refreshToken (clients mobiles ; sinon cookie) : session conservée, toutes les autres révoquées. */
 export const changePasswordSchema = z.object({ currentPassword: z.string().min(1), newPassword: password, refreshToken: z.string().min(20).optional() });
 
+export const reauthSchema = z.object({ password: z.string().min(1).max(200) });
+export type ReauthDto = z.infer<typeof reauthSchema>;
+
 export const updateMetadataSchema = z.object({ metadata: z.record(z.string(), z.unknown()) });
 export type UpdateMetadataDto = z.infer<typeof updateMetadataSchema>;
 

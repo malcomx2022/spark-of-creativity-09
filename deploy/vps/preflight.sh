@@ -147,6 +147,10 @@ if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
       ok "PostgreSQL joignable sur 127.0.0.1:5432"
       n=$(PGPASSWORD="$(env_get POSTGRES_PASSWORD)" psql -X -At -h 127.0.0.1 -U postgres -d "$(env_get POSTGRES_DB)" -c "select count(*) from users" 2>/dev/null || echo "?")
       [[ "$n" == "?" ]] && warn "base $(env_get POSTGRES_DB) sans table users (sera recréée par bascule.sh)" || ok "base $(env_get POSTGRES_DB) : $n compte(s) actuellement (recréée par bascule.sh)"
+      if [[ "$n" != "?" ]]; then
+        c=$(PGPASSWORD="$(env_get POSTGRES_PASSWORD)" psql -X -At -h 127.0.0.1 -U postgres -d "$(env_get POSTGRES_DB)" -c "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'refresh_tokens' and column_name = 'family_started_at'" 2>/dev/null || echo 0)
+        [[ "$c" == "1" ]] && ok "refresh_tokens.family_started_at présente (durée maximale des sessions)" || ko "refresh_tokens.family_started_at absente : appliquer db/native/150_session_limits.sql puis 020_grants.sql AVANT de déployer l'API (en-tête du fichier)"
+      fi
       if [[ "$n" != "?" && "$(env_get ACADEMY_ENABLED)" == "true" ]]; then
         t=$(PGPASSWORD="$(env_get POSTGRES_PASSWORD)" psql -X -At -h 127.0.0.1 -U postgres -d "$(env_get POSTGRES_DB)" -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name like 'academy\_%'" 2>/dev/null || echo 0)
         [[ "$t" == "6" ]] && ok "tables academy_* présentes" || ko "tables academy_* absentes ou incomplètes ($t/6) : appliquer db/native/140_academy.sql puis 020_grants.sql, lus sur l'hôte (en-tête de 140_academy.sql)"

@@ -45,6 +45,16 @@ describe('Appointments & payments (e2e)', () => {
   let transactionId = '';
 
   const auth = (k: string) => ({ authorization: `Bearer ${tokens[k]}` });
+  /** Confirmation du mot de passe exigée avant remboursement et versement (document 15 §102), mise en cache 4 min. */
+  let stepUp = { token: '', at: 0 };
+  async function money(k = 'admin') {
+    if (!stepUp.token || Date.now() - stepUp.at > 4 * 60_000) {
+      const res = await app.inject({ method: 'POST', url: '/api/auth/reauth', headers: auth(k), payload: { password } });
+      expect(res.statusCode).toBe(200);
+      stepUp = { token: res.json().stepUpToken, at: Date.now() };
+    }
+    return { ...auth(k), 'x-step-up-token': stepUp.token };
+  }
   async function signup(key: string, email: string, extra: Record<string, unknown> = {}) {
     const res = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email, password, fullName: `User ${key}`, ...extra } });
     expect(res.statusCode).toBe(201);
@@ -448,7 +458,7 @@ describe('Appointments & payments (e2e)', () => {
     expect(held.awaiting_refund_count).toBeGreaterThanOrEqual(1);
 
     // Remboursement enregistré par la finance : paiement remboursé, part du praticien reprise, plus rien à libérer.
-    const refund = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: auth('admin'), payload: { paymentId: pay, reason: 'Rendez-vous annulé', channel: 'manual', providerReference: `MANUAL-${tag}` } });
+    const refund = await app.inject({ method: 'POST', url: '/api/admin/finance/refunds', headers: await money(), payload: { paymentId: pay, reason: 'Rendez-vous annulé', channel: 'manual', providerReference: `MANUAL-${tag}` } });
     expect(refund.statusCode).toBe(201);
     expect(await payment()).toMatchObject({ status: 'refunded' });
     await app.inject({ method: 'POST', url: '/api/admin/jobs/funds.release/run', headers: auth('admin'), payload: {} });

@@ -75,6 +75,63 @@ describe('TokensService.issueSession', () => {
   });
 });
 
+describe('TokensService : durées de session par rôle (document 15 §102)', () => {
+  const user = { id: 'u-1', email: 'awa@example.invalid' };
+  const isRoleRead = (q: RecordedQuery) => q.sql.startsWith('select "role" from "user_roles"');
+  const limits = configSchema.parse({ DATABASE_URL: 'postgresql://localhost/test', JWT_ACCESS_SECRET: 'unit-secret-unit-secret-unit-secret-1234', JWT_REFRESH_TTL_SECONDS: '3600', SESSION_MAX_AGE_SECONDS: '7200', ADMIN_REFRESH_TTL_SECONDS: '600', ADMIN_SESSION_MAX_AGE_SECONDS: '1200' });
+  const limited = () => new TokensService(jwt, limits);
+  const insertDates = (queries: RecordedQuery[]) => queries.find(isRefreshInsert)!.parameters.filter((p): p is Date => p instanceof Date);
+
+  it('valeurs par défaut : 90 jours maximum, administrateurs 30 min glissantes et 12 h, confirmation 5 min', () => {
+    expect(config).toMatchObject({ SESSION_MAX_AGE_SECONDS: 7_776_000, ADMIN_REFRESH_TTL_SECONDS: 1800, ADMIN_SESSION_MAX_AGE_SECONDS: 43_200, STEP_UP_TTL_SECONDS: 300 });
+  });
+
+  it('connexion : la session commence maintenant, refresh selon le rôle', async () => {
+    const before = Date.now();
+    const patient = await withFakeTrx((q) => (isUserRead(q) ? [ACTIVE] : []), (trx) => limited().issueSession(trx, user, {}));
+    const [expires, started] = insertDates(patient.queries);
+    expect(expires.getTime() - started.getTime()).toBe(3600_000);
+    expect(started.getTime()).toBeGreaterThanOrEqual(before);
+    const admin = await withFakeTrx((q) => (isUserRead(q) ? [ACTIVE] : isRoleRead(q) ? [{ role: 'finance' }] : []), (trx) => limited().issueSession(trx, user, {}));
+    const [adminExpires, adminStarted] = insertDates(admin.queries);
+    expect(adminExpires.getTime() - adminStarted.getTime()).toBe(600_000);
+  });
+
+  it("rotation : l'expiration ne dépasse jamais le début de session + durée maximale, début recopié", async () => {
+    const startedAt = new Date(Date.now() - 6000_000); // reste 1200 s sur 7200
+    const { queries } = await withFakeTrx((q) => (isUserRead(q) ? [ACTIVE] : []), (trx) => limited().issueSession(trx, user, { familyId: 'fam-1', familyStartedAt: startedAt }));
+    const [expires, started] = insertDates(queries);
+    expect(started.getTime()).toBe(startedAt.getTime());
+    expect(expires.getTime()).toBe(startedAt.getTime() + 7200_000);
+  });
+
+  it.each([
+    ['patient', [] as { role: string }[], 7200_000],
+    ['administrateur', [{ role: 'ops' }], 1200_000],
+  ])('%s : durée maximale atteinte, aucune session émise', async (_label, roles, maxAge) => {
+    let queries: RecordedQuery[] = [];
+    await expect(
+      withFakeTrx((q) => (isUserRead(q) ? [ACTIVE] : isRoleRead(q) ? roles : []), (trx, recorded) => {
+        queries = recorded;
+        return limited().issueSession(trx, user, { familyId: 'fam-1', familyStartedAt: new Date(Date.now() - maxAge - 1000) });
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(queries.some(isRefreshInsert)).toBe(false);
+  });
+
+  it("confirmation : propre à l'utilisateur, jamais interchangeable avec un jeton d'accès", async () => {
+    const tokens = service();
+    const { stepUpToken, expiresIn } = await tokens.signStepUpToken('u-1');
+    expect(expiresIn).toBe(300);
+    await expect(tokens.verifyStepUpToken(stepUpToken, 'u-1')).resolves.toBe(true);
+    await expect(tokens.verifyStepUpToken(stepUpToken, 'u-2')).resolves.toBe(false);
+    await expect(tokens.verifyStepUpToken('pas-un-jeton', 'u-1')).resolves.toBe(false);
+    const access = await tokens.signAccessToken({ sub: 'u-1', email: null, role: 'authenticated' });
+    await expect(tokens.verifyStepUpToken(access, 'u-1')).resolves.toBe(false);
+    await expect(jwt.verifyAsync(stepUpToken, { secret: config.JWT_ACCESS_SECRET })).rejects.toThrow();
+  });
+});
+
 describe('TokensService : jetons à usage unique', () => {
   it('création : invalide les jetons encore ouverts du même type, puis stocke une empreinte', async () => {
     const { result, queries } = await withFakeTrx(() => [], (trx) => service().createOneTimeToken(trx, { userId: 'u-1', identifier: 'awa@example.invalid', kind: 'password_reset', ttlSeconds: 3600 }));

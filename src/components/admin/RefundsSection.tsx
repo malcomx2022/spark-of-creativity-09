@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "@/lib/api";
+import { withStepUp } from "@/lib/step-up";
+import { StepUpDialog } from "./StepUpDialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -126,13 +128,14 @@ export function RefundsSection() {
 
       // Remboursement FedaPay (ou enregistrement d'un remboursement manuel), écritures comptables
       // et journal d'audit sont gérés par l'API.
-      return api.post<{ status: string }>('/admin/finance/refunds', {
+      // Mot de passe reconfirmé avant tout remboursement (document 15 §102).
+      return withStepUp((headers) => api.post<{ status: string }>('/admin/finance/refunds', {
         paymentId: selectedPayment.id,
         ...(parsedAmount !== null ? { refundAmount: parsedAmount } : {}),
         reason: refundReason,
         channel,
         ...(channel === 'manual' ? { providerReference: providerReference.trim() } : {}),
-      }, { timeoutMs: 60_000 });
+      }, { timeoutMs: 60_000, headers }));
     },
     onSuccess: (data) => {
       if (data?.status === 'pending') {
@@ -157,7 +160,7 @@ export function RefundsSection() {
   const confirmMutation = useMutation({
     mutationFn: async (refund: PaymentRefund) => {
       const reference = (confirmRef[refund.id] ?? '').trim();
-      return api.post(`/admin/finance/refunds/${refund.id}/confirm`, reference ? { providerReference: reference } : {}, { timeoutMs: 60_000 });
+      return withStepUp((headers) => api.post(`/admin/finance/refunds/${refund.id}/confirm`, reference ? { providerReference: reference } : {}, { timeoutMs: 60_000, headers }));
     },
     onSuccess: () => {
       toast.success('Remboursement confirmé et comptabilisé');
@@ -180,6 +183,7 @@ export function RefundsSection() {
 
   return (
     <div className="space-y-6">
+      <StepUpDialog />
       {/* Refundable Payments */}
       <Card className="p-6">
         <h3 className="text-lg font-semibold mb-4">Paiements Remboursables</h3>

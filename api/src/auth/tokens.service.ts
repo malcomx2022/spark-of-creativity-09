@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Transaction } from 'kysely';
 import { AccessTokenPayload } from '../common/guards/jwt-auth.guard';
@@ -22,6 +22,10 @@ export function randomToken(bytes = 48): string {
   return randomBytes(bytes).toString('base64url');
 }
 
+function stepUpSecret(config: AppConfig): string {
+  return `${config.JWT_ACCESS_SECRET}:step-up`;
+}
+
 /** JWT d'accès courts + refresh tokens opaques (hashés, rotation, détection de réutilisation). */
 @Injectable()
 export class TokensService {
@@ -31,12 +35,24 @@ export class TokensService {
     return this.jwt.signAsync(payload, { secret: this.config.JWT_ACCESS_SECRET, expiresIn: this.config.JWT_ACCESS_TTL_SECONDS });
   }
 
+  /**
+   * Durées de session par rôle (document 15 §102). Le refresh token glisse de `ttl` à chaque rotation,
+   * sans dépasser `familyStartedAt + maxAge` : la connexion d'origine borne la session entière.
+   * Administrateurs (user_roles) : 30 min glissantes, 12 h maximum ; autres comptes : 30 jours, 90 jours maximum.
+   */
   async issueSession(
     trx: Transaction<DB>,
     user: { id: string; email: string | null },
-    meta: { userAgent?: string; ip?: string; familyId?: string },
+    meta: { userAgent?: string; ip?: string; familyId?: string; familyStartedAt?: Date },
   ): Promise<IssuedSession> {
     assertActiveAccount(await trx.selectFrom('users').select(['deleted_at', 'banned_until']).where('id', '=', user.id).executeTakeFirst());
+    const admin = await trx.selectFrom('user_roles').select('role').where('user_id', '=', user.id).limit(1).executeTakeFirst();
+    const ttl = admin ? this.config.ADMIN_REFRESH_TTL_SECONDS : this.config.JWT_REFRESH_TTL_SECONDS;
+    const maxAge = admin ? this.config.ADMIN_SESSION_MAX_AGE_SECONDS : this.config.SESSION_MAX_AGE_SECONDS;
+    const now = Date.now();
+    const startedAt = meta.familyStartedAt?.getTime() ?? now;
+    const expiresAt = Math.min(now + ttl * 1000, startedAt + maxAge * 1000);
+    if (expiresAt <= now) throw new UnauthorizedException('Session expirée. Veuillez vous reconnecter.');
     const refreshToken = randomToken();
     await trx
       .insertInto('refresh_tokens')
@@ -46,11 +62,32 @@ export class TokensService {
         ...(meta.familyId ? { family_id: meta.familyId } : {}),
         user_agent: meta.userAgent ?? null,
         ip_address: meta.ip ?? null,
-        expires_at: new Date(Date.now() + this.config.JWT_REFRESH_TTL_SECONDS * 1000),
+        expires_at: new Date(expiresAt),
+        family_started_at: new Date(startedAt),
       })
       .execute();
     const accessToken = await this.signAccessToken({ sub: user.id, email: user.email, role: 'authenticated' });
     return { accessToken, refreshToken, expiresIn: this.config.JWT_ACCESS_TTL_SECONDS, tokenType: 'Bearer' };
+  }
+
+  /**
+   * Jeton de confirmation (step-up) remis après saisie du mot de passe : signé avec un secret dérivé,
+   * il ne vaut jamais jeton d'accès, et un jeton d'accès ne vaut jamais confirmation.
+   */
+  async signStepUpToken(userId: string): Promise<{ stepUpToken: string; expiresIn: number }> {
+    const expiresIn = this.config.STEP_UP_TTL_SECONDS;
+    const stepUpToken = await this.jwt.signAsync({ sub: userId, purpose: 'step_up' }, { secret: stepUpSecret(this.config), expiresIn });
+    return { stepUpToken, expiresIn };
+  }
+
+  /** Vrai si le jeton de confirmation est valide, non expiré et émis pour cet utilisateur. */
+  async verifyStepUpToken(token: string, userId: string): Promise<boolean> {
+    try {
+      const payload = await this.jwt.verifyAsync<{ sub?: string; purpose?: string }>(token, { secret: stepUpSecret(this.config) });
+      return payload.purpose === 'step_up' && payload.sub === userId;
+    } catch {
+      return false;
+    }
   }
 
   /** Crée un jeton à usage unique (vérification e-mail, reset…) et renvoie sa valeur en clair. */

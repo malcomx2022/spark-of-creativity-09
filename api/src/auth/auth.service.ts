@@ -223,7 +223,7 @@ export class AuthService {
       if (!user) throw new UnauthorizedException('Compte introuvable');
       assertActiveAccount(user);
       await trx.updateTable('refresh_tokens').set({ revoked_at: new Date() }).where('id', '=', row.id).execute();
-      const session = await this.tokens.issueSession(trx, user, { ...meta, familyId: row.family_id });
+      const session = await this.tokens.issueSession(trx, user, { ...meta, familyId: row.family_id, familyStartedAt: row.family_started_at });
       return { kind: 'ok' as const, session: { ...session, user: toPublicUser(user) } };
     });
     if (result.kind === 'reused') throw new UnauthorizedException('Session révoquée. Veuillez vous reconnecter.');
@@ -319,6 +319,39 @@ export class AuthService {
       await trx.updateTable('refresh_tokens').set({ revoked_at: new Date() }).where('user_id', '=', row.user_id).where('revoked_at', 'is', null).execute();
       return { reset: true as const };
     });
+  }
+
+  /**
+   * Confirmation du mot de passe avant une action financière (remboursement, versement) : même
+   * vérification et même compteur d'échecs que la connexion (5 échecs = verrou 15 min). Document 15 §102.
+   */
+  async reauthenticate(userId: string, password: string): Promise<{ stepUpToken: string; expiresIn: number }> {
+    const user = await this.database.runAs(SERVICE_CONTEXT, (trx) =>
+      trx.selectFrom('users').selectAll().where('id', '=', userId).where('deleted_at', 'is', null).executeTakeFirst(),
+    );
+    if (!user) throw new UnauthorizedException('Compte introuvable');
+    assertActiveAccount(user);
+    if (!user.password_hash) throw new ForbiddenException({ statusCode: 403, error: 'PASSWORD_REQUIRED', message: 'Définissez un mot de passe pour confirmer cette action.' });
+    if (user.locked_until && user.locked_until.getTime() > Date.now()) {
+      throw new HttpException('Trop de tentatives. Compte verrouillé temporairement.', HttpStatus.LOCKED);
+    }
+    if (!(await bcrypt.compare(password, user.password_hash))) {
+      await this.database.runAs(SERVICE_CONTEXT, (trx) =>
+        trx
+          .updateTable('users')
+          .set({
+            failed_login_attempts: sql<number>`failed_login_attempts + 1`,
+            locked_until: sql<Date | null>`case when failed_login_attempts + 1 >= ${MAX_FAILED_LOGINS} then now() + ${LOCK_MINUTES} * interval '1 minute' else locked_until end`,
+          })
+          .where('id', '=', user.id)
+          .execute(),
+      );
+      throw new UnauthorizedException('Mot de passe incorrect');
+    }
+    if (user.failed_login_attempts > 0) {
+      await this.database.runAs(SERVICE_CONTEXT, (trx) => trx.updateTable('users').set({ failed_login_attempts: 0, locked_until: null }).where('id', '=', user.id).execute());
+    }
+    return this.tokens.signStepUpToken(user.id);
   }
 
   /** Comme resetPassword, révoque les autres sessions ; la famille du refresh token courant (s'il est actif) est conservée. */
