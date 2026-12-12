@@ -135,16 +135,60 @@ it("refuse un numéro incomplet sans appeler l'API", async () => {
   expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erreur', variant: 'destructive' }));
 });
 
-it("signale un paiement déjà en cours (409) sans ouvrir le widget ni appeler onError", async () => {
-  mocks.post.mockRejectedValue(new mocks.FakeApiError(409, 'Un paiement est déjà en cours', { paymentId: 'pay-0' }));
+it("paiement déjà en cours (409) : ni échec affiché ni widget ouvert, la fenêtre propose de vérifier ou d'annuler (doc 15 §104)", async () => {
+  mocks.post.mockRejectedValue(new mocks.FakeApiError(409, 'Un paiement est déjà en cours', { error: 'PAYMENT_IN_PROGRESS', paymentId: 'pay-0' }));
   const { user, onError } = renderWidget();
   await submit(user);
 
-  await screen.findByText(/Le paiement a échoué ou a été annulé/);
-  expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: '⏳ Paiement déjà en cours', description: 'Un paiement est déjà en cours' }));
+  expect(await screen.findByText('Un paiement est déjà ouvert pour ce rendez-vous')).toBeInTheDocument();
+  expect(screen.getByText('Un paiement est déjà en cours')).toBeInTheDocument();
+  expect(screen.queryByText(/Le paiement a échoué ou a été annulé/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Vérifier le paiement' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Annuler et réessayer' })).toBeInTheDocument();
   expect(mocks.init).not.toHaveBeenCalled();
   expect(onError).not.toHaveBeenCalled();
   expect(mocks.setPersisted).not.toHaveBeenCalled();
+});
+
+it('paiement ouvert validé chez FedaPay : « Vérifier le paiement » le confirme et ferme la fenêtre', async () => {
+  mocks.post.mockImplementation((path: string) => path === '/payments'
+    ? Promise.reject(new mocks.FakeApiError(409, 'Un paiement est déjà en cours', { error: 'PAYMENT_IN_PROGRESS', paymentId: 'pay-0' }))
+    : Promise.resolve(path === '/payments/pay-0/sync' ? { synced: true, status: 'paid' } : {}));
+  const { user, onSuccess, onOpenChange } = renderWidget();
+  await submit(user);
+  await user.click(await screen.findByRole('button', { name: 'Vérifier le paiement' }));
+
+  expect(mocks.post).toHaveBeenCalledWith('/payments/pay-0/sync', {});
+  expect(await screen.findByText(/Paiement confirmé !/)).toBeInTheDocument();
+  expect(onSuccess).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false), { timeout: 4000 });
+});
+
+it('paiement ouvert encore en attente : la vérification le dit, la fenêtre reste sur le choix', async () => {
+  mocks.post.mockImplementation((path: string) => path === '/payments'
+    ? Promise.reject(new mocks.FakeApiError(409, 'Un paiement est déjà en cours', { error: 'PAYMENT_IN_PROGRESS', paymentId: 'pay-0' }))
+    : Promise.resolve({ synced: true, status: 'pending' }));
+  const { user, onSuccess } = renderWidget();
+  await submit(user);
+  await user.click(await screen.findByRole('button', { name: 'Vérifier le paiement' }));
+
+  await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Paiement toujours en attente' })));
+  expect(screen.getByText('Un paiement est déjà ouvert pour ce rendez-vous')).toBeInTheDocument();
+  expect(onSuccess).not.toHaveBeenCalled();
+});
+
+it('« Annuler et réessayer » annule le paiement ouvert et rouvre le formulaire, sans recharger la page', async () => {
+  mocks.post.mockImplementationOnce(() => Promise.reject(new mocks.FakeApiError(409, 'Un paiement est déjà en cours', { error: 'PAYMENT_IN_PROGRESS', paymentId: 'pay-0' })));
+  mocks.post.mockImplementation((path: string) => Promise.resolve(path === '/payments' ? { transactionId: '530208', paymentId: 'pay-2' } : {}));
+  const { user } = renderWidget();
+  await submit(user);
+  await user.click(await screen.findByRole('button', { name: 'Annuler et réessayer' }));
+
+  expect(mocks.post).toHaveBeenCalledWith('/payments/pay-0/cancel', {});
+  expect(await screen.findByLabelText('Nom complet *')).toHaveValue('Awa Patiente');
+  await user.click(screen.getByRole('button', { name: /^Payer/ }));
+  await waitFor(() => expect(mocks.init).toHaveBeenCalled());
+  expect(initOptions().transaction).toMatchObject({ id: 530208 });
 });
 
 // Document 15 §97 : rendez-vous déjà encaissé (409 ALREADY_PAID) : ni « paiement en cours » ni
@@ -204,6 +248,9 @@ it('fenêtre FedaPay fermée : paiement annulé, aucun succès signalé', async 
   expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: '❌ Paiement annulé' }));
   expect(onSuccess).not.toHaveBeenCalled();
   expect(mocks.addPaymentMethod).not.toHaveBeenCalled();
+  // Plus d'impasse : « Réessayer » rouvre le formulaire.
+  await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+  expect(await screen.findByLabelText('Nom complet *')).toBeInTheDocument();
 });
 
 it('accepte un numéro béninois à 10 chiffres (préfixe 01) et affiche les numéros de test sandbox', async () => {

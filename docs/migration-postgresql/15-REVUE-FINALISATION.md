@@ -5060,3 +5060,45 @@ praticiens validés ont renseigné leurs horaires.
   trois nouveaux cas de `NewAppointmentDialog.test.tsx` (créneaux de l'API seulement, journée complète, 409 → rechargement).
 - Navigateur : `npx playwright test --project chromium` 41/41.
 - Non joué : projets WebKit (démon Docker indisponible), guides et recette sur pile complète, recette sur appareil réel.
+
+## 104. Paiement relancé pendant qu'un paiement est ouvert : faux « échec », bouton illisible, aucune vérification chez FedaPay — 12 décembre 2026
+
+**Origine.** Capture de l'équipe en recette sandbox (12/12) : paiement MTN avec le numéro de succès `0166000001`.
+La fenêtre affichait « Le paiement a échoué ou a été annulé » et un toast rouge « Paiement déjà en cours… patienter
+1 minute(s) », avec un bouton « Annuler et réessayer » blanc sur blanc. Ce n'était pas un refus de FedaPay : l'API
+avait répondu 409 `PAYMENT_IN_PROGRESS` à une seconde tentative, lancée moins de 2 minutes
+(`PAYMENT_PENDING_TIMEOUT_MINUTES`) après la première, sans consulter FedaPay.
+
+**Défauts corrigés.**
+1. API (`PaymentsService.create`) : un paiement ouvert de moins de 2 min était refusé sans regarder FedaPay. Un patient
+   qui avait validé sur son téléphone (webhook pas encore reçu) se voyait répondre « paiement en cours » ; un paiement déjà
+   refusé ou annulé chez FedaPay le faisait attendre. Désormais FedaPay est interrogé d'abord, quel que soit l'âge :
+   approuvé → paiement `paid`, rendez-vous confirmé, 409 `ALREADY_PAID` (l'écran affiche « Rendez-vous déjà payé ») ;
+   refusé, expiré ou annulé → l'ancien est annulé et le nouveau paiement est créé sans attente ; toujours en attente →
+   409 `PAYMENT_IN_PROGRESS` comme avant (aucun double encaissement possible). Format de réponse inchangé.
+2. Front (`FedaPayWidget`) : le 409 `PAYMENT_IN_PROGRESS` n'est plus affiché comme un échec. La fenêtre passe à l'état
+   « Un paiement est déjà ouvert pour ce rendez-vous », avec le message du serveur et deux boutons dans la fenêtre :
+   « Vérifier le paiement » (`POST /payments/:id/sync` : payé → confirmé et fermeture ; refusé ou annulé → retour au
+   formulaire ; en attente → message) et « Annuler et réessayer » (`POST /payments/:id/cancel`, retour au formulaire
+   prérempli, sans rechargement de la page). Le bouton illisible du toast est supprimé.
+3. Front : après une fenêtre FedaPay fermée, l'état « échec » n'avait plus aucune action (formulaire masqué) ; un bouton
+   « Réessayer » rouvre le formulaire.
+
+**Ce qui reste à confirmer sur la recette.** La première tentative de la capture n'a pas pu être relue d'ici (pas
+d'accès à la base de recette). Après déploiement en recette : refaire le parcours MTN `0166000001` ; en cas de 409,
+« Vérifier le paiement » doit confirmer un paiement validé. Côté VPS, `deploy/vps/fedapay-observe.sh` montre le statut
+FedaPay et les webhooks reçus : un paiement approuvé chez FedaPay mais resté `pending` en base signale un webhook qui
+n'arrive pas (webhook sandbox n° 1471, document 16 §2.4).
+
+**Preuves** (12/12/2026, Node 22, PostgreSQL 16 local).
+- `api/test/appointments-payments.e2e-spec.ts`, « nouvelle tentative juste après la première… » : FedaPay `declined` →
+  201 immédiat et ancien paiement `canceled` ; FedaPay `approved` → 409 `ALREADY_PAID`, rendez-vous `confirmed` ;
+  FedaPay `pending` → 409 `PAYMENT_IN_PROGRESS`. Sur le code de `main`, ce test échoue (409 au lieu de 201).
+- `src/components/__tests__/FedaPayWidget.test.tsx` : 409 sans affichage d'échec, vérification payée → confirmé et
+  fermeture, vérification en attente, annulation puis nouveau paiement, « Réessayer » après fermeture du widget.
+- `tests/browser/compatibility.spec.ts` : fenêtre « paiement déjà ouvert » à 320 et 390 px, boutons lisibles, sans débordement.
+- API : `npm run typecheck` OK, `npm test -- --runInBand` 250/250, `npm run build` OK, `npm run test:e2e` 16 suites,
+  204 tests OK (suite S3 ignorée faute de MinIO local).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 444/444, `npm run build` OK,
+  `npx playwright test --project chromium` 42/42.
+- Non joué : WebKit local (Docker indisponible), paiement réel en recette (clé sandbox non fournie à cette session).

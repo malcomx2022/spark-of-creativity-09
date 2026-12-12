@@ -10,7 +10,7 @@ import { BENIN_LOCAL_NUMBER_LENGTHS, BENIN_MOBILE_MONEY_PATTERN } from '@/lib/fe
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, AlertTriangle, Clock } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { loadFedaPayCheckout } from '@/lib/fedapay-widget';
 import { api, auth, errorMessage as apiErrorMessage, isApiError } from '@/lib/api';
@@ -39,7 +39,10 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
   const [payerName, setPayerName] = useState('');
   const [payerEmail, setPayerEmail] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  // 'in_progress' : le serveur refuse un second paiement (409 PAYMENT_IN_PROGRESS) — rien n'a échoué.
+  const [paymentStatus, setPaymentStatus] = useState<'idle' | 'pending' | 'success' | 'error' | 'in_progress'>('idle');
+  const [openPayment, setOpenPayment] = useState<{ id: string | null; message: string } | null>(null);
+  const [isCheckingOpen, setIsCheckingOpen] = useState(false);
   const [transactionId, setTransactionId] = useState<number | null>(null);
   const [saveMethod, setSaveMethod] = useState(false);
   const [fedapayConfig, setFedapayConfig] = useState<{ publicKey: string; environment: string } | null>(null);
@@ -253,49 +256,11 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
             onOpenChange(false);
             return;
           }
-          devLog('409 error detected, showing cancel button');
+          // Document 15 §104 : un paiement est encore ouvert. Ce n'est pas un échec : la fenêtre propose de
+          // le vérifier (validé sur le téléphone → confirmé) ou de l'annuler pour recommencer.
           setIsProcessing(false);
-          setPaymentStatus('error');
-
-          toast({
-            title: '⏳ Paiement déjà en cours',
-            description: (error instanceof Error ? error.message : "") || 'Un paiement est déjà en attente pour ce rendez-vous.',
-            variant: 'destructive',
-            duration: 10000,
-            action: (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  try {
-                    const pendingId = body.paymentId ?? (await api.get<{ id: string; status: string }[]>('/payments', { query: { appointmentId } })).find((p) => ['initiated', 'pending'].includes(p.status))?.id;
-                    if (!pendingId) throw new Error('Paiement en attente introuvable');
-                    await api.post(`/payments/${pendingId}/cancel`, {});
-
-                    toast({
-                      title: '✅ Paiement annulé',
-                      description: 'Vous pouvez maintenant créer un nouveau paiement.',
-                    });
-
-                    // Réinitialiser le formulaire
-                    resetState();
-
-                    // Rafraîchir la page après 1 seconde
-                    setTimeout(() => window.location.reload(), 1000);
-                  } catch (e) {
-                    console.error('Cancel error:', e);
-                    toast({
-                      title: 'Erreur',
-                      description: 'Impossible d\'annuler le paiement. Veuillez réessayer.',
-                      variant: 'destructive',
-                    });
-                  }
-                }}
-              >
-                Annuler et réessayer
-              </Button>
-            ),
-          });
+          setOpenPayment({ id: body.paymentId ?? null, message: (error instanceof Error ? error.message : '') || 'Un paiement est déjà en attente pour ce rendez-vous.' });
+          setPaymentStatus('in_progress');
           return;
         }
 
@@ -372,8 +337,77 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
     }
   };
 
+  const refreshPaymentLists = () => {
+    void queryClient.invalidateQueries({ queryKey: ['payments'] });
+    void queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    void queryClient.invalidateQueries({ queryKey: ['patient-appointments'] });
+  };
+
+  /** Identifiant du paiement ouvert : celui du 409, sinon le dernier paiement en attente du rendez-vous. */
+  const openPaymentId = async () => openPayment?.id
+    ?? (await api.get<{ id: string; status: string }[]>('/payments', { query: { appointmentId } })).find((p) => ['initiated', 'pending', 'authorized'].includes(p.status))?.id;
+
+  const backToForm = () => {
+    setOpenPayment(null);
+    setTransactionId(null);
+    setWidgetInitialized(false);
+    setPaymentStatus('idle');
+  };
+
+  const checkOpenPayment = async () => {
+    setIsCheckingOpen(true);
+    try {
+      const id = await openPaymentId();
+      if (!id) {
+        // Plus de paiement ouvert (annulé ou expiré entre-temps) : un nouveau paiement est possible.
+        refreshPaymentLists();
+        backToForm();
+        return;
+      }
+      const result = await api.post<{ status?: string; throttled?: boolean }>(`/payments/${id}/sync`, {});
+      if (result.status === 'paid') {
+        refreshPaymentLists();
+        clearPersistedPaymentState();
+        setOpenPayment(null);
+        setPaymentStatus('success');
+        toast({ title: '✅ Paiement confirmé', description: 'Votre rendez-vous est maintenant validé', duration: 5000 });
+        onSuccess?.();
+        onComplete?.();
+        setTimeout(() => { resetState(); onOpenChange(false); }, 2500);
+      } else if (result.status && ['failed', 'canceled'].includes(result.status)) {
+        refreshPaymentLists();
+        toast({ title: 'Paiement non abouti', description: 'Le précédent paiement n’a pas été validé. Vous pouvez en lancer un nouveau.' });
+        backToForm();
+      } else {
+        toast({ title: 'Paiement toujours en attente', description: 'FedaPay n’a pas encore reçu votre validation. Validez sur votre téléphone puis vérifiez à nouveau, ou annulez-le pour recommencer.' });
+      }
+    } catch (e) {
+      toast({ title: 'Vérification impossible', description: apiErrorMessage(e, 'Réessayez dans un instant.'), variant: 'destructive' });
+    } finally {
+      setIsCheckingOpen(false);
+    }
+  };
+
+  const cancelOpenPayment = async () => {
+    setIsCheckingOpen(true);
+    try {
+      const id = await openPaymentId();
+      if (id) await api.post(`/payments/${id}/cancel`, {});
+      clearPersistedPaymentState();
+      refreshPaymentLists();
+      toast({ title: '✅ Paiement annulé', description: 'Vous pouvez maintenant lancer un nouveau paiement.' });
+      backToForm();
+    } catch (e) {
+      // Un paiement approuvé entre-temps ne s'annule plus : la vérification le confirmera.
+      toast({ title: 'Annulation impossible', description: apiErrorMessage(e, 'Vérifiez le paiement ou réessayez.'), variant: 'destructive' });
+    } finally {
+      setIsCheckingOpen(false);
+    }
+  };
+
   const resetState = () => {
     setIsProcessing(false);
+    setOpenPayment(null);
     setPaymentStatus('idle');
     setTransactionId(null);
     setPhoneNumber('');
@@ -612,12 +646,41 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
         )}
 
         {paymentStatus === 'error' && (
-          <Alert variant="destructive">
-            <XCircle className="h-4 w-4" />
-            <AlertDescription>
-              Le paiement a échoué ou a été annulé. Veuillez réessayer.
-            </AlertDescription>
-          </Alert>
+          <div className="space-y-3">
+            <Alert variant="destructive">
+              <XCircle className="h-4 w-4" />
+              <AlertDescription>
+                Le paiement a échoué ou a été annulé. Veuillez réessayer.
+              </AlertDescription>
+            </Alert>
+            <Button type="button" variant="outline" className="w-full" onClick={backToForm}>
+              Réessayer
+            </Button>
+          </div>
+        )}
+
+        {paymentStatus === 'in_progress' && openPayment && (
+          <div className="space-y-3">
+            <Alert className="border-warning/50 bg-warning/10">
+              <Clock className="h-4 w-4" />
+              <AlertDescription className="space-y-2">
+                <p className="font-semibold">Un paiement est déjà ouvert pour ce rendez-vous</p>
+                <p>{openPayment.message}</p>
+                <p className="text-sm text-muted-foreground">
+                  Si vous l'avez validé sur votre téléphone, vérifiez-le : il sera confirmé. Sinon, annulez-le pour en lancer un nouveau.
+                </p>
+              </AlertDescription>
+            </Alert>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="button" className="min-w-0 flex-1 whitespace-normal" onClick={checkOpenPayment} disabled={isCheckingOpen}>
+                {isCheckingOpen && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Vérifier le paiement
+              </Button>
+              <Button type="button" variant="outline" className="min-w-0 flex-1 whitespace-normal" onClick={cancelOpenPayment} disabled={isCheckingOpen}>
+                Annuler et réessayer
+              </Button>
+            </div>
+          </div>
         )}
 
         {paymentStatus === 'idle' && (
