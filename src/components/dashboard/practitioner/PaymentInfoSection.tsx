@@ -1,4 +1,6 @@
 import { fieldErrorId, fieldErrorProps } from '@/lib/field-error';
+import { OperatorLogo } from '@/components/OperatorLogo';
+import type { OperatorLogoName } from '@/lib/operator-logos';
 import { z } from "zod";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -128,6 +130,8 @@ interface PaymentMethodMetadata {
   label: string;
   description: string;
   icon: LucideIcon;
+  /** Réseau mobile money : son logo remplace l'icône générique. */
+  operator?: OperatorLogoName;
   helper?: string;
   phoneExample?: string;
   phoneRegex?: RegExp;
@@ -138,6 +142,7 @@ const paymentMethodMetadata: Record<PaymentMethod, PaymentMethodMetadata> = {
     label: "MTN Mobile Money",
     description: "Recevez vos reversements sur votre numéro MTN Mobile Money.",
     icon: Smartphone,
+    operator: "mtn",
     helper: "Utilisez votre numéro Mobile Money actif au format international.",
     phoneExample: "+2290160000000",
     phoneRegex: BENIN_PHONE_PATTERN,
@@ -146,6 +151,7 @@ const paymentMethodMetadata: Record<PaymentMethod, PaymentMethodMetadata> = {
     label: "Moov Money",
     description: "Recevez vos reversements sur votre numéro Moov Money.",
     icon: Smartphone,
+    operator: "moov",
     helper: "Saisissez un numéro Moov Money valide sans espaces.",
     phoneExample: "+2290195000000",
     phoneRegex: BENIN_PHONE_PATTERN,
@@ -609,7 +615,7 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2 font-medium">
-                        <Icon className="h-4 w-4" />
+                        {metadata.operator ? <OperatorLogo operator={metadata.operator} className="h-5 w-5 rounded-sm" /> : <Icon className="h-4 w-4" />}
                         {metadata.label}
                       </span>
                       <Badge variant={info.is_verified ? "default" : "secondary"}>
@@ -701,7 +707,7 @@ export function PaymentInfoSection({ practitionerId, practitionerName }: Payment
                     return (
                       <SelectItem key={key} value={key}>
                         <span className="flex items-center gap-2">
-                          <Icon className="h-4 w-4" />
+                          {metadata.operator ? <OperatorLogo operator={metadata.operator} className="h-5 w-5 rounded-sm" /> : <Icon className="h-4 w-4" />}
                           {metadata.label}
                         </span>
                       </SelectItem>

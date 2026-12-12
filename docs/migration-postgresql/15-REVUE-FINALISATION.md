@@ -5102,3 +5102,29 @@ n'arrive pas (webhook sandbox n° 1471, document 16 §2.4).
 - Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 444/444, `npm run build` OK,
   `npx playwright test --project chromium` 42/42.
 - Non joué : WebKit local (Docker indisponible), paiement réel en recette (clé sandbox non fournie à cette session).
+
+## 105. Logos MTN et Moov Money à la place des émojis dans les écrans de paiement — 12 décembre 2026
+
+**Demande.** Les moyens de paiement s'affichaient avec des émojis (📱 pour MTN, 💰 pour Moov) : l'équipe veut les logos des
+deux réseaux.
+
+**Fichiers.** Aucun logo n'était joignable depuis la session (sites MTN, Moov et FedaPay bloqués, absents de npm) ; avec
+l'accord de l'équipe, ils sont repris de Wikimedia Commons : logo MTN actuel (fond jaune, ovale noir, domaine public) et
+logo Moov Money (losange orange, CC BY-SA 4.0). Réduits à 160 px dans `src/assets/operators/` (≈ 10 Ko chacun, intégrés
+au build). Provenance, licences et procédure de remplacement par les fichiers d'un kit de marque officiel :
+`src/assets/operators/SOURCES.md`.
+
+**Écrans.** `src/lib/operator-logos.ts` (liste et type), `src/components/OperatorLogo.tsx` (image avec texte
+alternatif « MTN » / « Moov Money »).
+- Choix du moyen de paiement : `FedaPayWidget` (rendez-vous), `GroupSessionPaymentWidget` et
+  `RetryGroupSessionPaymentWidget` (séances de groupe) ; `MOBILE_MONEY_PROVIDERS` perd son champ `icon`,
+  `MOBILE_MONEY_PROVIDER_LIST` donne l'ordre d'affichage avec l'identifiant.
+- Patient, « Mes moyens de paiement » (`PaymentsSection`) : logo devant chaque numéro enregistré et dans la liste
+  « Opérateur ».
+- Praticien et coach, informations de reversement (`PaymentInfoSection`) : logo à la place de l'icône téléphone pour MTN
+  et Moov ; le compte bancaire garde son icône.
+
+**Preuves** (12/12/2026). `FedaPayWidget.test.tsx` : logos présents (« MTN », « Moov Money »), plus d'émoji ;
+`tests/browser/compatibility.spec.ts` : logos visibles et chargés (`naturalWidth` > 0) dans la fenêtre de paiement à 320
+et 390 px, sans débordement. Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 445/445,
+`npm run build` OK, `npx playwright test --project chromium` 42/42. Non joué : WebKit local (Docker indisponible).
