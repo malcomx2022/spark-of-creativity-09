@@ -312,10 +312,14 @@ export function SupportSection() {
                   <SelectItem value="ferme">Fermés</SelectItem>
                 </SelectContent>
               </Select>
-              <Button onClick={() => setShowForm(!showForm)} variant={showForm ? 'secondary' : 'default'} size="sm">
-                <Plus className="h-4 w-4 mr-2" />
-                Nouveau ticket
-              </Button>
+              {/* Document 15 §101 : un seul bouton d'ouverture, masqué pendant la saisie
+                  (le formulaire se ferme par son propre « Annuler »). */}
+              {!showForm && (
+                <Button onClick={() => setShowForm(true)} size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nouveau ticket
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -413,16 +417,11 @@ export function SupportSection() {
               ) : (
                 <>
                   <p className="text-muted-foreground">Aucun ticket pour le moment</p>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Créez un ticket si vous avez besoin d'aide
-                  </p>
-                  <Button
-                    onClick={() => setShowForm(true)}
-                    className="mt-4"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Créer mon premier ticket
-                  </Button>
+                  {!showForm && (
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Besoin d'aide ? Ouvrez un ticket avec « Nouveau ticket ».
+                    </p>
+                  )}
                 </>
               )}
             </div>

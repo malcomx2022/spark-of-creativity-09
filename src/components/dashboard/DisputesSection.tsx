@@ -47,10 +47,13 @@ export function DisputesSection() {
           </h2>
           <p className="text-muted-foreground">Les problèmes signalés après une consultation et la réponse de notre équipe.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />
-          Actualiser
-        </Button>
+        {/* Document 15 §101 : en erreur, seul « Réessayer » reste (même relecture). */}
+        {!isError && (
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />
+            Actualiser
+          </Button>
+        )}
       </div>
 
       {isError ? (

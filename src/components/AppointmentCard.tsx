@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, MapPin, User, FileText, Phone, Info, Copy, Check, Star } from 'lucide-react';
+import { Calendar, Clock, MapPin, User, FileText, MessageSquare, Info, Copy, Check, Star } from 'lucide-react';
 import type { Appointment } from '@/types/appointment';
 import { ContactDialog } from '@/components/ContactDialog';
 import { ConsultationConfirmation } from '@/components/ConsultationConfirmation';
@@ -41,6 +41,16 @@ interface AppointmentCardProps {
   onReject?: (id: string) => void;
   onComplete?: (id: string) => void;
   onPaymentRequired?: (appointmentId: string) => void;
+  /**
+   * Patient : paiement attendu (`pending_payment`, ou `confirmed` sans paiement réglé, calculé par
+   * l'appelant à partir des paiements). Document 15 §101 : seule la carte propose « Payer maintenant ».
+   */
+  paymentDue?: boolean;
+  /**
+   * Document 15 §101 : masque « Écrire » quand l'écran affiche déjà « Écrire au praticien »
+   * (suivi du praticien sous la carte du patient), pour ne pas proposer deux fois le même message.
+   */
+  hideContact?: boolean;
   disabled?: boolean;
   /**
    * Patient, consultation terminée : `false` propose « Laisser un avis », `true` indique l'avis envoyé,
@@ -49,7 +59,7 @@ interface AppointmentCardProps {
   reviewed?: boolean;
 }
 
-export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, onReject, onComplete, onPaymentRequired, disabled = false, reviewed }: AppointmentCardProps) {
+export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, onReject, onComplete, onPaymentRequired, paymentDue, hideContact = false, disabled = false, reviewed }: AppointmentCardProps) {
   const { data: user } = useAuthUser();
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false);
@@ -260,8 +270,8 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
               </Button>
             </>
           )}
-          {userRole === 'patient' && appointment.status === 'pending_payment' && onPaymentRequired && (
-            <Button onClick={() => onPaymentRequired(appointment.id)} size="sm" className="flex-1">
+          {userRole === 'patient' && (appointment.status === 'pending_payment' || (paymentDue === true && appointment.status === 'confirmed')) && onPaymentRequired && (
+            <Button onClick={() => onPaymentRequired(appointment.id)} size="sm" className="flex-1" data-action="pay">
               💳 Payer maintenant
             </Button>
           )}
@@ -288,15 +298,18 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
               Annuler
             </Button>
           )}
-          <Button 
-            size="sm" 
-            variant="outline" 
-            className="flex-1"
-            onClick={() => setContactDialogOpen(true)}
-          >
-            <Phone className="h-4 w-4 mr-1" />
-            Contacter
-          </Button>
+          {/* Envoie un message dans la conversation du rendez-vous (ce n'est pas un appel). */}
+          {!hideContact && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="flex-1"
+              onClick={() => setContactDialogOpen(true)}
+            >
+              <MessageSquare className="h-4 w-4 mr-1" aria-hidden="true" />
+              Écrire
+            </Button>
+          )}
         </div>
       </CardContent>
 
@@ -324,6 +337,7 @@ export function AppointmentCard({ appointment, userRole, onCancel, onConfirm, on
           onOpenChange={setContactDialogOpen}
           appointment={appointment}
           userId={user.id}
+          userRole={userRole}
         />
       )}
 

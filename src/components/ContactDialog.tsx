@@ -13,10 +13,15 @@ interface ContactDialogProps {
   onOpenChange: (open: boolean) => void;
   appointment: Appointment;
   userId: string;
+  /** Rôle de l'auteur : le destinataire est l'autre participant (document 15 §101). */
+  userRole?: 'patient' | 'practitioner';
 }
 
-export function ContactDialog({ open, onOpenChange, appointment, userId }: ContactDialogProps) {
+export function ContactDialog({ open, onOpenChange, appointment, userId, userRole = 'patient' }: ContactDialogProps) {
   const [message, setMessage] = useState('');
+  const toPatient = userRole === 'practitioner';
+  const recipientName = toPatient ? appointment.patientName : appointment.practitionerName;
+  const recipientWord = toPatient ? 'patient' : 'praticien';
   const sendMessage = useSendMessage();
 
   const handleSendMessage = async () => {
@@ -31,7 +36,7 @@ export function ContactDialog({ open, onOpenChange, appointment, userId }: Conta
       setMessage('');
       toast({
         title: 'Message envoyé',
-        description: 'Votre message a été envoyé au praticien.',
+        description: `Votre message a été envoyé au ${recipientWord}.`,
       });
       onOpenChange(false);
     } catch (error) {
@@ -47,7 +52,7 @@ export function ContactDialog({ open, onOpenChange, appointment, userId }: Conta
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-background">
         <DialogHeader>
-          <DialogTitle>Contacter {appointment.practitionerName}</DialogTitle>
+          <DialogTitle>Écrire à {recipientName || `votre ${recipientWord}`}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="p-4 border rounded-lg space-y-2">
@@ -63,7 +68,7 @@ export function ContactDialog({ open, onOpenChange, appointment, userId }: Conta
           <div className="space-y-2">
             <label className="text-sm font-medium">Message</label>
             <Textarea
-              placeholder="Écrivez votre message au praticien..."
+              placeholder={`Écrivez votre message au ${recipientWord}...`}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={4}
@@ -86,7 +91,9 @@ export function ContactDialog({ open, onOpenChange, appointment, userId }: Conta
 
           <div className="pt-4 border-t">
             <p className="text-xs text-muted-foreground text-center">
-              Le praticien sera notifié de votre message et vous répondra dans les plus brefs délais.
+              {toPatient
+                ? 'Le patient sera notifié de votre message ; sa réponse arrivera dans l’onglet Messages.'
+                : 'Le praticien sera notifié de votre message et vous répondra dans les plus brefs délais.'}
             </p>
           </div>
         </div>

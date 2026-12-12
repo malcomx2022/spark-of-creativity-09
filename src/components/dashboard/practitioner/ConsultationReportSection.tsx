@@ -353,17 +353,10 @@ export const ConsultationReportSection = ({ practitionerId }: ConsultationReport
             ) : (
               <>
                 <p className="text-muted-foreground">Aucun rapport de consultation pour le moment</p>
+                {/* Document 15 §101 : « Nouveau rapport », en haut de la carte, suffit (comme les séances du coach). */}
                 <p className="text-sm text-muted-foreground mt-1">
-                  Créez un rapport après une consultation importante
+                  Créez un rapport après une consultation importante avec « Nouveau rapport ».
                 </p>
-                <Button
-                  variant="outline"
-                  className="mt-4"
-                  onClick={() => setShowAppointmentSelection(true)}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Créer mon premier rapport
-                </Button>
               </>
             )}
           </div>

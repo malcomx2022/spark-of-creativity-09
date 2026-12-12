@@ -11,7 +11,7 @@ import { Activity, Calendar, Clock, FileText, User, Heart, CreditCard, Bell, Mes
 import { Alert } from '@/components/ui/alert';
 import { toast } from '@/hooks/use-toast';
 import { useAuthUser, AUTH_USER_QUERY_KEY } from '@/hooks/useAuthUser';
-import { useCreateAppointment, useMutateAppointment, usePatientAppointments } from '@/hooks/useAppointments';
+import { useCreateAppointment, usePatientAppointments } from '@/hooks/useAppointments';
 import type { CreateAppointmentData } from '@/types/appointment';
 import { Loader2 } from 'lucide-react';
 import { ProfileSection } from '@/components/dashboard/ProfileSection';
@@ -31,7 +31,7 @@ import { FedaPayWidget } from '@/components/FedaPayWidget';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, auth, errorMessage } from '@/lib/api';
+import { api } from '@/lib/api';
 import { completePatientOnboardingFromMetadata } from '@/lib/patient-onboarding';
 import { formatAmount } from '@/lib/payment-config';
 import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
@@ -62,11 +62,12 @@ const PATIENT_TABS = ['appointments', 'group-sessions', 'triage', 'reports', 'pr
 
 export default function PatientDashboard() {
   const [activeTab, setActiveTab] = useDashboardTab(PATIENT_TABS, 'appointments');
+  /** Document 15 §101 : la carte de l'onglet affiché est mise en évidence dans la grille (écran large). */
+  const gridCardActive = (tab: (typeof PATIENT_TABS)[number]) => (activeTab === tab ? 'border-primary ring-2 ring-primary/40 bg-primary/5' : '');
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [appointmentIdForPayment, setAppointmentIdForPayment] = useState<string | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<number | null>(null);
   // ✅ CORRECTION P2-3 & P2-4: États de chargement pour les actions
-  const [isCancelling, setIsCancelling] = useState<string | null>(null);
   const [isPreparingPayment, setIsPreparingPayment] = useState(false);
   const queryClient = useQueryClient();
   const { data: user, isLoading: isLoadingUser } = useAuthUser();
@@ -90,7 +91,6 @@ export default function PatientDashboard() {
   const appointments = appointmentsResult?.data || [];
 
   const createAppointment = useCreateAppointment(patientId, patientName);
-  const mutateAppointment = useMutateAppointment();
 
   // ✅ Optimiser la requête payments pour charger uniquement les colonnes nécessaires
   const { data: payments } = useQuery({
@@ -306,90 +306,8 @@ export default function PatientDashboard() {
     });
   }, []);
 
-  const handleCancel = async (id: string) => {
-    // ✅ CORRECTION P2-5: Demander confirmation avant annulation
-    const confirmCancel = window.confirm(
-      'Êtes-vous sûr de vouloir annuler ce rendez-vous ?\n\nCette action est irréversible.'
-    );
-    if (!confirmCancel) {
-      return;
-    }
-
-    // ✅ CORRECTION P2-3: Activer l'état de chargement
-    setIsCancelling(id);
-
-    try {
-      // ✅ CORRECTION P1-1: session requise (l'API vérifie que le rendez-vous appartient au patient)
-      const currentUser = auth.getUser();
-      if (!currentUser) {
-        toast({
-          title: 'Session expirée',
-          description: 'Veuillez vous reconnecter pour continuer.',
-          variant: 'destructive'
-        });
-        return;
-      }
-
-      const appointment = appointments.find((apt) => apt.id === id);
-
-      // Vérifier que le rendez-vous peut être annulé (pas déjà annulé ou complété)
-      if (appointment?.status === 'cancelled') {
-        toast({
-          title: 'Déjà annulé',
-          description: 'Ce rendez-vous a déjà été annulé.',
-          variant: 'default'
-        });
-        return;
-      }
-
-      if (appointment?.status === 'completed') {
-        toast({
-          title: 'Impossible d\'annuler',
-          description: 'Vous ne pouvez pas annuler un rendez-vous terminé.',
-          variant: 'destructive'
-        });
-        return;
-      }
-
-      // Paiement en attente éventuel (annulé par l'API en même temps que le rendez-vous)
-      const pendingPayment = payments?.find(p =>
-        p.appointment_id === id &&
-        (p.status === 'initiated' || p.status === 'pending')
-      );
-
-      // Annuler le rendez-vous (POST /appointments/:id/cancel)
-      await mutateAppointment.mutateAsync({ id, action: 'cancel' });
-
-      // 3. Nettoyer l'état de paiement persisté si c'était le rendez-vous en cours
-      if (appointmentIdForPayment === id) {
-        clearPersistedPaymentState();
-        setPaymentDialogOpen(false);
-        setAppointmentIdForPayment(null);
-      }
-
-      // ✅ CORRECTION P2-2: Messages toast cohérents (sans emojis)
-      toast({
-        title: 'Rendez-vous annulé',
-        description: pendingPayment
-          ? 'Le rendez-vous et le paiement en attente ont été annulés.'
-          : 'Le rendez-vous a été annulé avec succès.'
-      });
-
-      // Rafraîchir les données
-      queryClient.invalidateQueries({ queryKey: ['payments', patientId] });
-
-    } catch (error) {
-      console.error('Erreur lors de l\'annulation du rendez-vous', error);
-      toast({
-        title: 'Erreur',
-        description: errorMessage(error, 'Impossible d\'annuler le rendez-vous.'),
-        variant: 'destructive'
-      });
-    } finally {
-      // ✅ CORRECTION P2-3: Désactiver l'état de chargement
-      setIsCancelling(null);
-    }
-  };
+  // Document 15 §101 : l'ancienne annulation (window.confirm) n'était plus appelée ; l'onglet
+  // Rendez-vous annule avec sa propre confirmation (document 15 §30).
 
   const upcomingAppointments = appointments.filter(
     apt => apt.status !== 'completed' && apt.status !== 'cancelled' && apt.status !== 'rejected'
@@ -412,8 +330,9 @@ export default function PatientDashboard() {
           </div>
         )}
 
-        {/* ✅ CORRECTION P2-1: Bouton retry en cas d'erreur de chargement */}
-        {!isLoading && isError && (
+        {/* ✅ CORRECTION P2-1: Bouton retry en cas d'erreur de chargement.
+            Document 15 §101 : sur l'onglet Rendez-vous, l'onglet affiche lui-même l'erreur et son bouton. */}
+        {!isLoading && isError && activeTab !== 'appointments' && (
           <Card className="mb-6">
             <CardContent className="flex flex-col sm:flex-row items-center gap-4 py-4">
               <div className="flex items-center gap-2 text-destructive">
@@ -508,17 +427,16 @@ export default function PatientDashboard() {
         </div>
         {/* La bannière de paiement en attente est affichée dans AppointmentsTab pour éviter la duplication */}
 
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold">Mes rendez-vous</h2>
-          {/* Bouton supprimé ici - il est déjà dans AppointmentsTab */}
-        </div>
+        {/* Document 15 §101 : le titre « Mes rendez-vous » est porté par l'onglet Rendez-vous seul
+            (il s'affichait au-dessus de tous les onglets). */}
 
         {/* ✅ CORRECTION P2-8: Grille de navigation sur desktop avec aria-labels */}
         <nav className="hidden lg:grid lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8" aria-label="Sections de mon espace">
           <Card
             {...pressableProps(() => setActiveTab("appointments"))}
             aria-label="Accéder aux rendez-vous"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "appointments" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("appointments")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Rendez-vous</CardTitle>
@@ -532,7 +450,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("group-sessions"))}
             aria-label="Accéder aux séances de groupe"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "group-sessions" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("group-sessions")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Séances de groupe</CardTitle>
@@ -546,7 +465,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("triage"))}
             aria-label="Accéder à l'évaluation santé"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "triage" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("triage")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Évaluation santé</CardTitle>
@@ -560,7 +480,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("reports"))}
             aria-label="Accéder aux rapports de consultation"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "reports" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("reports")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Rapports</CardTitle>
@@ -575,7 +496,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("messages"))}
             aria-label="Accéder aux messages"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "messages" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("messages")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Messages</CardTitle>
@@ -589,7 +511,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("profile"))}
             aria-label="Accéder au profil"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "profile" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("profile")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Mon profil</CardTitle>
@@ -603,7 +526,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("medical"))}
             aria-label="Accéder au dossier médical"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "medical" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("medical")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Dossier médical</CardTitle>
@@ -617,7 +541,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("payments"))}
             aria-label="Accéder aux paiements"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "payments" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("payments")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Paiements</CardTitle>
@@ -631,7 +556,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("notifications"))}
             aria-label="Accéder aux notifications"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "notifications" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("notifications")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Notifications</CardTitle>
@@ -645,7 +571,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("reviews"))}
             aria-label="Accéder aux avis"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "reviews" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("reviews")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Avis</CardTitle>
@@ -659,7 +586,8 @@ export default function PatientDashboard() {
           <Card
             {...pressableProps(() => setActiveTab("support"))}
             aria-label="Accéder au support"
-            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${PRESSABLE_FOCUS}`}
+            aria-current={activeTab === "support" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("support")} ${PRESSABLE_FOCUS}`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle as="p" className="text-sm font-medium">Support</CardTitle>
@@ -667,6 +595,22 @@ export default function PatientDashboard() {
             </CardHeader>
             <CardContent>
               <p className="text-xs text-muted-foreground">Aide et contact</p>
+            </CardContent>
+          </Card>
+
+          {/* Document 15 §101 : l'onglet Signalements n'avait pas de carte et restait inaccessible au-delà de 1024 px. */}
+          <Card
+            {...pressableProps(() => setActiveTab("disputes"))}
+            aria-label="Accéder à mes signalements"
+            aria-current={activeTab === "disputes" ? "page" : undefined}
+            className={`cursor-pointer hover:shadow-lg transition-all hover:scale-105 hover:border-primary ${gridCardActive("disputes")} ${PRESSABLE_FOCUS}`}
+          >
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle as="p" className="text-sm font-medium">Signalements</CardTitle>
+              <AlertCircle className="h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">Problèmes signalés et réponses</p>
             </CardContent>
           </Card>
         </nav>

@@ -18,13 +18,23 @@ vi.mock('@/hooks/usePatientProfileData', () => ({
     isLoading: false, isFetching: false, refetch: vi.fn(),
   }),
 }));
-vi.mock('@/components/dashboard/AvatarUpload', () => ({ AvatarUpload: () => null }));
+vi.mock('@/components/dashboard/AvatarUpload', () => ({ AvatarUpload: () => <div data-testid="avatar-upload" /> }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); mocks.phone = '+0198722762'; });
 
-function mount() {
+function mount(props: { showAvatar?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  render(<QueryClientProvider client={client}><ProfileSection /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><ProfileSection {...props} /></QueryClientProvider>);
 }
+
+// Document 15 §101 : l'espace coach n'affiche que la photo du profil professionnel (verrouillée après KYC).
+it('photo du profil personnel : affichée par défaut, absente dans l’espace coach', () => {
+  mount();
+  expect(screen.getByTestId('avatar-upload')).toBeInTheDocument();
+  cleanup();
+  mount({ showAvatar: false });
+  expect(screen.queryByTestId('avatar-upload')).not.toBeInTheDocument();
+  expect(screen.getByText('Informations personnelles')).toBeInTheDocument();
+});
 
 it('un numéro enregistré sans indicatif est repris au format +229 et envoyé ainsi', async () => {
   const user = userEvent.setup();

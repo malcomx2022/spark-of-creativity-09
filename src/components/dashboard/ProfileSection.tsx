@@ -33,7 +33,15 @@ import { api } from '@/lib/api';
 import { BENIN_PHONE_ERROR, BENIN_PHONE_LENGTH, BENIN_PHONE_PATTERN, BENIN_PHONE_PLACEHOLDER, isValidBeninPhone, toBeninTenDigits } from '@/lib/benin-phone';
 
 
-export function ProfileSection() {
+interface ProfileSectionProps {
+  /**
+   * Document 15 §101 : faux pour le coach, dont la photo se gère dans le profil professionnel
+   * (verrouillée après validation KYC) ; sinon la page affichait deux photos dont une non verrouillée.
+   */
+  showAvatar?: boolean;
+}
+
+export function ProfileSection({ showAvatar = true }: ProfileSectionProps = {}) {
   const { data: user } = useAuthUser();
   const { data: profileData, isLoading, isFetching, refetch } = usePatientProfileData(user?.id);
   const profile = profileData?.profile;
@@ -226,6 +234,7 @@ export function ProfileSection() {
       </div>
 
       <Card>
+        {showAvatar && (
         <CardHeader className="flex flex-col items-center pb-2">
           <AvatarUpload
             userId={user?.id || ""}
@@ -240,6 +249,7 @@ export function ProfileSection() {
             }}
           />
         </CardHeader>
+        )}
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <User className="h-5 w-5" />

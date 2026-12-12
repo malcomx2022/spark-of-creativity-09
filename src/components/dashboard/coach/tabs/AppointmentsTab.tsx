@@ -12,6 +12,9 @@ interface AppointmentsTabProps {
   processingAppointment: string | null;
   onAcceptAppointment: (id: string) => void;
   onRejectAppointment: (id: string) => void;
+  /** Document 15 §101 : actions d'un rendez-vous confirmé, comme dans l'espace praticien. */
+  onCompleteAppointment?: (id: string) => void;
+  onCancelAppointment?: (id: string) => void;
 }
 
 export default function AppointmentsTab({
@@ -20,6 +23,8 @@ export default function AppointmentsTab({
   processingAppointment,
   onAcceptAppointment,
   onRejectAppointment,
+  onCompleteAppointment,
+  onCancelAppointment,
 }: AppointmentsTabProps) {
   const [completedLimit, setCompletedLimit] = useState(5);
 
@@ -27,7 +32,8 @@ export default function AppointmentsTab({
   const categorizedAppointments = useMemo(() => ({
     pending: appointments?.filter(a => a.status === 'pending' || a.status === 'awaiting_practitioner') || [],
     confirmed: appointments?.filter(a => a.status === 'confirmed' || a.status === 'in-progress') || [],
-    completed: appointments?.filter(a => a.status === 'completed') || [],
+    // Terminées : confirmées par le client, ou en attente de sa confirmation (après « Terminer », document 15 §51).
+    completed: appointments?.filter(a => a.status === 'completed' || a.status === 'awaiting_confirmation') || [],
   }), [appointments]);
 
   if (isLoadingAppointments) {
@@ -90,6 +96,9 @@ export default function AppointmentsTab({
                 <AppointmentCard
                   appointment={appointment}
                   userRole="practitioner"
+                  onComplete={onCompleteAppointment}
+                  onCancel={onCancelAppointment}
+                  disabled={processingAppointment === appointment.id}
                 />
                 <PractitionerStatusControl
                   appointmentId={appointment.id}
@@ -97,6 +106,7 @@ export default function AppointmentsTab({
                   patientName={appointment.patientName}
                   patientAddress={appointment.address}
                   appointmentTime={appointment.time}
+                  reportHint={false}
                 />
               </div>
             ))}

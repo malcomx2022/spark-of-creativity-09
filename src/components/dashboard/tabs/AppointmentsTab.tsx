@@ -19,7 +19,6 @@ import { formatAmount } from '@/lib/payment-config';
 import { getPersistedPaymentState, clearPersistedPaymentState, PersistedPaymentState } from '@/lib/payment-storage';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { devLog } from '@/lib/dev-log';
 import { hasSettledPayment, SETTLED_PAYMENT_STATUS_QUERY } from '@/lib/settled-payment';
 
@@ -35,6 +34,8 @@ interface AppointmentsTabProps {
   onPaymentRequired: (appointmentId: string) => void;
 }
 
+const appointmentCardId = (appointmentId: string) => `rdv-${appointmentId}`;
+
 export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabProps) {
   const navigate = useNavigate();
   const { data: user } = useAuthUser();
@@ -44,8 +45,9 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
 
   const [orphanedPayment, setOrphanedPayment] = useState<PersistedPaymentState | null>(null);
   const [isRecoveringPayment, setIsRecoveringPayment] = useState(false);
-  // Document 15 §30 : rendez-vous dont l'annulation attend une confirmation explicite.
-  const [cancelTarget, setCancelTarget] = useState<{ id: string; practitionerName: string; date: string; time: string } | null>(null);
+  // Document 15 §101 : l'encadré « Paiement requis » renvoie vers la carte du rendez-vous,
+  // qui porte seule « Payer maintenant » et « Annuler » (avec sa confirmation, document 15 §30).
+  const [listTab, setListTab] = useState<'upcoming' | 'past'>('upcoming');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(0);
@@ -55,7 +57,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  const { data: appointmentsResult, isLoading, refetch, isFetching } = usePatientAppointments(patientId, currentPage, pageSize);
+  const { data: appointmentsResult, isLoading, isError, refetch, isFetching } = usePatientAppointments(patientId, currentPage, pageSize);
   // Document 15 §82 : rendez-vous déjà évalués (50 derniers avis, comme l'onglet « Mes évaluations »).
   const { data: myReviews, isSuccess: reviewsLoaded } = usePatientReviews(patientId);
   const reviewedAppointmentIds = useMemo(() => new Set((myReviews ?? []).map((r) => r.appointment_id)), [myReviews]);
@@ -243,6 +245,19 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
     if (apt.status === 'confirmed') return !hasSettledPayment(payments, apt.id);
     return false;
   }) || [];
+  const paymentDueIds = new Set(confirmedAwaitingPayment.map(apt => apt.id));
+
+  /** Affiche la carte du rendez-vous (onglet « À venir », filtre retiré) puis la fait défiler à l'écran. */
+  const showAppointmentCard = (appointmentId: string) => {
+    setStatusFilter('all');
+    setListTab('upcoming');
+    window.setTimeout(() => {
+      const card = document.getElementById(appointmentCardId(appointmentId));
+      if (!card) return;
+      card.scrollIntoView({ block: 'start' });
+      (card.querySelector<HTMLElement>('[data-action="pay"]') ?? card.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
+    }, 0);
+  };
 
   // Statistiques des rendez-vous
   const stats = useMemo(() => {
@@ -303,6 +318,29 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
 
   return (
     <div className="space-y-6">
+      {/* Document 15 §101 : message d'erreur unique de l'onglet (la page n'affiche plus le sien ici). */}
+      {isError && (
+        <Card role="alert" className="border-destructive">
+          <CardContent className="flex flex-col sm:flex-row sm:items-center gap-4 py-4">
+            <div className="flex min-w-0 items-center gap-2 text-destructive">
+              <AlertCircle className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+              <span>Une erreur est survenue lors du chargement de vos rendez-vous.</span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isFetching}
+              onClick={() => {
+                // Même relecture que la page : liste paginée, compteurs et paiements du patient.
+                queryClient.invalidateQueries({ queryKey: ['appointments', 'patient', patientId] });
+                queryClient.invalidateQueries({ queryKey: ['payments', patientId] });
+              }}
+            >
+              Réessayer
+            </Button>
+          </CardContent>
+        </Card>
+      )}
       {/* Statistiques */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <Card className="p-3">
@@ -457,66 +495,37 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span>{new Date(appointment.date).toLocaleDateString('fr-FR')} à {appointment.time}</span>
                 </div>
-                <div className="flex gap-2">
-                  <Button aria-label={`Payer maintenant le rendez-vous avec ${appointment.practitionerName} du ${new Date(appointment.date).toLocaleDateString('fr-FR')}`}
-                    size="sm"
-                    onClick={() => onPaymentRequired(appointment.id)}
-                  >
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    Payer maintenant
-                  </Button>
-                  <Button aria-label={`Annuler le rendez-vous avec ${appointment.practitionerName} du ${new Date(appointment.date).toLocaleDateString('fr-FR')}`}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCancelTarget({ id: appointment.id, practitionerName: appointment.practitionerName, date: appointment.date, time: appointment.time })}
-                  >
-                    Annuler
-                  </Button>
-                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-auto min-h-9 whitespace-normal text-left"
+                  aria-label={`Voir le rendez-vous pour payer ou annuler : ${appointment.practitionerName}, le ${new Date(appointment.date).toLocaleDateString('fr-FR')}`}
+                  onClick={() => showAppointmentCard(appointment.id)}
+                >
+                  <CreditCard className="h-4 w-4 mr-2 shrink-0" />
+                  Voir le rendez-vous pour payer ou annuler
+                </Button>
               </div>
             ))}
           </CardContent>
         </Card>
       )}
 
-      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Annuler ce rendez-vous ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Rendez-vous avec <strong>{cancelTarget?.practitionerName}</strong> le{' '}
-              <strong>{cancelTarget ? new Date(cancelTarget.date).toLocaleDateString('fr-FR') : ''}</strong> à <strong>{cancelTarget?.time}</strong>.
-              <br /><br />
-              Le praticien sera prévenu. Cette action est irréversible.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Garder le rendez-vous</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (cancelTarget) void handleCancel(cancelTarget.id);
-                setCancelTarget(null);
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Annuler le rendez-vous
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
-          <h3 className="text-xl font-semibold">Mes rendez-vous</h3>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            title="Rafraîchir"
-          >
-            <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
-          </Button>
+          <h2 className="text-xl font-semibold">Mes rendez-vous</h2>
+          {!isError && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              title="Rafraîchir"
+              aria-label="Rafraîchir les rendez-vous"
+            >
+              <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
+            </Button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -571,7 +580,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
         </div>
       </div>
       
-      <Tabs defaultValue="upcoming" className="space-y-4">
+      <Tabs value={listTab} onValueChange={(value) => setListTab(value === 'past' ? 'past' : 'upcoming')} className="space-y-4">
         <TabsList>
           <TabsTrigger value="upcoming">À venir</TabsTrigger>
           <TabsTrigger value="past">Historique</TabsTrigger>
@@ -591,12 +600,14 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
           ) : (
             <>
               {upcomingAppointments.map(appointment => (
-                <div key={appointment.id} className="space-y-4">
+                <div key={appointment.id} id={appointmentCardId(appointment.id)} className="space-y-4 scroll-mt-24">
                   <AppointmentCard
                     appointment={appointment}
                     userRole="patient"
                     onCancel={handleCancel}
                     onPaymentRequired={onPaymentRequired}
+                    paymentDue={paymentDueIds.has(appointment.id)}
+                    hideContact={appointment.status === 'confirmed' || appointment.status === 'in-progress'}
                   />
                   {(appointment.status === 'confirmed' || appointment.status === 'in-progress') && (
                     <PractitionerTracking

@@ -301,7 +301,8 @@ export function FinanceSection() {
           <TabsTrigger value="realtime">Flux temps réel</TabsTrigger>
           <TabsTrigger value="payments">Paiements</TabsTrigger>
           <TabsTrigger value="payouts">Reversements</TabsTrigger>
-          <TabsTrigger value="lots">Lots de Versement</TabsTrigger>
+          {/* Document 15 §101 : libellés distincts, « Reversements » liste chaque versement, « Lots » les prépare. */}
+          <TabsTrigger value="lots">Lots de reversements</TabsTrigger>
           <TabsTrigger value="release">Release Fonds</TabsTrigger>
           <TabsTrigger value="remboursements">Remboursements</TabsTrigger>
           <TabsTrigger value="reconciliation">Réconciliation</TabsTrigger>
@@ -442,7 +443,7 @@ export function FinanceSection() {
               <div className="flex justify-between items-center">
                 <div>
                   <CardTitle>Reversements praticiens</CardTitle>
-                  <CardDescription>Paiements aux praticiens</CardDescription>
+                  <CardDescription>Chaque reversement effectué ou en cours ; les lots se préparent dans « Lots de reversements ».</CardDescription>
                 </div>
                 <Button variant="outline" size="sm" onClick={handleExportPayouts}>
                   <Download className="h-4 w-4 mr-2" />
