@@ -37,6 +37,7 @@ import { formatAmount } from '@/lib/payment-config';
 import { PRESSABLE_FOCUS, pressableProps } from '@/lib/pressable';
 import { clearPersistedPaymentState } from '@/lib/payment-storage';
 import { devLog } from '@/lib/dev-log';
+import { hasSettledPayment } from '@/lib/settled-payment';
 
 /** Colonnes de `GET /payments` utilisées par le tableau de bord. */
 interface PatientPaymentSummary {
@@ -204,12 +205,7 @@ export default function PatientDashboard() {
       }
 
       // Vérifier si un paiement réussi existe déjà
-      const existingSuccessfulPayment = payments?.find(p =>
-        p.appointment_id === appointmentId &&
-        (p.status === 'paid' || p.payout_status === 'paid' || p.payout_status === 'ready')
-      );
-
-      if (existingSuccessfulPayment) {
+      if (hasSettledPayment(payments, appointmentId)) {
         throw new Error('Ce rendez-vous a déjà été payé');
       }
 
@@ -394,23 +390,6 @@ export default function PatientDashboard() {
       setIsCancelling(null);
     }
   };
-
-  // Rendez-vous en attente de paiement : status = 'pending_payment' OU (confirmed sans paiement réussi)
-  const confirmedAwaitingPayment = appointments?.filter(apt => {
-    // Si le statut est déjà pending_payment, c'est clair
-    if (apt.status === 'pending_payment') return true;
-    
-    // Si le statut est confirmed, vérifier s'il y a déjà un paiement réussi
-    if (apt.status === 'confirmed') {
-      const hasSuccessfulPayment = payments?.some(p => 
-        p.appointment_id === apt.id && 
-        (p.status === 'paid' || p.status === 'authorized' || p.payout_status === 'paid' || p.payout_status === 'ready')
-      );
-      return !hasSuccessfulPayment;
-    }
-    
-    return false;
-  }) || [];
 
   const upcomingAppointments = appointments.filter(
     apt => apt.status !== 'completed' && apt.status !== 'cancelled' && apt.status !== 'rejected'

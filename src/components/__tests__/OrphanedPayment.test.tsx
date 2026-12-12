@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   getPersisted: vi.fn(),
   clearPersisted: vi.fn(),
+  appointments: [] as Record<string, unknown>[],
 }));
 
 vi.mock('@/lib/api', () => ({
@@ -28,7 +29,7 @@ vi.mock('@/lib/payment-storage', () => ({
 }));
 vi.mock('@/hooks/useAuthUser', () => ({ useAuthUser: () => ({ data: { id: 'patient-1', email: 'awa@example.invalid', metadata: {} } }) }));
 vi.mock('@/hooks/useAppointments', () => ({
-  usePatientAppointments: () => ({ data: { data: [], count: 0 }, isLoading: false, refetch: vi.fn(), isFetching: false }),
+  usePatientAppointments: () => ({ data: { data: mocks.appointments, count: mocks.appointments.length }, isLoading: false, refetch: vi.fn(), isFetching: false }),
   useMutateAppointment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCreateAppointment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -69,6 +70,7 @@ function renderTab() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.appointments = [];
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -117,4 +119,25 @@ it('sans paiement mémorisé, aucun bandeau ni appel au paiement', async () => {
   await waitFor(() => expect(mocks.getPersisted).toHaveBeenCalled());
   expect(screen.queryByText('Paiement interrompu détecté')).not.toBeInTheDocument();
   expect(mocks.get).not.toHaveBeenCalledWith(expect.stringMatching(/^\/payments\/pay-/));
+});
+
+// Document 15 §97 : un rendez-vous confirmé dont le paiement est remboursé en partie reste payé ;
+// il n'apparaît pas dans « Paiement requis », et seuls les paiements encaissés sont demandés à l'API.
+it('rendez-vous confirmé et payé puis remboursé en partie : pas de « Paiement requis »', async () => {
+  mocks.getPersisted.mockReturnValue(null);
+  const base = { practitionerName: 'Docteur Gamma', specialty: 'Généraliste', date: '2026-12-20', time: '10:00', paymentAmount: 15000 };
+  mocks.appointments = [
+    { ...base, id: APPOINTMENT, status: 'confirmed' },
+    { ...base, id: 'apt-a-payer', status: 'confirmed', practitionerName: 'Docteur Delta' },
+  ];
+  mocks.get.mockImplementation((path: string) => {
+    if (path === '/payments') return Promise.resolve([{ id: 'pay-1', appointment_id: APPOINTMENT, status: 'partially_refunded', payout_status: 'held' }]);
+    return Promise.resolve([]);
+  });
+  renderTab();
+
+  expect(await screen.findByText('Paiement requis (1)')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Payer maintenant le rendez-vous avec Docteur Delta/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Payer maintenant le rendez-vous avec Docteur Gamma/ })).not.toBeInTheDocument();
+  expect(mocks.get).toHaveBeenCalledWith('/payments', { query: { status: 'authorized,paid,partially_refunded', limit: 200 } });
 });

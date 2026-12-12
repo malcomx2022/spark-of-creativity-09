@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { devLog } from '@/lib/dev-log';
+import { hasSettledPayment, SETTLED_PAYMENT_STATUS_QUERY } from '@/lib/settled-payment';
 
 /** Colonnes de `GET /payments` utilisées par l'onglet. */
 interface PaymentSummary {
@@ -207,12 +208,14 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
     });
   };
 
+  // Document 15 §97 : seuls les paiements encaissés décident du bandeau « Paiement requis ». Les lire tous
+  // statuts confondus, limités aux 100 derniers, laissait un rendez-vous payé plus ancien à payer.
   const { data: payments } = useQuery({
-    queryKey: ['payments', patientId],
+    queryKey: ['payments', patientId, 'settled'],
     queryFn: async () => {
       if (!patientId) return [];
       // L'utilisateur est déduit du jeton
-      return api.get<PaymentSummary[]>('/payments', { query: { limit: 100 } });
+      return api.get<PaymentSummary[]>('/payments', { query: { status: SETTLED_PAYMENT_STATUS_QUERY, limit: 200 } });
     },
     enabled: !!patientId,
   });
@@ -236,13 +239,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
 
   const confirmedAwaitingPayment = appointments?.filter(apt => {
     if (apt.status === 'pending_payment') return true;
-    if (apt.status === 'confirmed') {
-      const hasSuccessfulPayment = payments?.some(p =>
-        p.appointment_id === apt.id &&
-        (p.status === 'paid' || p.status === 'authorized' || p.payout_status === 'paid' || p.payout_status === 'ready')
-      );
-      return !hasSuccessfulPayment;
-    }
+    if (apt.status === 'confirmed') return !hasSettledPayment(payments, apt.id);
     return false;
   }) || [];
 

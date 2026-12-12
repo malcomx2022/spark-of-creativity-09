@@ -238,6 +238,21 @@ export function FedaPayWidget({ open, onOpenChange, appointmentId, amount, onSuc
         // 409 : un paiement est déjà en attente pour ce rendez-vous → proposer son annulation
         if (isApiError(error, 409)) {
           const body = (error.body ?? {}) as { paymentId?: string; message?: string; error?: string };
+          // Document 15 §97 : rendez-vous déjà encaissé. Il n'y a pas de paiement en attente à annuler :
+          // on le signale, on rafraîchit les listes (le bandeau « Paiement requis » disparaît) et on ferme.
+          if (body.error === 'ALREADY_PAID') {
+            setIsProcessing(false);
+            toast({
+              title: 'Rendez-vous déjà payé',
+              description: 'Ce rendez-vous est déjà réglé : aucun nouveau paiement n’est nécessaire.',
+            });
+            void queryClient.invalidateQueries({ queryKey: ['payments'] });
+            void queryClient.invalidateQueries({ queryKey: ['appointments'] });
+            void queryClient.invalidateQueries({ queryKey: ['patient-appointments'] });
+            resetState();
+            onOpenChange(false);
+            return;
+          }
           devLog('409 error detected, showing cancel button');
           setIsProcessing(false);
           setPaymentStatus('error');
