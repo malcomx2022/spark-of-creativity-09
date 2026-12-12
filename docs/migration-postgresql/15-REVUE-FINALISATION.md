@@ -4727,3 +4727,46 @@ En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF rembo
 **Hors périmètre.**
 - `FedaPayWidget.tsx` invalide et relance aussi `['patient-appointments']`, sans effet mais sans conséquence : l'invalidation voisine de `['appointments']` couvre déjà les listes. Laissé en l'état.
 - Le bandeau « Paiement requis » ne compte que les rendez-vous de la page affichée de l'onglet (10). C'est le comportement d'origine, désormais cohérent avec la pagination.
+
+## 99. Revue du paiement patient → praticien : un paiement tardif ne rétablit plus un rendez-vous clos — 12 décembre 2026
+
+**Parcours revu.** Le parcours va de la demande du patient (`awaiting_practitioner`) à l'acceptation du praticien. Celle-ci fixe le tarif, passe le rendez-vous en `pending_payment` et crée la transaction FedaPay. Viennent ensuite :
+- le paiement par le patient ;
+- le webhook signé (idempotent, fenêtre d'horodatage), la synchronisation ou les jobs `payments.sync` et `payments.cleanup` ;
+- le passage du paiement à `paid` (rétention, ledger, solde), du rendez-vous à `confirmed` et les notifications ;
+- le déroulement de la consultation, la confirmation et l'annulation.
+
+Côté front, `FedaPayWidget`, `PaymentCallback` et l'onglet « Rendez-vous » laissent l'API décider de l'état du paiement ; aucun défaut n'y a été trouvé. Trois défauts sont côté API.
+
+**Constat :**
+1. `PaymentsService.transition`, sur `paid`, passait le rendez-vous à `confirmed` sans regarder son statut. Un paiement approuvé chez FedaPay après la clôture du rendez-vous le rétablissait donc. Cela arrive quand le patient valide sur son téléphone pendant l'annulation, ou quand l'annulation distante, faite au mieux, échoue. Le rendez-vous `cancelled` (ou `cancelled_unpaid`, `rejected`) redevenait `confirmed`. Le praticien recevait « 💰 Nouveau paiement reçu » et le montant entrait dans son solde, pour une visite annulée.
+2. Même transition, sur une consultation déjà commencée ou terminée (paiement expiré, rendez-vous de nouveau `confirmed`, consultation lancée, puis approbation tardive) : `in-progress`, `awaiting_confirmation` ou `completed` reculait à `confirmed`.
+3. `AppointmentsService.cancel` par l'administration : l'annulation du paiement ouvert passait par `cancelPending`. Cette méthode n'accepte que le patient ou le praticien. Le 403 était avalé, le paiement restait `initiated` et le lien FedaPay restait payable. On retombait alors sur le défaut 1.
+
+**Correction (API uniquement ; le schéma et les routes ne changent pas) :**
+- `api/src/payments/payments.service.ts`, `transition` sur `paid` d'un rendez-vous (après le contrôle de doublon) :
+  - Mise à jour conditionnelle du rendez-vous, avec `status in ('pending_payment','confirmed','pending')`. Sous READ COMMITTED, elle attend une annulation concurrente non validée, puis réévalue le statut.
+  - Rendez-vous clos (`cancelled`, `cancelled_unpaid`, `rejected`) : le paiement est enregistré `paid`, puisque l'argent est arrivé. Il est exclu des soldes et du ledger praticien (`payout_status = failed`, comme un doublon). L'événement `payment.appointment_closed` est journalisé. La finance reçoit « ⚠️ Paiement encaissé sur un rendez-vous clos », le patient « Paiement reçu : remboursement à venir ». Le praticien n'est pas notifié. La réponse porte `appointmentClosed`.
+  - Consultation en cours ou terminée : le statut est conservé et le paiement est crédité normalement (`held`).
+- `api/src/appointments/appointments.service.ts`, `cancel` :
+  - `load()` a déjà vérifié l'appartenance (patient, praticien ou administration). Le paiement ouvert (`OPEN_STATUSES`) est donc annulé par `cancelOpen`, ici et chez FedaPay, quel que soit l'auteur.
+  - `refundRequired` est lu après la mise à jour du rendez-vous (ligne verrouillée). Il compte `paid` et `partially_refunded`, hors paiements déjà exclus des soldes.
+
+**Preuves :**
+- `api/test/appointments-payments.e2e-spec.ts` : 4 nouveaux tests, qui échouent tous sur l'ancien code (4 échecs, 19 réussis) :
+  - annulation par le patient puis approbation tardive : le rendez-vous reste `cancelled`. Le paiement est `paid` / `failed`, les soldes sont inchangés, sans écriture ledger. La finance et le patient sont alertés, le praticien non ;
+  - concurrence avec un recouvrement réel : la ligne du rendez-vous est verrouillée par une annulation non validée. Le webhook attend le verrou (vérifié dans `pg_stat_activity`), puis trouve le rendez-vous annulé ;
+  - annulation par l'administration : le paiement passe à `canceled`, et la transaction aussi chez FedaPay ;
+  - approbation tardive pendant la consultation : le rendez-vous reste `in-progress`, le paiement est `held`.
+- PostgreSQL 16 local (schéma `db/native` comme en CI) :
+  - API : `npm run typecheck` OK, `npm test -- --runInBand` 34 suites et 238 tests OK, `npm run build` OK.
+  - `npm run test:e2e` : 14 suites et 191 tests OK. La suite S3 (5 tests) est ignorée faute de MinIO local ; elle reste exigée en CI.
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK (0 avertissement), `npm test` 424/424, `npm run build` OK, `npx playwright test --project chromium` 40/40.
+- Recette (`npm run test:recette -- --project chromium`, API et PostgreSQL réels) : 17/17.
+- Pas d'essai sur la sandbox FedaPay réelle dans cet environnement : à rejouer selon `09-CAMPAGNE-SANDBOX.md`, en annulant un rendez-vous pendant la validation Mobile Money.
+
+**À valider par l'équipe.**
+- Un paiement arrivé sur un créneau expiré (`cancelled_unpaid`) est traité comme un paiement sur un rendez-vous annulé : remboursement, pas de rétablissement. Rétablir le rendez-vous serait possible, mais le praticien n'est pas prévenu de l'expiration du créneau. La règle prudente a été retenue.
+- Le remboursement reste manuel (finance), comme pour un doublon.
+
+**Hors périmètre.** Les séances de groupe (coach) ne sont pas concernées par ce lot : une inscription payée après l'annulation d'une séance garde son traitement actuel.

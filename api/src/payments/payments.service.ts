@@ -7,7 +7,7 @@ import { normalizePhoneNumber } from '../auth/phone.util';
 import { PhoneCipher } from '../common/utils/phone-cipher';
 import { APP_CONFIG, AppConfig } from '../config/config.module';
 import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
-import type { DB, Payment, PaymentStatus, PayoutStatus } from '../database/types';
+import type { Appointment, DB, Payment, PaymentStatus, PayoutStatus } from '../database/types';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { BalancesService, parseGroupSessionRef } from './balances.service';
 import { FEDAPAY_CLIENT, FedaPayError, fedapayMode, type FedaPayClient } from './fedapay.client';
@@ -17,6 +17,13 @@ import type { CreatePaymentDto, ListPaymentsQuery } from './payments.dto';
 
 const DEFAULT_APPOINTMENT_AMOUNT = 10_000;
 const PAYABLE_STATUSES = ['confirmed', 'pending_payment', 'pending'];
+/**
+ * Document 15 §99 : statuts d'un rendez-vous qu'un paiement encaissé confirme (`confirmed`). Un rendez-vous
+ * déjà en cours ou terminé garde son statut ; un rendez-vous clos (annulé, expiré, refusé) n'est pas rétabli :
+ * l'argent arrivé après sa clôture est exclu des soldes et signalé à la finance pour remboursement.
+ */
+const CONFIRMED_BY_PAYMENT: Appointment['status'][] = ['pending_payment', 'confirmed', 'pending'];
+const CLOSED_APPOINTMENT_STATUSES: Appointment['status'][] = ['cancelled', 'cancelled_unpaid', 'rejected'];
 /** m7 : POST /payments/:id/sync par un patient — une interrogation FedaPay par paiement toutes les 10 s, 30 appels par utilisateur et 10 min. */
 const SYNC_COOLDOWN_MS = 10_000;
 const SYNC_USER_LIMIT = 30;
@@ -591,6 +598,25 @@ export class PaymentsService {
         }
       }
 
+      if (newStatus === 'paid' && appointment) {
+        // Document 15 §99 : mise à jour conditionnelle. Sous READ COMMITTED, elle attend une annulation concurrente
+        // non validée puis réévalue le statut : un rendez-vous annulé entre-temps n'est jamais rétabli « confirmed »,
+        // et une consultation commencée ou terminée ne recule pas.
+        const confirmed = await trx.updateTable('appointments').set({ status: 'confirmed', payment_expires_at: null, updated_at: new Date() }).where('id', '=', appointment.id).where('status', 'in', CONFIRMED_BY_PAYMENT).returning('id').executeTakeFirst();
+        const current = confirmed ? undefined : await trx.selectFrom('appointments').select('status').where('id', '=', appointment.id).executeTakeFirst();
+        if (current && CLOSED_APPOINTMENT_STATUSES.includes(current.status)) {
+          // L'argent est arrivé (paiement enregistré « paid ») mais le rendez-vous n'aura pas lieu : exclu des soldes
+          // et du ledger praticien (payout_status = failed), comme un doublon, et remboursement demandé à la finance.
+          await this.applyStatus(trx, payment, 'paid', 'failed', practitionerId, null);
+          await this.logEvent(trx, payment.id, 'payment.appointment_closed', { appointment_status: current.status, from: payment.status, fedapay_status: fedapayStatus, source, transaction_id: payment.fedapay_transaction_id });
+          await trx.updateTable('payment_attempts').set({ status: 'success', completed_at: new Date() }).where('payment_id', '=', payment.id).where('status', '=', 'pending').execute();
+          await this.notifyFinanceAdmins(trx, '⚠️ Paiement encaissé sur un rendez-vous clos', `Le paiement ${payment.id} (${payment.amount} XOF, transaction ${payment.fedapay_transaction_id}) a été approuvé alors que le rendez-vous ${appointment.id} est « ${current.status} ». Rembourser le patient.`, '/admin?tab=finance');
+          await this.inApp.notifyUser(trx, payment.patient_id, { title: 'Paiement reçu : remboursement à venir', message: `Votre paiement de ${payment.amount} XOF est arrivé après la clôture du rendez-vous du ${appointment.date} à ${appointment.time}. Il vous sera remboursé par le support.`, type: 'payment', link: '/dashboard/patient?tab=payments' });
+          return { paymentId: payment.id, status: 'paid', previousStatus: payment.status, changed: true, appointmentClosed: current.status };
+        }
+        if (!confirmed) await trx.updateTable('appointments').set({ payment_expires_at: null }).where('id', '=', appointment.id).execute();
+      }
+
       // Un paiement déjà reversé au praticien (payout_status = paid) le reste : l'argent est parti.
       const payoutStatus: PayoutStatus = newStatus === 'paid' ? 'held' : ['failed', 'canceled', 'refunded', 'chargeback'].includes(newStatus) ? (payment.payout_status === 'paid' ? 'paid' : 'failed') : (payment.payout_status ?? 'pending');
       const hold = newStatus === 'paid' ? holdUntil(await this.holdPeriodDays(trx)) : payment.hold_until;
@@ -615,7 +641,7 @@ export class PaymentsService {
         // L'inscription reste « pending » (seule valeur autorisée par la contrainte) : le patient peut réessayer.
         await this.inApp.notifyUser(trx, payment.patient_id, { title: newStatus === 'failed' ? 'Paiement échoué' : 'Paiement annulé', message: newStatus === 'failed' ? 'Votre paiement a échoué. Veuillez réessayer pour confirmer votre place.' : 'Votre paiement a été annulé.', type: 'payment', link: '/dashboard/patient?tab=group-sessions' });
       } else if (newStatus === 'paid' && appointment) {
-        await trx.updateTable('appointments').set({ status: 'confirmed', payment_expires_at: null, updated_at: new Date() }).where('id', '=', appointment.id).execute();
+        // Statut du rendez-vous déjà traité plus haut (§99).
         if (practitionerId) {
           const updated = { ...payment, status: newStatus } as Payment;
           await this.ledger.applyPaidEntries(trx, updated, practitionerId).catch((e) => this.logger.error(`Ledger paiement ${payment.id} : ${e}`));
