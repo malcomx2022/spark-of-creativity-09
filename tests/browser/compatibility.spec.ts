@@ -235,6 +235,16 @@ test('paiement déjà ouvert : vérifier ou annuler depuis la fenêtre de paieme
     await page.locator('#rdv-apt-confirme [data-action="pay"]').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel('Nom complet *')).toHaveValue('Awa Patiente');
+    // Document 15 §105 : logos des réseaux chargés et visibles.
+    for (const name of ['MTN', 'Moov Money']) {
+      const logo = dialog.getByRole('img', { name });
+      await expect(logo).toBeVisible();
+      await expect.poll(() => logo.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    }
+    if (width === 390) {
+      await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished)));
+      await page.screenshot({ path: 'test-results/logos-operateurs-390.png' });
+    }
     await dialog.getByRole('button', { name: /^Payer/ }).click();
     await expect(dialog.getByText('Un paiement est déjà ouvert pour ce rendez-vous')).toBeVisible();
     await expect(dialog.getByText(/a échoué/)).toHaveCount(0);

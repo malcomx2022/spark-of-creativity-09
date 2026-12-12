@@ -1,4 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { OperatorLogo } from '@/components/OperatorLogo';
+import { isOperatorLogoName } from '@/lib/operator-logos';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -617,7 +619,8 @@ export function PaymentsSection() {
                   className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border rounded-lg p-3"
                 >
                   <div>
-                    <p className="font-medium flex items-center gap-2">
+                    <p className="font-medium flex flex-wrap items-center gap-2">
+                      {isOperatorLogoName(method.provider) && <OperatorLogo operator={method.provider} className="h-6 w-6 rounded-sm" />}
                       {method.provider.toUpperCase()}
                       {method.is_default && (
                         <Badge variant="secondary" className="flex items-center gap-1">
@@ -677,8 +680,8 @@ export function PaymentsSection() {
                    <SelectValue placeholder="Sélectionnez un opérateur" />
                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="mtn">MTN Mobile Money</SelectItem>
-                    <SelectItem value="moov">Moov Money</SelectItem>
+                    <SelectItem value="mtn"><span className="flex items-center gap-2"><OperatorLogo operator="mtn" className="h-5 w-5 rounded-sm" />MTN Mobile Money</span></SelectItem>
+                    <SelectItem value="moov"><span className="flex items-center gap-2"><OperatorLogo operator="moov" className="h-5 w-5 rounded-sm" />Moov Money</span></SelectItem>
                   </SelectContent>
                </Select>
              </div>

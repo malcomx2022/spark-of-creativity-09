@@ -282,3 +282,14 @@ it("refuse un numéro à 10 chiffres sans le préfixe 01 sans appeler l'API", as
   expect(mocks.post).not.toHaveBeenCalled();
   expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Erreur', variant: 'destructive' }));
 });
+
+it('les moyens de paiement portent les logos MTN et Moov Money, plus des émojis (doc 15 §105)', async () => {
+  renderWidget();
+  const mtn = await screen.findByRole('img', { name: 'MTN' });
+  const moov = screen.getByRole('img', { name: 'Moov Money' });
+  expect(mtn.getAttribute('src')).toMatch(/mtn/);
+  expect(moov.getAttribute('src')).toMatch(/moov/);
+  expect(screen.getByLabelText(/MTN Mobile Money/)).toBeInTheDocument();
+  expect(screen.queryByText('📱')).not.toBeInTheDocument();
+  expect(screen.queryByText('💰')).not.toBeInTheDocument();
+});

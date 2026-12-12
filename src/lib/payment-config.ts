@@ -92,14 +92,15 @@ export function formatAmount(amount: number, currency: string = 'XOF'): string {
 export const MOBILE_MONEY_PROVIDERS = {
   mtn: {
     name: 'MTN Mobile Money',
-    icon: '📱',
     color: '#FFCC00',
   },
   moov: {
     name: 'Moov Money',
-    icon: '💰',
     color: '#009FE3',
   },
 } as const;
 
 export type MobileMoneyProvider = keyof typeof MOBILE_MONEY_PROVIDERS;
+
+/** Réseaux dans l'ordre d'affichage, avec leur identifiant (logo : `OperatorLogo`). */
+export const MOBILE_MONEY_PROVIDER_LIST = (Object.keys(MOBILE_MONEY_PROVIDERS) as MobileMoneyProvider[]).map((id) => ({ id, ...MOBILE_MONEY_PROVIDERS[id] }));

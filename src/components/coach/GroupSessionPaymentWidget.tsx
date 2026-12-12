@@ -15,7 +15,8 @@ import { toast } from '@/hooks/use-toast';
 import { loadFedaPayCheckout } from '@/lib/fedapay-widget';
 import { api, auth, errorMessage, isApiError } from '@/lib/api';
 import { useSavedPaymentMethods } from '@/hooks/useSavedPaymentMethods';
-import { MOBILE_MONEY_PROVIDERS, formatAmount } from '@/lib/payment-config';
+import { MOBILE_MONEY_PROVIDER_LIST, formatAmount } from '@/lib/payment-config';
+import { OperatorLogo } from '@/components/OperatorLogo';
 import { normalizePhoneNumber } from '@/lib/phone-utils';
 import { clearPersistedPaymentState } from '@/lib/payment-storage';
 import { useQueryClient } from '@tanstack/react-query';
@@ -722,11 +723,11 @@ export function GroupSessionPaymentWidget({
               <div className="space-y-3">
                 <Label>Méthode de paiement *</Label>
                 <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as PaymentMethod)}>
-                  {Object.entries(MOBILE_MONEY_PROVIDERS).map(([id, provider]) => (
+                  {MOBILE_MONEY_PROVIDER_LIST.map(({ id, ...provider }) => (
                     <div key={id} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
                       <RadioGroupItem value={id} id={`group-${id}`} />
                       <Label htmlFor={`group-${id}`} className="flex items-center gap-3 cursor-pointer flex-1">
-                        <span className="text-2xl">{provider.icon}</span>
+                        <OperatorLogo operator={id} />
                         <span className="font-medium">{provider.name}</span>
                       </Label>
                     </div>
