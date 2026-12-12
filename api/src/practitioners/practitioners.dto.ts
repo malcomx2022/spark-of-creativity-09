@@ -99,8 +99,17 @@ export const availableQuerySchema = z.object({
   // Rayon entier : un rayon décimal permettrait de mesurer la distance exacte par dichotomie.
   radiusKm: z.coerce.number().int().min(1).max(200).default(10),
   limit: z.coerce.number().int().min(1).max(50).default(10),
+  /** Durée prévue (minutes) : le rendez-vous doit tenir entier dans une plage (document 15 §103). */
+  duration: z.coerce.number().int().min(15).max(480).default(60),
 });
 export type AvailableQuery = z.infer<typeof availableQuerySchema>;
+
+/** Créneaux libres d'un praticien pour une date (document 15 §103). */
+export const freeSlotsQuerySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format AAAA-MM-JJ'),
+  duration: z.coerce.number().int().min(15).max(480).default(60),
+});
+export type FreeSlotsQuery = z.infer<typeof freeSlotsQuerySchema>;
 
 export const AVAILABILITY_ORDER_MESSAGE = "L'heure de fin doit être après l'heure de début";
 const time = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/, 'Format HH:MM');

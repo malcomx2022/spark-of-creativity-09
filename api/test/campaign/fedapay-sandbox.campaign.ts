@@ -205,6 +205,11 @@ describe(`Campagne FedaPay (${MODE})`, () => {
       const kyc = await call('POST', `/api/admin/kyc/${id}/decision`, 'admin', { status: 'approved' });
       if (kyc.statusCode !== 200) throw new Error(`KYC ${kyc.statusCode}`);
     }
+    // Plages 06:00–22:00 tous les jours : les réservations de la campagne tombent dans les disponibilités (document 15 §103).
+    for (let dayOfWeek = 0; dayOfWeek <= 6; dayOfWeek++) {
+      const slot = await call('POST', '/api/practitioners/me/availability', 'practitioner', { dayOfWeek, startTime: '06:00', endTime: '22:00' });
+      if (slot.statusCode !== 201) throw new Error(`disponibilité ${slot.statusCode} ${scrub(slot.body)}`);
+    }
     await call('PUT', '/api/finance/me/payment-info', 'practitioner', { paymentMethod: 'mtn', accountHolderName: 'Recette Praticien', phoneNumber: APPROVED_MTN, verify: true });
     // Reversement refusé (S8) : le coach reçoit sur le numéro de test « refusé ».
     await call('PUT', '/api/finance/me/payment-info', 'coach', { paymentMethod: 'mtn', accountHolderName: 'Recette Coach', phoneNumber: DECLINED_MTN, verify: true });

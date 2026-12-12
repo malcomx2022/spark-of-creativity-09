@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
-import { DatabaseService } from '../database/database.service';
+import { DatabaseService, SERVICE_CONTEXT } from '../database/database.service';
+import { freeSlots, loadPractitionerDay, notBeforeFor, type DayClosedReason } from '../appointments/booking-rules';
 import { AVAILABILITY_ORDER_MESSAGE, type AvailabilityDto, type AvailabilityUpdateDto, type ExceptionDto, type RateDto, type RateUpdateDto } from './practitioners.dto';
 import { withDateOnly } from '../common/utils/date-only';
 import type { DB } from '../database/types';
@@ -95,6 +96,25 @@ export class ScheduleService {
     );
     if (Number(res.numDeletedRows) === 0) throw new NotFoundException('Disponibilité introuvable');
     return { deleted: true };
+  }
+
+  /**
+   * Heures de début libres d'un praticien pour une date et une durée (document 15 §103) : plages du jour,
+   * exception, rendez-vous déjà pris et heure courante au Bénin. Seules les heures libres sortent, jamais les
+   * rendez-vous eux-mêmes. `reason` explique une liste vide quand la journée est fermée.
+   */
+  async listFreeSlots(practitionerId: string, date: string, duration: number): Promise<{ date: string; duration: number; slots: string[]; reason: DayClosedReason | 'full' | null }> {
+    const practitioner = await this.database.db.selectFrom('practitioners').select('id').where('id', '=', practitionerId).executeTakeFirst();
+    if (!practitioner) throw new NotFoundException('Praticien introuvable');
+    const notBefore = notBeforeFor(date);
+    if (notBefore === 'past_day') return { date, duration, slots: [], reason: 'past_day' };
+    const day = await this.database.runAs(SERVICE_CONTEXT, (trx) => loadPractitionerDay(trx, practitionerId, date));
+    if (day.windows.length === 0) {
+      const exception = await this.database.db.selectFrom('practitioner_exceptions').select('is_available').where('practitioner_id', '=', practitionerId).where(sql<string>`date::text`, '=', date).executeTakeFirst();
+      return { date, duration, slots: [], reason: exception && !exception.is_available ? 'day_off' : 'no_availability' };
+    }
+    const slots = freeSlots({ ...day, duration, notBefore });
+    return { date, duration, slots, reason: slots.length ? null : 'full' };
   }
 
   // --- Exceptions ---

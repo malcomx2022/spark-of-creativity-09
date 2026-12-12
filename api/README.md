@@ -36,7 +36,8 @@ une conversation autorisée sans parcourir toutes les pages de liste. Voir le do
 | `GET/PATCH /api/profile` | `supabase.from('profiles')` sur son propre profil |
 | `POST /api/practitioners/register` | Edge Function `create-practitioner-account` (profil + documents KYC en base64 + praticien `pending` + notification des admins, atomique avec compensation des uploads) |
 | `GET /api/practitioners`, `GET /api/practitioners/:id` | `get_public_practitioners()`, `practitioners_public_view`, `usePractitioners` ; pour un utilisateur connecté (`OptionalJwtAuthGuard`), coordonnées arrondies à 3 décimales (≈ 100 m) pour la carte de `PractitionerSearch`, jamais l'adresse exacte |
-| `GET /api/practitioners/available` | Edge Function `find-available-practitioner` (filtres métier, haversine, créneaux du jour, exceptions) |
+| `GET /api/practitioners/available` | Edge Function `find-available-practitioner` (filtres métier, haversine, créneaux du jour, exceptions) ; `duration` (60 min par défaut) : libre = créneau dans les plages du jour et sans rendez-vous qui le chevauche (document 15 §103) |
+| `GET /api/practitioners/:id/slots?date=&duration=` | créneaux libres du jour, heure du Bénin, pas de 30 min, avec `reason` (`past_day`, `day_off`, `no_availability`, `full`) ; servis à `NewAppointmentDialog` (document 15 §103) |
 | `GET/PATCH /api/practitioners/me` | accès direct à `practitioners` (espace praticien) |
 | `/api/practitioners/me/availability`, `/exceptions`, `/rates` (+ lectures publiques `/:id/…`) | `useAvailability`, `usePractitionerRates` |
 | `POST /api/files/upload-url` + `POST /api/files` | nouveau flux navigateur → S3 (URL pré-signée PUT) |

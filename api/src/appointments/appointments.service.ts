@@ -11,6 +11,8 @@ import { PaymentsService } from '../payments/payments.service';
 import { haversineKm } from '../practitioners/practitioners.service';
 import type { CreateAppointmentDto, ListAppointmentsQuery, PractitionerStatusDto, RespondDto } from './appointments.dto';
 import { appointmentResponse, CLEARED_PRACTITIONER_LOCATION, practitionerStatusRank } from './appointment-response';
+import { toDateOnly } from '../common/utils/date-only';
+import { checkSlot, DATE_PAST_MESSAGE, loadPractitionerDay, lockPractitionerBookings, notBeforeFor, SLOT_OUTSIDE_MESSAGE, SLOT_PAST_MESSAGE, SLOT_TAKEN_MESSAGE, toMinutes } from './booking-rules';
 
 const DEFAULT_NON_COACH_AMOUNT = 15_000;
 const DEFAULT_COACH_AMOUNT = 10_000;
@@ -39,17 +41,10 @@ export class AppointmentsService {
   // Création (patient) — ex useAppointments.createAppointment + notify-appointment-request
   // ---------------------------------------------------------------------------
   async create(userId: string, dto: CreateAppointmentDto) {
-    const today = new Date();
-    const [y, m, d] = dto.date.split('-').map(Number);
-    const appointmentDay = new Date(y, m - 1, d);
-    today.setHours(0, 0, 0, 0);
-    if (appointmentDay < today) throw new BadRequestException('La date du rendez-vous est déjà passée');
-    if (appointmentDay.getTime() === today.getTime()) {
-      const [h, min] = dto.time.split(':').map(Number);
-      const at = new Date();
-      at.setHours(h, min, 0, 0);
-      if (at < new Date()) throw new BadRequestException("L'heure du rendez-vous est déjà passée. Veuillez choisir un créneau ultérieur.");
-    }
+    // Date et heure jugées à l'heure du Bénin, quel que soit le fuseau du serveur (document 15 §103).
+    const notBefore = notBeforeFor(dto.date);
+    if (notBefore === 'past_day') throw new BadRequestException(DATE_PAST_MESSAGE);
+    if (notBefore !== undefined && toMinutes(dto.time) < notBefore) throw new BadRequestException(SLOT_PAST_MESSAGE);
 
     const created = await this.database.runAs({ role: 'service_role', userId }, async (trx) => {
       const defaultAddress = await trx.selectFrom('addresses').select(['address', 'latitude', 'longitude']).where('user_id', '=', userId).where('is_default', '=', true).executeTakeFirst();
@@ -59,6 +54,8 @@ export class AppointmentsService {
         const chosen = await trx.selectFrom('practitioners').select(['id', 'name', 'user_id', 'practitioner_type', 'can_accept_missions', 'kyc_status']).where('id', '=', dto.practitionerId).executeTakeFirst();
         if (!chosen) throw new NotFoundException('Praticien introuvable');
         if (!chosen.can_accept_missions || chosen.kyc_status !== 'approved') throw new BadRequestException("Ce praticien n'accepte pas de missions actuellement");
+        // Le créneau choisi doit tenir dans les disponibilités du praticien et être libre (document 15 §103).
+        await this.assertSlotFree(trx, chosen.id, dto.date, dto.time, dto.duration);
         practitioner = chosen;
       } else {
         // Demande sans praticien (NewAppointmentDialog, « Enregistrer quand même ») : affectation du praticien validé
@@ -69,8 +66,10 @@ export class AppointmentsService {
             ? { latitude: Number(defaultAddress.latitude), longitude: Number(defaultAddress.longitude) }
             : null;
         if (!point) throw new BadRequestException('Position inconnue : activez la géolocalisation ou enregistrez une adresse par défaut');
-        const nearest = await this.findNearestPractitioner(trx, { ...point, specialty: dto.specialty, date: dto.date, time: dto.time, allowOffSlot: true });
-        if (!nearest) throw new NotFoundException(`Aucun praticien validé pour « ${dto.specialty} » dans un rayon de 100 km`);
+        const nearest = await this.findNearestPractitioner(trx, { ...point, specialty: dto.specialty, date: dto.date, time: dto.time, duration: dto.duration, allowOffSlot: true });
+        if (!nearest) throw new NotFoundException(`Aucun praticien validé et libre pour « ${dto.specialty} » dans un rayon de 100 km à cet horaire`);
+        // Hors créneau, l'affectation reste permise mais jamais sur un rendez-vous existant ; contrôle repris sous verrou.
+        await this.assertSlotFree(trx, nearest.id, dto.date, dto.time, dto.duration, { ignoreWindows: !nearest.onSlot });
         practitioner = nearest;
         assignedOffSlot = !nearest.onSlot;
       }
@@ -167,6 +166,9 @@ export class AppointmentsService {
       const { appointment, isPractitioner } = await this.load(trx, userId, id);
       if (!isPractitioner) throw new ForbiddenException("Vous n'êtes pas autorisé à traiter ce rendez-vous");
       if (appointment.status !== 'awaiting_practitioner') throw new ConflictException({ statusCode: 409, message: `Ce rendez-vous n'est plus en attente de réponse (statut : ${appointment.status})`, currentStatus: appointment.status });
+      // Accepter n'est possible que si le praticien n'a pas d'autre rendez-vous sur ce créneau (document 15 §103).
+      // Les plages ne sont pas revérifiées : une demande affectée hors créneau reste acceptable si le praticien le veut.
+      await this.assertSlotFree(trx, appointment.practitioner_id, toDateOnly(appointment.date) ?? String(appointment.date), appointment.time, appointment.duration || 60, { ignoreWindows: true, excludeAppointmentId: id });
       const practitioner = await trx.selectFrom('practitioners').select(['practitioner_type']).where('id', '=', appointment.practitioner_id).executeTakeFirstOrThrow();
       let amount = appointment.payment_amount && appointment.payment_amount > 0 ? appointment.payment_amount : null;
       if (amount === null) {
@@ -211,10 +213,23 @@ export class AppointmentsService {
   }
 
   /**
-   * Praticien validé le plus proche (rayon 100 km) pour une spécialité ou un type de praticien, disponible sur le
-   * créneau (planning hebdomadaire et exceptions) ; à défaut le plus proche si `allowOffSlot`.
+   * Prend le verrou de réservation du praticien puis vérifie le créneau (document 15 §103) :
+   * 409 `SLOT_UNAVAILABLE` hors disponibilités (durée comprise), 409 `SLOT_TAKEN` sur un rendez-vous existant.
    */
-  private async findNearestPractitioner(trx: Transaction<DB>, opts: { latitude: number; longitude: number; specialty: string; date: string; time: string; excludeId?: string; allowOffSlot?: boolean }) {
+  private async assertSlotFree(trx: Transaction<DB>, practitionerId: string, date: string, time: string, duration: number, opts: { ignoreWindows?: boolean; excludeAppointmentId?: string } = {}) {
+    await lockPractitionerBookings(trx, practitionerId);
+    const day = await loadPractitionerDay(trx, practitionerId, date, opts.excludeAppointmentId);
+    const problem = checkSlot({ ...day, start: toMinutes(time), duration, ignoreWindows: opts.ignoreWindows });
+    if (problem === 'outside') throw new ConflictException({ statusCode: 409, error: 'SLOT_UNAVAILABLE', message: SLOT_OUTSIDE_MESSAGE });
+    if (problem === 'taken') throw new ConflictException({ statusCode: 409, error: 'SLOT_TAKEN', message: SLOT_TAKEN_MESSAGE });
+  }
+
+  /**
+   * Praticien validé le plus proche (rayon 100 km) pour une spécialité ou un type de praticien, disponible sur le
+   * créneau (planning hebdomadaire et exceptions, durée comprise) et sans autre rendez-vous à cette heure ; à défaut,
+   * si `allowOffSlot`, le plus proche sans rendez-vous à cette heure (document 15 §103).
+   */
+  private async findNearestPractitioner(trx: Transaction<DB>, opts: { latitude: number; longitude: number; specialty: string; date: string; time: string; duration: number; excludeId?: string; allowOffSlot?: boolean }) {
     let query = trx
       .selectFrom('practitioners')
       .select(['id', 'name', 'user_id', 'practitioner_type', 'latitude', 'longitude'])
@@ -229,13 +244,14 @@ export class AppointmentsService {
       .map((c) => ({ ...c, distance: haversineKm(opts.latitude, opts.longitude, Number(c.latitude), Number(c.longitude)) }))
       .filter((c) => c.distance <= 100)
       .sort((a, b) => a.distance - b.distance);
-    const dayOfWeek = new Date(`${opts.date}T00:00:00Z`).getUTCDay();
+    const start = toMinutes(opts.time);
+    let offSlot: (typeof sorted)[number] | null = null;
     for (const c of sorted) {
-      const exception = await trx.selectFrom('practitioner_exceptions').select('is_available').where('practitioner_id', '=', c.id).where('date', '=', opts.date).executeTakeFirst();
-      const slot = await trx.selectFrom('practitioner_availability').select('id').where('practitioner_id', '=', c.id).where('day_of_week', '=', dayOfWeek).where('is_active', '=', true).where('start_time', '<=', opts.time).where('end_time', '>', opts.time).executeTakeFirst();
-      if ((exception && exception.is_available) || (!exception && slot)) return { ...c, onSlot: true };
+      const day = await loadPractitionerDay(trx, c.id, opts.date);
+      if (checkSlot({ ...day, start, duration: opts.duration }) === null) return { ...c, onSlot: true };
+      if (!offSlot && checkSlot({ ...day, start, duration: opts.duration, ignoreWindows: true }) === null) offSlot = c;
     }
-    return opts.allowOffSlot && sorted[0] ? { ...sorted[0], onSlot: false } : null;
+    return opts.allowOffSlot && offSlot ? { ...offSlot, onSlot: false } : null;
   }
 
   private async reject(userId: string, id: string, dto: RespondDto) {
@@ -248,9 +264,17 @@ export class AppointmentsService {
       // Réassignation automatique : praticien validé de même spécialité, le plus proche (rayon 100 km), disponible sur le créneau.
       const address = await trx.selectFrom('addresses').select(['latitude', 'longitude']).where('user_id', '=', appointment.patient_id).where('is_default', '=', true).executeTakeFirst();
       const replacement = address?.latitude && address?.longitude
-        ? await this.findNearestPractitioner(trx, { latitude: Number(address.latitude), longitude: Number(address.longitude), specialty: appointment.specialty, date: appointment.date, time: appointment.time, excludeId: appointment.practitioner_id })
+        // node-pg rend la colonne date en objet Date : la date AAAA-MM-JJ est relue avant le calcul du jour de semaine.
+        ? await this.findNearestPractitioner(trx, { latitude: Number(address.latitude), longitude: Number(address.longitude), specialty: appointment.specialty, date: toDateOnly(appointment.date) ?? String(appointment.date), time: appointment.time, duration: appointment.duration || 60, excludeId: appointment.practitioner_id })
         : null;
       if (replacement) {
+        // Créneau repris sous le verrou du remplaçant : une réservation concurrente l'emporte, la demande reste alors refusée.
+        await lockPractitionerBookings(trx, replacement.id);
+        const day = await loadPractitionerDay(trx, replacement.id, toDateOnly(appointment.date) ?? String(appointment.date), id);
+        if (checkSlot({ ...day, start: toMinutes(appointment.time), duration: appointment.duration || 60 }) !== null) {
+          await this.inApp.notifyUser(trx, appointment.patient_id, { title: '❌ Rendez-vous refusé', message: 'Le praticien a refusé votre rendez-vous. Aucun praticien alternatif trouvé. Veuillez réessayer.', type: 'appointment', link: '/dashboard/patient' });
+          return { success: true, status: 'rejected' as const, reassignedTo: null };
+        }
         const reassigned = await trx.updateTable('appointments').set({ practitioner_id: replacement.id, practitioner_name: replacement.name, status: 'awaiting_practitioner', updated_at: new Date() }).where('id', '=', id).where('status', '=', 'rejected').returning('id').executeTakeFirst();
         if (reassigned) {
           await this.inApp.notifyUser(trx, replacement.user_id, { title: 'Nouvelle demande de rendez-vous', message: `${appointment.patient_name} demande un rendez-vous le ${this.formatDate(appointment.date)} à ${appointment.time} (${appointment.specialty}).`, type: 'appointment', link: replacement.practitioner_type === 'coach_sportif' ? '/dashboard/coach' : '/dashboard/practitioner' });

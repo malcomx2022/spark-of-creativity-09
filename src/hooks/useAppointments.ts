@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { APPOINTMENT_DURATION_MINUTES } from '@/hooks/useAvailability';
 import { useEffect } from 'react';
 import { api, isApiError, onTableChange } from '@/lib/api';
 import type { Appointment, AppointmentStatus, CreateAppointmentData, PractitionerTrackingStatus } from '@/types/appointment';
@@ -186,7 +187,7 @@ export function useCreateAppointment(patientId?: string, patientName?: string) {
         specialty: data.specialty,
         date: toLocalDate(data.date),
         time: data.time,
-        duration: 60,
+        duration: APPOINTMENT_DURATION_MINUTES,
         reason: data.reason,
         address: data.addressOverride || undefined,
         urgencyLevel: toApiUrgency(data.urgencyLevel),

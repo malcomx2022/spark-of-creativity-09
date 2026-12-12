@@ -61,6 +61,13 @@ describe('Appointments & payments (e2e)', () => {
     tokens[key] = res.json().session.accessToken;
     userIds[key] = res.json().user.id;
   }
+  /** Plages 06:00–22:00 tous les jours : les réservations de ces tests tombent dans les disponibilités (document 15 §103). */
+  async function openWeek(key: string) {
+    for (let dayOfWeek = 0; dayOfWeek <= 6; dayOfWeek++) {
+      const res = await app.inject({ method: 'POST', url: '/api/practitioners/me/availability', headers: auth(key), payload: { dayOfWeek, startTime: '06:00', endTime: '22:00' } });
+      expect(res.statusCode).toBe(201);
+    }
+  }
   async function webhook(body: Record<string, unknown>, signature?: string) {
     const raw = JSON.stringify(body);
     return app.inject({ method: 'POST', url: '/api/webhooks/fedapay', headers: { 'content-type': 'application/json', 'x-fedapay-signature': signature ?? sign(raw) }, payload: raw });
@@ -85,6 +92,7 @@ describe('Appointments & payments (e2e)', () => {
     await db.db.insertInto('user_roles').values({ user_id: userIds['admin'], role: 'compliance' }).execute();
     const kyc = await app.inject({ method: 'POST', url: `/api/admin/kyc/${practitionerId}/decision`, headers: auth('admin'), payload: { status: 'approved' } });
     expect(kyc.statusCode).toBe(200);
+    await openWeek('practitioner');
   });
 
   afterAll(async () => {
@@ -274,10 +282,10 @@ describe('Appointments & payments (e2e)', () => {
     const noPoint = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('other'), payload: { specialty: 'medecin', date: futureDate(12), time: '10:00', reason: 'Sans position' } });
     expect(noPoint.statusCode).toBe(400);
     // Spécialité propre à cette exécution : le praticien affecté est bien celui de la suite (la base locale peut contenir d'autres médecins).
-    const bySpecialty = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { specialty: `Généraliste ${tag}`, date: futureDate(12), time: '10:00', reason: 'Sans praticien', latitude: 6.37, longitude: 2.39 } });
+    const bySpecialty = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { specialty: `Généraliste ${tag}`, date: futureDate(12), time: '05:00', reason: 'Sans praticien', latitude: 6.37, longitude: 2.39 } });
     expect(bySpecialty.statusCode).toBe(201);
     expect(bySpecialty.json()).toMatchObject({ status: 'awaiting_practitioner', practitioner_name: 'Doc Pay', practitioner_id: practitionerId });
-    // Sans créneau déclaré, l'affectation est « hors créneau » : les administrateurs sont prévenus.
+    // 05:00 est hors des plages déclarées (06:00–22:00) : l'affectation est « hors créneau », les administrateurs sont prévenus.
     const adminNotif = await db.db.selectFrom('notifications').select('title').where('user_id', '=', userIds['admin']).where('title', '=', 'Demande affectée hors créneau').executeTakeFirst();
     expect(adminNotif).toBeDefined();
   });
@@ -555,7 +563,7 @@ describe('Appointments & payments (e2e)', () => {
     const notif = await db.db.selectFrom('notifications').select('title').where('user_id', '=', userIds['patient']).where('title', 'like', '%refusé%').executeTakeFirst();
     expect(notif).toBeDefined();
 
-    const created2 = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(12), time: '16:00', reason: 'Annulation' } });
+    const created2 = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(12), time: '17:00', reason: 'Annulation' } });
     const cancel = await app.inject({ method: 'POST', url: `/api/appointments/${created2.json().id}/cancel`, headers: auth('patient'), payload: { reason: 'Empêchement' } });
     expect(cancel.statusCode).toBe(200);
     expect(cancel.json()).toMatchObject({ status: 'cancelled', refundRequired: false });
@@ -593,7 +601,7 @@ describe('Appointments & payments (e2e)', () => {
     await db.runAs({ role: 'service_role' }, (trx) => trx.deleteFrom('webhook_events').where('event_id', 'like', `sim-${txId}-%`).execute());
   });
   it('remboursement partiel fait au tableau de bord FedaPay : paiement encaissé (pas annulé par le nettoyage), oubli signalé par la réconciliation', async () => {
-    const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(15), time: '15:00', reason: 'Remboursement partiel' } });
+    const created = await app.inject({ method: 'POST', url: '/api/appointments', headers: auth('patient'), payload: { practitionerId, specialty: 'Généraliste', date: futureDate(15), time: '17:00', reason: 'Remboursement partiel' } });
     const accepted = await app.inject({ method: 'POST', url: `/api/appointments/${created.json().id}/respond`, headers: auth('practitioner'), payload: { action: 'accept' } });
     const { transactionId, paymentId } = accepted.json() as { transactionId: string; paymentId: string };
     // FedaPay : payé puis remboursé en partie depuis le tableau de bord avant que Domicares ne l'ait vu.
@@ -681,6 +689,7 @@ describe('Appointments & payments (e2e)', () => {
     expect(reg.statusCode).toBe(201);
     const coachId = reg.json().practitioner.id as string;
     expect((await app.inject({ method: 'POST', url: `/api/admin/kyc/${coachId}/decision`, headers: auth('admin'), payload: { status: 'approved' } })).statusCode).toBe(200);
+    await openWeek('coach');
 
     // Un tarif impayable par Mobile Money est refusé avec un message lisible.
     for (const basePrice of [0, 999, 1_000_001, 1500.5]) {

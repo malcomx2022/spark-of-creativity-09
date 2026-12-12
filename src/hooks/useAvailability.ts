@@ -44,6 +44,32 @@ export interface PractitionerExceptionInsert {
   is_available?: boolean | null;
 }
 
+/** Durée des rendez-vous demandés par les patients (corps de POST /appointments, `useCreateAppointment`). */
+export const APPOINTMENT_DURATION_MINUTES = 60;
+
+/** Réponse de GET /practitioners/:id/slots (document 15 §103). */
+export interface PractitionerFreeSlots {
+  date: string;
+  duration: number;
+  /** Heures de début libres (HH:MM), calculées par l'API : plages, exception, rendez-vous pris, heure du Bénin. */
+  slots: string[];
+  reason: 'past_day' | 'day_off' | 'no_availability' | 'full' | null;
+}
+
+/**
+ * Créneaux libres d'un praticien pour une date : l'API applique les mêmes règles qu'à la réservation,
+ * l'écran ne recalcule rien. Rafraîchis à chaque ouverture (staleTime 0) : un créneau pris par un autre
+ * patient disparaît de la liste.
+ */
+export function usePractitionerFreeSlots(practitionerId?: string, date?: string, duration = APPOINTMENT_DURATION_MINUTES) {
+  return useQuery<PractitionerFreeSlots>({
+    queryKey: ['free-slots', practitionerId, date, duration],
+    queryFn: () => api.get<PractitionerFreeSlots>(`/practitioners/${practitionerId}/slots`, { query: { date, duration } }),
+    enabled: !!practitionerId && !!date,
+    staleTime: 0,
+  });
+}
+
 export function usePractitionerAvailability(practitionerId?: string) {
   return useQuery<PractitionerAvailability[]>({
     queryKey: ['availability', practitionerId],

@@ -24,7 +24,7 @@ import { api, errorMessage, isApiError } from '@/lib/api';
 import type { PublicPractitionerRow } from '@/hooks/usePractitioners';
 import { useQuery } from '@tanstack/react-query';
 import { getCategoryLabel } from '@/lib/practitioner-categories';
-import { usePractitionerAvailability, usePractitionerExceptions, PractitionerAvailability, PractitionerException } from '@/hooks/useAvailability';
+import { usePractitionerAvailability, usePractitionerExceptions, usePractitionerFreeSlots, PractitionerAvailability, PractitionerException } from '@/hooks/useAvailability';
 
 /** Réponse de `GET /practitioners/available` (ex Edge Function find-available-practitioner). */
 interface AvailablePractitionerRow extends PublicPractitionerRow {
@@ -99,9 +99,10 @@ function DatePopover({ value, onChange, preselectedPractitioner, practitionerAva
               const dayOfWeek = date.getDay();
               const dateString = format(date, 'yyyy-MM-dd');
               
-              // Vérifier les exceptions
+              // Vérifier les exceptions : un congé ferme le jour, une ouverture exceptionnelle l'ouvre
+              // même sans plage hebdomadaire (même règle que l'API, document 15 §103).
               const exception = practitionerExceptions.find(e => e.date === dateString);
-              if (exception && !exception.is_available) return true;
+              if (exception) return !exception.is_available;
               
               // Vérifier s'il y a des créneaux pour ce jour
               const hasSlots = practitionerAvailability.some(
@@ -373,6 +374,12 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
         }
         setIsSearchingPractitioner(false);
         isSubmittingRef.current = false;
+        // Créneau pris entre-temps ou sorti de l'agenda (409 SLOT_TAKEN / SLOT_UNAVAILABLE) : la liste est
+        // rechargée et l'heure choisie effacée, le message de l'API explique pourquoi.
+        if (isApiError(error, 409)) {
+          form.setValue('time', '');
+          void refetchFreeSlots();
+        }
         
         showToast({
           title: '❌ Échec de création',
@@ -905,6 +912,10 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
 
   // Calculer les créneaux disponibles en fonction de la date et des disponibilités du praticien
   const watchedDate = form.watch('date');
+  const { data: freeSlots, error: freeSlotsError, isLoading: isLoadingFreeSlots, refetch: refetchFreeSlots } = usePractitionerFreeSlots(
+    preselectedPractitioner?.id,
+    watchedDate ? format(watchedDate, 'yyyy-MM-dd') : undefined,
+  );
   const getAvailableTimeSlots = useMemo(() => {
     const selectedDate = watchedDate;
     
@@ -913,75 +924,21 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
       return { slots: [], message: 'Sélectionnez une date pour voir les créneaux disponibles' };
     }
 
-    const dayOfWeek = selectedDate.getDay(); // 0 = Dimanche, 1 = Lundi, etc.
     const dateString = format(selectedDate, 'yyyy-MM-dd');
 
-    // Si praticien pré-sélectionné, vérifier ses disponibilités
+    // Praticien pré-sélectionné : heures libres calculées par l'API (plages, durée, rendez-vous déjà pris,
+    // heure du Bénin), sans recalcul ici (document 15 §103).
     if (preselectedPractitioner) {
-      // Vérifier les exceptions pour cette date
+      if (!freeSlots) return { slots: [], message: freeSlotsError ? 'Créneaux indisponibles pour le moment. Réessayez.' : null };
+      if (freeSlots.slots.length > 0) return { slots: freeSlots.slots, message: null };
       const exception = practitionerExceptions.find(e => e.date === dateString);
-      if (exception && !exception.is_available) {
-        return { 
-          slots: [], 
-          message: `${preselectedPractitioner.name} n'est pas disponible ce jour${exception.reason ? ` (${exception.reason})` : ''}`
-        };
-      }
-
-      // Récupérer les créneaux pour ce jour de la semaine
-      const dayAvailability = practitionerAvailability.filter(
-        a => a.day_of_week === dayOfWeek && a.is_active !== false
-      );
-
-      if (dayAvailability.length === 0) {
-        const dayName = format(selectedDate, 'EEEE', { locale: fr });
-        return { 
-          slots: [], 
-          message: `${preselectedPractitioner.name} n'a pas de créneaux configurés le ${dayName}` 
-        };
-      }
-
-      // Filtrer les créneaux en fonction des disponibilités
-      let availableSlots = allTimeSlots.filter(time => {
-        const normalizedTime = time.substring(0, 5);
-        return dayAvailability.some(slot => {
-          const slotStart = slot.start_time.substring(0, 5);
-          const slotEnd = slot.end_time.substring(0, 5);
-          return compareTime(normalizedTime, slotStart) >= 0 && compareTime(normalizedTime, slotEnd) < 0;
-        });
-      });
-
-      // Si c'est aujourd'hui, filtrer aussi les heures passées
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const selected = new Date(selectedDate);
-      selected.setHours(0, 0, 0, 0);
-
-      if (selected.getTime() === today.getTime()) {
-        const now = new Date();
-        const currentHour = now.getHours();
-        const currentMinutes = now.getMinutes();
-
-        availableSlots = availableSlots.filter(time => {
-          const [hours, minutes] = time.split(':').map(Number);
-          return hours > currentHour || (hours === currentHour && minutes > currentMinutes);
-        });
-
-        if (availableSlots.length === 0) {
-          return { 
-            slots: [], 
-            message: 'Plus de créneaux disponibles aujourd\'hui. Veuillez sélectionner une autre date.' 
-          };
-        }
-      }
-
-      if (availableSlots.length === 0) {
-        return { 
-          slots: [], 
-          message: `Aucun créneau disponible pour ${preselectedPractitioner.name} ce jour` 
-        };
-      }
-
-      return { slots: availableSlots, message: null };
+      const messages: Record<NonNullable<typeof freeSlots.reason>, string> = {
+        past_day: 'Cette date est passée. Veuillez sélectionner une autre date.',
+        day_off: `${preselectedPractitioner.name} n'est pas disponible ce jour${exception?.reason ? ` (${exception.reason})` : ''}`,
+        no_availability: `${preselectedPractitioner.name} n'a pas de créneaux configurés le ${format(selectedDate, 'EEEE', { locale: fr })}`,
+        full: `Tous les créneaux de ${preselectedPractitioner.name} sont pris ou passés ce jour. Choisissez une autre date.`,
+      };
+      return { slots: [], message: freeSlots.reason ? messages[freeSlots.reason] : `Aucun créneau disponible pour ${preselectedPractitioner.name} ce jour` };
     }
 
     // Si pas de praticien pré-sélectionné, afficher tous les créneaux (filtrage date uniquement)
@@ -1011,7 +968,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
     }
 
     return { slots: filteredSlots, message: null };
-  }, [watchedDate, preselectedPractitioner, practitionerAvailability, practitionerExceptions]);
+  }, [watchedDate, preselectedPractitioner, practitionerExceptions, freeSlots, freeSlotsError]);
 
   // Si open est contrôlé de l'extérieur, ne pas afficher le bouton trigger
   const isControlled = externalOpen !== undefined;
@@ -1246,7 +1203,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
                     <FormLabel className="text-sm font-medium">
                       Heure souhaitée *
                     </FormLabel>
-                    {(isLoadingAvailability || isLoadingExceptions) && preselectedPractitioner ? (
+                    {(isLoadingAvailability || isLoadingExceptions || isLoadingFreeSlots) && preselectedPractitioner ? (
                       <div role="status" className="flex items-center gap-2 p-3 border rounded-md bg-muted/30">
                         <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                         <span className="text-sm text-muted-foreground">Chargement des disponibilités...</span>
@@ -1276,7 +1233,7 @@ export function NewAppointmentDialog({ onSubmit, open: externalOpen, onOpenChang
                     )}
                     {preselectedPractitioner && getAvailableTimeSlots.slots.length > 0 && (
                       <p className="text-xs text-muted-foreground">
-                        {getAvailableTimeSlots.slots.length} créneau(x) disponible(s) selon les disponibilités de {preselectedPractitioner.name}
+                        {getAvailableTimeSlots.slots.length} créneau(x) libre(s) dans l'agenda de {preselectedPractitioner.name}
                       </p>
                     )}
                     <FormMessage className="text-xs font-medium" />
