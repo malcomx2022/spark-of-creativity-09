@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { FedaPaySandboxNumbers } from '@/components/FedaPaySandboxNumbers';
-import { BENIN_LOCAL_NUMBER_LENGTHS, BENIN_MOBILE_MONEY_PATTERN } from '@/lib/fedapay-phone';
+import { BENIN_LOCAL_NUMBER_LENGTHS, BENIN_MOBILE_MONEY_PATTERN, fedapayPageUrl } from '@/lib/fedapay-phone';
+import { FedaPayPageFallback } from '@/components/FedaPayPageFallback';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, CheckCircle2, XCircle, AlertTriangle, Calendar, Clock } from 'lucide-react';
@@ -53,6 +54,8 @@ export function RetryGroupSessionPaymentWidget({
   const [payerName, setPayerName] = useState('');
   const [paymentStatus, setPaymentStatus] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [transactionId, setTransactionId] = useState<number | null>(null);
+  // Page de paiement FedaPay : repli si le formulaire intégré ne se charge pas (document 15 §106).
+  const [paymentPageUrl, setPaymentPageUrl] = useState<string | null>(null);
   const [fedapayConfig, setFedapayConfig] = useState<{ publicKey: string; environment: string } | null>(null);
   const [widgetInitialized, setWidgetInitialized] = useState(false);
   const [fedapayScriptLoaded, setFedapayScriptLoaded] = useState(false);
@@ -142,6 +145,7 @@ export function RetryGroupSessionPaymentWidget({
 
       const txId = parseInt(String(result.transactionId));
       setTransactionId(txId);
+      setPaymentPageUrl(fedapayPageUrl(result.paymentUrl));
 
       devLog('Retry payment transaction created:', txId);
       
@@ -155,6 +159,7 @@ export function RetryGroupSessionPaymentWidget({
   const resetState = () => {
     setPaymentStatus('idle');
     setTransactionId(null);
+    setPaymentPageUrl(null);
     setWidgetInitialized(false);
     
     if (containerRef.current) {
@@ -393,6 +398,8 @@ export function RetryGroupSessionPaymentWidget({
               className="w-full min-h-[420px] border rounded-lg overflow-hidden"
               style={{ height: '420px' }}
             />
+
+            <FedaPayPageFallback url={paymentPageUrl} />
             
             <Button 
               variant="outline" 

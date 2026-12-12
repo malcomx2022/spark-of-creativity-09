@@ -231,6 +231,10 @@ Sondes faites avec la clé sandbox sur des transactions de 100 et 5 000 XOF, jam
   et `66000001`, aux formats `+229…` et local, pour 100 et 5 000 XOF (exemple : transaction 530222,
   intention 294052, 15:35:05 UTC). La page des numéros de test (`docs.fedapay.com/payments/test`)
   répond 404 : aucun numéro de succès propre à `momo_test` n'est publié.
+  **Mise à jour du 12/12/2026** : la documentation FedaPay (« Envoi de requêtes », journal du 7 novembre 2025)
+  publie désormais `momo_test` comme unique mode Mobile Money du sandbox. Les numéros de succès sont `64000001` et
+  `66000001` ; tout autre numéro simule un échec. En recette, `0166000001` et `0164000001` ont abouti depuis
+  l'interface (document 16, 12/11). Document 15 §106.
 - **Route documentée absente.** La référence de l'API indique `POST /transactions/{mode}` (corps
   `{ token, phone_number }`), mais le sandbox répond toujours 404 sur `/v1/transactions/mtn_open` et
   `/v1/transactions/mtn`. La route `POST /v1/{mode}` des SDK, utilisée par le harnais, reste la bonne.

@@ -258,8 +258,9 @@ it('accepte un numéro béninois à 10 chiffres (préfixe 01) et affiche les num
   const { user } = renderWidget();
   await waitFor(() => expect(screen.getByLabelText('Nom complet *')).toHaveValue('Awa Patiente'));
   const sandboxItem = (text: string) => (_: string, el: Element | null) => el?.tagName === 'LI' && (el.textContent ?? '').includes(text);
-  expect(await screen.findByText(sandboxItem('MTN succès : +229 01 66 00 00 01'))).toBeInTheDocument();
-  expect(screen.getByText(sandboxItem('Moov succès : +229 01 64 00 00 01'))).toBeInTheDocument();
+  // Document 15 §106 : sandbox `momo_test`, sans distinction d'opérateur.
+  expect(await screen.findByText(sandboxItem('Paiement réussi : +229 01 66 00 00 01 ou +229 01 64 00 00 01'))).toBeInTheDocument();
+  expect(screen.getByText(sandboxItem('Échec simulé : tout autre numéro'))).toBeInTheDocument();
 
   const phone = screen.getByLabelText('Numéro de téléphone *');
   await user.clear(phone);
@@ -292,4 +293,20 @@ it('les moyens de paiement portent les logos MTN et Moov Money, plus des émojis
   expect(screen.getByLabelText(/MTN Mobile Money/)).toBeInTheDocument();
   expect(screen.queryByText('📱')).not.toBeInTheDocument();
   expect(screen.queryByText('💰')).not.toBeInTheDocument();
+});
+
+it('formulaire FedaPay intégré : lien de repli vers la page FedaPay de la même transaction (doc 15 §106)', async () => {
+  mocks.post.mockResolvedValue({ transactionId: '530207', paymentId: 'pay-1', paymentUrl: 'https://sandbox-process.fedapay.com/tok_123' });
+  const { user } = renderWidget();
+  await submit(user);
+  await waitFor(() => expect(mocks.init).toHaveBeenCalled());
+  expect(screen.getByRole('link', { name: 'Ouvrir la page de paiement FedaPay' })).toHaveAttribute('href', 'https://sandbox-process.fedapay.com/tok_123');
+});
+
+it("une URL de paiement qui n'est pas servie par FedaPay en HTTPS n'est pas proposée", async () => {
+  mocks.post.mockResolvedValue({ transactionId: '530207', paymentId: 'pay-1', paymentUrl: 'https://fedapay.com.example.invalid/tok' });
+  const { user } = renderWidget();
+  await submit(user);
+  await waitFor(() => expect(mocks.init).toHaveBeenCalled());
+  expect(screen.queryByRole('link', { name: 'Ouvrir la page de paiement FedaPay' })).not.toBeInTheDocument();
 });
