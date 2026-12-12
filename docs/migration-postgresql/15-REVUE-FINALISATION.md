@@ -4997,3 +4997,66 @@ durées de session.
 - Navigateur : `npx playwright test --project chromium` 41/41.
 - Non joué : projets WebKit (démon Docker indisponible dans cet environnement), recette sur appareil réel, application
   du fichier 150 sur le VPS.
+
+## 103. Agendas de rendez-vous et de disponibilité : un créneau demandé est bloqué, la durée et les horaires réels comptent (lot D) — 12 décembre 2026
+
+**Origine.** Revue du fonctionnement des deux agendas (prise de rendez-vous du patient, disponibilités du praticien).
+Six défauts relevés : aucun contrôle de double réservation ; l'API ne revérifiait pas le créneau quand le patient
+choisissait un praticien ; durée ignorée ; grille fixe 08:00–18:00 à l'écran au lieu des horaires du praticien ;
+exception « disponible » traitée différemment par l'écran et l'API ; heure du serveur (UTC) au lieu de l'heure du Bénin.
+L'équipe a validé la règle : **un créneau est bloqué dès la demande** (`awaiting_practitioner`), pas seulement à la confirmation.
+
+**Règles (module propriétaire `api/src/appointments/booking-rules.ts`, testé par `booking-rules.spec.ts`).**
+- Fenêtres du jour : exception « indisponible » → aucune ; sinon plages hebdomadaires actives du jour
+  (`practitioner_availability`) ; exception « disponible » un jour sans plage → 08:00–18:00 (`EXCEPTION_DAY_WINDOW`).
+  L'écran de prise de rendez-vous applique désormais la même lecture de l'exception (elle décide du jour).
+- Un rendez-vous doit tenir entier dans une fenêtre (`time + duration`, 60 min par défaut) et ne chevaucher aucun
+  rendez-vous du praticien dans les statuts bloquants `awaiting_practitioner`, `pending_payment`, `pending`, `confirmed`,
+  `in-progress`. Annulé, refusé, terminé ou en attente de confirmation de fin libèrent le créneau.
+- Date et heure jugées à l'heure du Bénin (`Africa/Porto-Novo`, UTC+1) : jour passé ou heure déjà passée refusés.
+- Concurrence : verrou consultatif `appointments:practitioner:<id>` pris dans la transaction de création, d'acceptation
+  et de réattribution, avant la relecture de l'agenda du jour.
+
+**API.**
+- `POST /appointments` avec praticien choisi : 409 `SLOT_UNAVAILABLE` hors des horaires (ou jour non travaillé), 409
+  `SLOT_TAKEN` si un rendez-vous bloquant chevauche. Sans praticien : la recherche du plus proche ignore les praticiens
+  occupés ; le repli « hors créneau » (admins prévenus, comportement existant) ne retient plus qu'un praticien sans
+  rendez-vous qui chevauche.
+- Acceptation (`/respond` `accept`) : 409 `SLOT_TAKEN` si un autre rendez-vous bloquant chevauche déjà (données
+  antérieures aux règles) ; la demande reste `awaiting_practitioner`.
+- Refus avec réattribution : le remplaçant doit être libre sur le créneau, revérifié sous son verrou ; sinon refus
+  notifié au patient (`rejected`, `reassignedTo: null`). La date relue en base est normalisée en AAAA-MM-JJ
+  (`toDateOnly`) avant le calcul du jour de semaine (durcissement : le test rejoué sur le code de `main` montre que la
+  réattribution vers un praticien libre y fonctionnait déjà ; le défaut prouvé était la réattribution vers un praticien occupé).
+- `GET /practitioners/:id/slots?date=&duration=` (authentifié, nouveau) : `{ date, duration, slots, reason }`, créneaux
+  libres au pas de 30 min, `reason` ∈ `past_day`, `day_off`, `no_availability`, `full` ou `null` ; 404 praticien inconnu.
+- `GET /practitioners/available` accepte `duration` (15–480, défaut 60) ; `isAvailableAt` suit les mêmes règles
+  (fenêtres, chevauchement, heure du Bénin). Routes, formats de réponse et autres champs inchangés.
+- Aucune évolution SQL.
+
+**Front.**
+- `NewAppointmentDialog` (praticien présélectionné) affiche les créneaux servis par l'API (`usePractitionerFreeSlots`,
+  `src/hooks/useAvailability.ts`) au lieu de la grille fixe, avec un message par cas (jour passé, congé, pas d'horaires,
+  journée complète, erreur de chargement). Sur 409, l'heure choisie est effacée, les créneaux rechargés et la fenêtre
+  reste ouverte. Durée commune `APPOINTMENT_DURATION_MINUTES` (60) dans `useAppointments`.
+
+**Adaptations de tests liées à la règle.** Les praticiens de `appointments-payments.e2e-spec.ts`, de la campagne FedaPay
+sandbox et des guides (`tests/guides/global-setup.ts`, jours ouvrés) reçoivent des plages horaires ; trois horaires de test
+qui se chevauchaient sur un même praticien sont décalés ; le cas « hors créneau » vise 05:00.
+
+**Effet en exploitation.** Un praticien sans aucune plage horaire n'est réservable que par la recherche sans praticien
+(repli hors créneau). À l'écran, il l'était déjà peu (grille masquée sans plage) : vérifier avant ouverture que les
+praticiens validés ont renseigné leurs horaires.
+
+**Preuves** (12/12/2026, Node 22, PostgreSQL 16 local chargé comme en CI).
+- `api/test/booking-slots.e2e-spec.ts` (nouveau, 6 tests) : créneaux 60 et 90 min, congé, jour passé, exception
+  disponible ; 409 `SLOT_UNAVAILABLE` (hors plage, débordement, congé) ; deux demandes simultanées sur 09:00 et 09:30
+  (`Promise.all`) → une 201, une 409 `SLOT_TAKEN`, un seul rendez-vous en base ; créneau pris retiré de `/slots` et de
+  `/available` puis rendu à l'annulation ; acceptation refusée sur chevauchement hérité ; réattribution vers un praticien
+  libre, jamais vers un praticien occupé (ce dernier cas échoue sur le code de `main` : réattribué à « Doc Relais » occupé).
+- API : `npm run typecheck` OK, `npm test -- --runInBand` 35 suites, 250/250, `npm run build` OK, `npm run test:e2e`
+  16 suites, 203 tests OK (suite S3 ignorée faute de MinIO local, exigée en CI).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm run build` OK, `npm test` 441/441, dont
+  trois nouveaux cas de `NewAppointmentDialog.test.tsx` (créneaux de l'API seulement, journée complète, 409 → rechargement).
+- Navigateur : `npx playwright test --project chromium` 41/41.
+- Non joué : projets WebKit (démon Docker indisponible), guides et recette sur pile complète, recette sur appareil réel.

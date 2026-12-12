@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => {
   class FakeApiError extends Error {
     constructor(readonly status: number, message: string) { super(message); }
   }
-  return { FakeApiError, get: vi.fn(), toast: vi.fn(), requestPosition: vi.fn() };
+  return { FakeApiError, get: vi.fn(), toast: vi.fn(), requestPosition: vi.fn(), freeSlots: vi.fn(), refetchSlots: vi.fn() };
 });
 
 vi.mock('@/lib/api', () => ({
@@ -24,6 +24,12 @@ vi.mock('@/hooks/useGeolocation', () => ({
 vi.mock('@/hooks/useAvailability', () => ({
   usePractitionerAvailability: (id?: string) => ({ data: id ? [0, 1, 2, 3, 4, 5, 6].map((d) => ({ id: `a${d}`, practitioner_id: id, day_of_week: d, start_time: '08:00:00', end_time: '18:00:00', is_active: true })) : [], isLoading: false }),
   usePractitionerExceptions: () => ({ data: [], isLoading: false }),
+  // Créneaux libres calculés par l'API (document 15 §103) : réponse fixée par chaque test.
+  usePractitionerFreeSlots: (id?: string, date?: string) => ({
+    data: id && date ? { date, duration: 60, ...mocks.freeSlots(date) } : undefined,
+    error: null, isLoading: false, refetch: mocks.refetchSlots,
+  }),
+  APPOINTMENT_DURATION_MINUTES: 60,
 }));
 // Recherche Mapbox remplacée par un bouton qui choisit une adresse (avec ou sans coordonnées).
 vi.mock('../AddressSearchInput', () => ({
@@ -49,6 +55,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // La file de toasts du composant est un état de module : un module neuf par test.
   vi.resetModules();
+  mocks.freeSlots.mockReturnValue({ slots: ['08:00', '08:30', '09:00', '10:00'], reason: null });
   mocks.get.mockImplementation((path: string) => {
     if (path === '/practitioners') return Promise.resolve([{ id: 'p', practitioner_type: 'infirmier' }, { id: 'q', practitioner_type: 'medecin' }]);
     if (path === `/practitioners/${PRACTITIONER.id}`) return Promise.resolve({ id: PRACTITIONER.id, available: true });
@@ -184,4 +191,35 @@ it('géolocalisation automatique sans position : refusée, la position est redem
   await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: '📍 Localisation requise', variant: 'destructive' })));
   expect(mocks.requestPosition).toHaveBeenCalled();
   expect(onSubmit).not.toHaveBeenCalled();
+});
+
+it("praticien choisi : seules les heures libres renvoyées par l'API sont proposées, y compris hors de l'ancienne grille", async () => {
+  mocks.freeSlots.mockReturnValue({ slots: ['09:00', '12:30', '19:00'], reason: null });
+  const { user } = await renderDialog({ preselectedPractitioner: PRACTITIONER });
+  await pickTomorrow(user);
+  await user.click(screen.getByRole('combobox', { name: /Heure souhaitée/ }));
+  const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
+  expect(options).toEqual(['09:00', '12:30', '19:00']);
+  expect(screen.getByText(/3 créneau\(x\) libre\(s\) dans l'agenda de Inf\. Koffi/)).toBeInTheDocument();
+});
+
+it('journée complète : aucune heure proposée, message explicite', async () => {
+  mocks.freeSlots.mockReturnValue({ slots: [], reason: 'full' });
+  const { user } = await renderDialog({ preselectedPractitioner: PRACTITIONER });
+  await pickTomorrow(user);
+  await user.click(screen.getByRole('combobox', { name: /Heure souhaitée/ }));
+  expect(await screen.findByText('Tous les créneaux de Inf. Koffi sont pris ou passés ce jour. Choisissez une autre date.')).toBeInTheDocument();
+  expect(screen.queryAllByRole('option')).toHaveLength(0);
+});
+
+it('créneau pris entre-temps (409) : message de l’API, liste rechargée, heure à choisir de nouveau', async () => {
+  const { user, onSubmit, onOpenChange } = await renderDialog({ preselectedPractitioner: PRACTITIONER });
+  onSubmit.mockRejectedValueOnce(new mocks.FakeApiError(409, 'Ce créneau vient d’être réservé ou chevauche un autre rendez-vous du praticien. Choisissez un autre horaire.'));
+  await fillCommon(user);
+  await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+
+  await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: '❌ Échec de création', description: expect.stringContaining('vient d’être réservé') })));
+  expect(mocks.refetchSlots).toHaveBeenCalled();
+  expect(screen.getByRole('combobox', { name: /Heure souhaitée/ })).toHaveTextContent('Sélectionnez un créneau...');
+  expect(onOpenChange).not.toHaveBeenCalledWith(false);
 });

@@ -24,9 +24,13 @@ const put = <T>(path: string, body: unknown, token?: string) => call<T>('PUT', p
 
 type Registered = { session: { accessToken: string }; user: { id: string } };
 
-/** Date locale AAAA-MM-JJ décalée de `days` jours, hors dimanche (repoussée au lundi). */
+/**
+ * Date locale AAAA-MM-JJ décalée de `days` jours, hors week-end (repoussée au lundi) : les rendez-vous
+ * de démonstration tombent dans les plages du lundi au vendredi (l'API les vérifie, document 15 §103).
+ */
 function day(days: number) {
   const d = new Date(Date.now() + days * 86_400_000);
+  if (d.getDay() === 6) d.setDate(d.getDate() + 2);
   if (d.getDay() === 0) d.setDate(d.getDate() + 1);
   return d.toISOString().slice(0, 10);
 }

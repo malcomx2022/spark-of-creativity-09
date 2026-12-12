@@ -6,7 +6,7 @@ import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   AvailabilityDto, availabilitySchema, AvailabilityUpdateDto, availabilityUpdateSchema, AvailableQuery, availableQuerySchema,
-  ExceptionDto, exceptionSchema, ListPractitionersQuery, listPractitionersQuerySchema, RateDto, rateSchema, RateUpdateDto, rateUpdateSchema,
+  ExceptionDto, exceptionSchema, FreeSlotsQuery, freeSlotsQuerySchema, ListPractitionersQuery, listPractitionersQuerySchema, RateDto, rateSchema, RateUpdateDto, rateUpdateSchema,
   RegisterPractitionerDto, registerPractitionerSchema, UpdatePractitionerDto, updatePractitionerSchema, updateDocumentsSchema, UpdateDocumentsDto,
 } from './practitioners.dto';
 import { PractitionersService } from './practitioners.service';
@@ -129,6 +129,14 @@ export class PractitionersController {
   @Get(':id/availability')
   listAvailability(@Param('id', ParseUUIDPipe) id: string) {
     return this.schedule.listAvailability(id);
+  }
+
+  @Get(':id/slots')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Heures de début libres pour une date et une durée (plages, exception, rendez-vous pris, heure du Bénin)' })
+  listFreeSlots(@Param('id', ParseUUIDPipe) id: string, @Query(new ZodValidationPipe(freeSlotsQuerySchema)) q: FreeSlotsQuery) {
+    return this.schedule.listFreeSlots(id, q.date, q.duration);
   }
 
   @Get(':id/exceptions')

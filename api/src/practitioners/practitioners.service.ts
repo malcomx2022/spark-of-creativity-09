@@ -7,6 +7,7 @@ import { InAppNotificationsService } from '../notifications/in-app-notifications
 import { decodeDataUrl, MAX_KYC_DOCUMENT_SIZE, StorageService } from '../storage/storage.service';
 import type { AvailableQuery, ListPractitionersQuery, RegisterPractitionerDto, UpdateDocumentsDto, UpdatePractitionerDto } from './practitioners.dto';
 import { assertKycCheckedFieldsUnchanged } from './kyc-lock';
+import { checkSlot, loadPractitionerDay, notBeforeFor, toMinutes } from '../appointments/booking-rules';
 
 /** Colonnes exposées publiquement (= get_public_practitioners / practitioners_public_view). */
 const PUBLIC_COLUMNS = [
@@ -219,19 +220,16 @@ export class PractitionersService {
       if (near.length === 0) return { found: false, message: `Aucun praticien disponible trouvé pour la catégorie "${q.type}"`, practitioners: [] };
 
       const ids = near.map((p) => p.id);
-      const dayOfWeek = new Date(`${q.date}T00:00:00Z`).getUTCDay();
-      const [slots, exceptions] = await Promise.all([
-        trx.selectFrom('practitioner_availability').selectAll().where('practitioner_id', 'in', ids).where('day_of_week', '=', dayOfWeek).where('is_active', '=', true).execute(),
-        trx.selectFrom('practitioner_exceptions').selectAll().where('practitioner_id', 'in', ids).where('date', '=', q.date).execute(),
-      ]);
-      const time = q.time;
-      const results = near.map((p) => {
-        const exception = exceptions.find((e) => e.practitioner_id === p.id);
-        const isAvailableAt = exception
-          ? !!exception.is_available
-          : slots.some((s) => s.practitioner_id === p.id && String(s.start_time).slice(0, 5) <= time && String(s.end_time).slice(0, 5) > time);
+      const exceptions = await trx.selectFrom('practitioner_exceptions').select('practitioner_id').where('practitioner_id', 'in', ids).where(sql<string>`date::text`, '=', q.date).execute();
+      // Mêmes règles que la réservation (document 15 §103) : plage du jour, durée comprise, sans autre rendez-vous.
+      // Les rendez-vous ne sont pas lisibles par le rôle anonyme : lecture en contexte service, seul un booléen sort.
+      const notBefore = notBeforeFor(q.date);
+      const days = await this.database.runAs(SERVICE_CONTEXT, (svc) => Promise.all(ids.map((id) => loadPractitionerDay(svc, id, q.date))));
+      const results = near.map((p, i) => {
+        const isAvailableAt = notBefore !== 'past_day'
+          && checkSlot({ ...days[i], start: toMinutes(q.time), duration: q.duration, notBefore }) === null;
         const { latitude: _lat, longitude: _lng, ...pub } = p;
-        return { ...withRating(pub), distanceKm: publicDistanceKm(p.distanceKm), isAvailableAt, hasException: !!exception };
+        return { ...withRating(pub), distanceKm: publicDistanceKm(p.distanceKm), isAvailableAt, hasException: exceptions.some((e) => e.practitioner_id === p.id) };
       });
       const first = results.find((r) => r.isAvailableAt) ?? null;
       return { found: !!first, practitioner: first, practitioners: results.slice(0, q.limit) };
