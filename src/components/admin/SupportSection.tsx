@@ -11,9 +11,13 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MessageSquare, BookOpen, AlertCircle, RefreshCw, Filter, Plus, Pencil, Trash2, Eye, EyeOff, User } from 'lucide-react';
+import { MessageSquare, BookOpen, AlertCircle, RefreshCw, Filter, Plus, Pencil, Trash2, Eye, EyeOff, User, Search } from 'lucide-react';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { toast } from '@/hooks/use-toast';
 import { useState, useMemo, useEffect } from 'react';
+
+/** Tickets de support par page (document 15 §96). */
+const TICKETS_PAGE_SIZE = 20;
 
 const PRIORITY_LABELS: Record<string, string> = {
   low: 'Basse',
@@ -50,6 +54,9 @@ export function SupportSection() {
   // Filtres pour tickets
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
+  const [ticketSearch, setTicketSearch] = useState('');
+  const [ticketsPage, setTicketsPage] = useState(0);
+  const debouncedTicketSearch = useDebouncedValue(ticketSearch.trim(), 300);
   // États pour la gestion des FAQs
   const [showFaqDialog, setShowFaqDialog] = useState(false);
   const [editingFaq, setEditingFaq] = useState<Faq | null>(null);
@@ -81,19 +88,33 @@ export function SupportSection() {
     };
   }
 
-  const { data: tickets = [], isLoading: ticketsLoading, refetch: refetchTickets } = useQuery<TicketWithUser[]>({
-    queryKey: ['admin-support-tickets', statusFilter, priorityFilter],
+  // Document 15 §96 : liste paginée avec recherche (sujet, nom du demandeur). Avant, seuls les 100 tickets les
+  // plus récents du filtre étaient lus, sans moyen d'atteindre un ticket plus ancien.
+  const ticketSearchTerm = debouncedTicketSearch.length >= 2 ? debouncedTicketSearch : undefined;
+  const { data: ticketsResult, isLoading: ticketsLoading, refetch: refetchTickets } = useQuery({
+    queryKey: ['admin-support-tickets', statusFilter, priorityFilter, ticketSearchTerm ?? '', ticketsPage],
     queryFn: async () => {
       // Tickets avec le profil du demandeur aplati (GET /admin/support/tickets)
-      const res = await api.get<{ data: Array<Omit<TicketWithUser, 'user'> & { user_full_name: string | null; user_phone: string | null }> }>('/admin/support/tickets', {
-        query: { limit: 100, ...(statusFilter !== 'all' ? { status: statusFilter } : {}), ...(priorityFilter !== 'all' ? { priority: priorityFilter } : {}) },
+      const res = await api.get<{ data: Array<Omit<TicketWithUser, 'user'> & { user_full_name: string | null; user_phone: string | null }>; count: number }>('/admin/support/tickets', {
+        query: {
+          page: ticketsPage,
+          limit: TICKETS_PAGE_SIZE,
+          ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
+          ...(priorityFilter !== 'all' ? { priority: priorityFilter } : {}),
+          ...(ticketSearchTerm ? { search: ticketSearchTerm } : {}),
+        },
       });
-      return res.data.map(({ user_full_name, user_phone, ...ticket }) => ({
+      const tickets: TicketWithUser[] = res.data.map(({ user_full_name, user_phone, ...ticket }) => ({
         ...ticket,
         user: { id: ticket.user_id, full_name: user_full_name ?? undefined, phone: user_phone ?? undefined },
       }));
+      return { tickets, count: res.count };
     },
+    placeholderData: (previous) => previous,
   });
+  const tickets = ticketsResult?.tickets ?? [];
+  const ticketsTotal = ticketsResult?.count ?? 0;
+  const ticketsPageCount = Math.max(1, Math.ceil(ticketsTotal / TICKETS_PAGE_SIZE));
 
   // Realtime subscription pour les tickets
   useEffect(() => {
@@ -334,7 +355,7 @@ export function SupportSection() {
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Filter className="h-4 w-4 text-muted-foreground" />
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setTicketsPage(0); }}>
                       <SelectTrigger aria-label="Filtrer les tickets par statut" className="w-[130px]">
                         <SelectValue placeholder="Statut" />
                       </SelectTrigger>
@@ -346,7 +367,7 @@ export function SupportSection() {
                         <SelectItem value="ferme">Fermé</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+                    <Select value={priorityFilter} onValueChange={(v) => { setPriorityFilter(v); setTicketsPage(0); }}>
                       <SelectTrigger aria-label="Filtrer les tickets par priorité" className="w-[130px]">
                         <SelectValue placeholder="Priorité" />
                       </SelectTrigger>
@@ -366,11 +387,22 @@ export function SupportSection() {
               </div>
             </CardHeader>
             <CardContent>
+              <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  type="search"
+                  aria-label="Rechercher un ticket"
+                  placeholder="Sujet ou nom du demandeur"
+                  className="pl-9"
+                  value={ticketSearch}
+                  onChange={(e) => { setTicketSearch(e.target.value); setTicketsPage(0); }}
+                />
+              </div>
               {ticketsLoading ? (
                 <div className="text-center py-8">Chargement...</div>
               ) : filteredTickets.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  {statusFilter !== 'all' || priorityFilter !== 'all'
+                  {statusFilter !== 'all' || priorityFilter !== 'all' || ticketSearchTerm
                     ? 'Aucun ticket correspondant aux filtres'
                     : 'Aucun ticket'}
                 </div>
@@ -514,6 +546,21 @@ export function SupportSection() {
                     ))}
                   </TableBody>
                 </Table>
+              )}
+              {ticketsTotal > TICKETS_PAGE_SIZE && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-muted-foreground">
+                    Page {ticketsPage + 1} sur {ticketsPageCount} ({ticketsTotal} tickets)
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" disabled={ticketsPage === 0} onClick={() => setTicketsPage((p) => Math.max(0, p - 1))}>
+                      Précédent
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={ticketsPage + 1 >= ticketsPageCount} onClick={() => setTicketsPage((p) => p + 1)}>
+                      Suivant
+                    </Button>
+                  </div>
+                </div>
               )}
             </CardContent>
           </Card>

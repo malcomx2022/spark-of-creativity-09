@@ -4620,3 +4620,38 @@ En recette, avec un paiement de 10 000 XOF (net 8 500) et un de 20 000 XOF rembo
 **Hors périmètre.**
 - Au-delà de 25 reversements en cours, la carte montre les 25 plus récents et indique le total. L'ordre de l'API (du plus récent au plus ancien) n'est pas modifié.
 - La carte « Transactions FedaPay » du même onglet lit toujours les 100 derniers paiements ; c'est voulu, elle montre l'activité récente.
+
+## 96. Tickets de support de l'administration : recherche et pagination — 12 décembre 2026
+
+**Constat.** Dans l'administration, l'onglet « Support » lisait les 100 tickets les plus récents (`limit: 100`), sans recherche ni pagination. Au-delà de 100 tickets, les plus anciens n'étaient plus accessibles depuis l'écran, même filtrés par statut ou priorité si plus de 100 tickets correspondaient. Ces tickets peuvent pourtant être encore ouverts. L'API proposait déjà `page`, `limit`, `search` et un total (`count`), mais l'écran ne les utilisait pas. De plus, la recherche de l'API insérait le texte saisi tel quel dans le motif `ILIKE` : `%` et `_` servaient de jokers, et une recherche « % » renvoyait tous les tickets.
+
+**Correction :**
+- Front (`SupportSection.tsx`) :
+  - La liste est paginée par 20 (`page`, `limit`) et affiche « Page X sur Y (N tickets) » avec « Précédent » et « Suivant ».
+  - Un champ « Rechercher un ticket » (sujet ou nom du demandeur) envoie `search` à l'API à partir de 2 caractères, après une courte attente (`useDebouncedValue`).
+  - Un changement de recherche, de statut ou de priorité ramène à la première page. La page précédente reste affichée pendant le chargement de la suivante.
+  - Les compteurs globaux (`/admin/support/tickets/stats`) ne changent pas.
+- API :
+  - Nouveau `src/common/utils/like-pattern.ts` (`containsPattern`) : échappe `\`, `%` et `_` et entoure le terme de `%`.
+  - `support.service.ts` (`adminList`) utilise ce motif.
+  - `finance.service.ts` (recherche des paiements, §94) réutilise ce motif au lieu de son échappement en ligne ; son comportement est inchangé.
+  - La route, ses paramètres et la forme de la réponse ne changent pas.
+
+**Preuves :**
+- API :
+  - `src/common/utils/like-pattern.spec.ts`, nouveau : échappement de `%`, `_` et `\`.
+  - `test/support-disputes.e2e-spec.ts`, lecture administrateur des tickets : `search=%25` ne renvoie pas le ticket du test, et le total égale le nombre de lignes ; `search=retard&limit=1&page=0` renvoie 1 ligne. Ce test échoue sur l'ancien `support.service.ts` (le `%` saisi renvoie le ticket).
+  - `npm run typecheck` OK, `npm test -- --runInBand` 238/238, `npm run build` OK.
+  - `npm run test:e2e` sur `domicares_e2e` : un premier passage a eu 1 échec, que la sortie résumée n'a pas permis d'identifier. Les trois passages complets suivants ont donné 187 réussis et 5 ignorés.
+- Front :
+  - `src/components/__tests__/AdminRowDialogs.test.tsx`, nouveau test avec 105 tickets : la première requête porte sur `page: 0, limit: 20`, l'écran affiche « Page 1 sur 6 (105 tickets) ». La recherche « facture » envoie `search` et trouve le ticket le plus ancien. Ce test échoue sur l'ancien écran.
+  - `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 94 fichiers et 416 tests OK, `npm run build` OK, `npx playwright test --project chromium` 40/40.
+- Recette (`playwright.recette.config.ts`, Chromium) : 17/17.
+- Navigateur Chromium, API réelle, base `domicares_rev`, administrateur de recette. Ajout temporaire de 110 tickets marqués `S96` ; le plus ancien s'intitule « S96 Facture ancienne introuvable ».
+  - **Avant (`origin/main`) :** 100 tickets affichés, sans champ de recherche ni pagination. Le ticket le plus ancien n'apparaît pas.
+  - **Après :** 20 tickets et « Page 1 sur 6 (110 tickets) ». La recherche « facture ancienne » affiche ce seul ticket. Après effacement, « Suivant » mène à « Page 2 sur 6 » (« S96 Sujet 21 », …).
+  - Nettoyage : les 110 tickets ont été supprimés. État final : 0 ticket.
+
+**Hors périmètre.**
+- La recherche porte sur le sujet et le nom du demandeur, comme l'API le faisait déjà. Elle ne porte ni sur la description ni sur le téléphone.
+- Les autres recherches `ILIKE` de l'API, hors support et paiements, n'ont pas été passées en revue dans ce lot.

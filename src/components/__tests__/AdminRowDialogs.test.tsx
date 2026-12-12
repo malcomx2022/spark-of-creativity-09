@@ -162,3 +162,30 @@ it('remboursement : liste paginée et recherche d’un paiement plus ancien', as
   expect(await screen.findByRole('button', { name: /^Rembourser Patient 4,/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^Rembourser Patient 0,/ })).not.toBeInTheDocument();
 });
+
+// Document 15 §96 : seuls les 100 tickets les plus récents étaient lus, sans recherche ni pagination.
+it('support : liste paginée et recherche d’un ticket plus ancien', async () => {
+  const user = userEvent.setup();
+  const all = Array.from({ length: 105 }, (_, i) => ticket(`t${i}`, i === 104 ? 'Facture ancienne introuvable' : `Sujet ${i}`));
+  mocks.get.mockImplementation(async (path: string, options?: { query?: { page?: number; limit?: number; search?: string } }) => {
+    if (path === '/admin/support/tickets') {
+      const q = options?.query ?? {};
+      const rows = all.filter((t) => !q.search || t.subject.toLowerCase().includes(q.search.toLowerCase()));
+      const page = q.page ?? 0;
+      const limit = q.limit ?? 20;
+      return { data: rows.slice(page * limit, (page + 1) * limit), count: rows.length };
+    }
+    if (path === '/admin/support/tickets/stats') return { open: 105, in_progress: 0, resolved: 0, closed: 0, faqs_total: 0, faqs_published: 0 };
+    return [];
+  });
+  const { SupportSection } = await import('@/components/admin/SupportSection');
+  render(<SupportSection />, { wrapper });
+  await screen.findByRole('button', { name: 'Gérer le ticket « Sujet 0 »' });
+  expect(mocks.get).toHaveBeenCalledWith('/admin/support/tickets', { query: { page: 0, limit: 20 } });
+  expect(screen.getByText('Page 1 sur 6 (105 tickets)')).toBeInTheDocument();
+
+  await user.type(screen.getByRole('searchbox', { name: 'Rechercher un ticket' }), 'facture');
+  await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/admin/support/tickets', { query: { page: 0, limit: 20, search: 'facture' } }));
+  expect(await screen.findByRole('button', { name: 'Gérer le ticket « Facture ancienne introuvable »' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Gérer le ticket « Sujet 0 »' })).not.toBeInTheDocument();
+});

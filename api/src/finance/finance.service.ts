@@ -8,6 +8,7 @@ import { DispatchService } from '../notifications/dispatch.service';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { BalancesService, parseGroupSessionRef } from '../payments/balances.service';
 import { paymentHasActiveDispute } from '../payments/dispute-hold';
+import { containsPattern } from '../common/utils/like-pattern';
 import { FEDAPAY_CLIENT, FedaPayError, fedapayMode, type FedaPayClient, type FedaPayPayout } from '../payments/fedapay.client';
 import { PaymentsService, type WebhookPayload } from '../payments/payments.service';
 import type { AdminPaymentsQuery, CreateBatchDto, CreatePayoutDto, ListQuery, PaymentInfoDto, PayoutsQuery, ReconciliationDto, RefundDto, WebhookEventsQuery } from './finance.dto';
@@ -179,7 +180,7 @@ export class FinanceService implements OnModuleInit {
       if (q.search) {
         // Document 15 §94 : l'écran des remboursements ne proposait que les 50 derniers paiements remboursables.
         const term = q.search;
-        const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+        const like = containsPattern(term);
         base = base.where((eb) => eb.or([
           eb(sql<string>`payments.id::text`, '=', term.toLowerCase()),
           eb('payments.fedapay_transaction_id', '=', term),

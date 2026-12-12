@@ -135,6 +135,14 @@ describe('Support, disputes & stats (e2e)', () => {
     const list = await app.inject({ method: 'GET', url: '/api/admin/support/tickets?status=ouvert&search=retard', headers: auth('support') });
     expect(list.statusCode).toBe(200);
     expect(list.json().data.map((t: { id: string }) => t.id)).toContain(ticketId);
+    // Document 15 §96 : `%` et `_` saisis ne sont pas des jokers ; le total suit la recherche.
+    const wildcard = await app.inject({ method: 'GET', url: '/api/admin/support/tickets?search=%25', headers: auth('support') });
+    expect(wildcard.statusCode).toBe(200);
+    expect(wildcard.json().data.map((t: { id: string }) => t.id)).not.toContain(ticketId);
+    expect(wildcard.json().count).toBe(wildcard.json().data.length);
+    const paged = await app.inject({ method: 'GET', url: '/api/admin/support/tickets?search=retard&limit=1&page=0', headers: auth('support') });
+    expect(paged.json().data).toHaveLength(1);
+    expect(paged.json().count).toBeGreaterThanOrEqual(1);
     const updated = await app.inject({ method: 'PATCH', url: `/api/admin/support/tickets/${ticketId}`, headers: auth('support'), payload: { status: 'resolu', response: 'Nous avons contacté le coach, un geste commercial a été appliqué.', tags: ['retard'] } });
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toMatchObject({ status: 'resolu', tags: ['retard'] });
