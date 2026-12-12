@@ -4845,3 +4845,69 @@ select status, count(*) from appointments where status = 'pending' group by stat
 
 Si le résultat est vide, le retrait pourra faire l'objet d'un lot : contrainte resserrée dans un fichier SQL
 idempotent rejoué après `schema.native.sql`, et retrait de `pending` des listes de l'API et du front.
+
+## 101. Doublons de boutons et verrou de la photo après KYC (lot A de la revue des sessions et interfaces) — 12 décembre 2026
+
+**Origine.** La revue du 12/12/2026 (durées de session et interfaces des trois espaces) a proposé trois lots. Ce
+paragraphe couvre le lot A, sans décision préalable : doublons de boutons, verrou de la photo appliqué par l'API et
+défauts voisins. Les lots B (inactivité pendant une consultation ou un suivi de trajet) et C (durées de session par
+rôle, nouvelle authentification avant les actions financières) attendent une décision de l'équipe : rien n'y est changé.
+
+**Règle API : photo verrouillée après validation du KYC.**
+- Constat : l'interface verrouillait la photo du profil professionnel après validation, mais l'espace coach affichait
+  un second envoi de photo (profil personnel) jamais verrouillé. `PATCH /profile` (`avatarUrl`) recopie la photo dans
+  `practitioners.image` sans contrôle, et `PATCH /practitioners/me` (`image`) l'acceptait aussi.
+- Correction : `api/src/practitioners/photo-lock.ts` (`assertPhotoUnlocked`), appelé dans la transaction de
+  `ProfilesService.updateOwn` et `PractitionersService.updateOwn`. Pour un praticien ou coach dont `kyc_status` vaut
+  `approved`, un changement de photo répond 403 (« Photo verrouillée… Contactez le support »). Renvoyer la photo
+  actuelle reste accepté ; les autres champs du profil restent modifiables ; un dossier non validé n'est pas concerné.
+- Hors périmètre : les autres champs désactivés par l'interface après validation (spécialité, numéro d'ordre…) ne
+  sont toujours verrouillés que par l'interface. Les fermer côté API est une règle métier à décider.
+
+**Doublons retirés (front).**
+
+| Écran | Avant | Après |
+|---|---|---|
+| Admin, en-tête | « Se déconnecter » de la page et « Déconnexion » de l'en-tête commun | Seul celui de l'en-tête (bureau et menu mobile), qui efface aussi le chemin de retour (`return-path.ts`). Le bouton retiré vidait tout `localStorage`/`sessionStorage` ; la purge du cache de compte reste assurée par `session-cache.ts`. |
+| Patient, rendez-vous | « Payer maintenant » et « Annuler » dans l'encadré « Paiement requis », puis sur la carte | L'encadré reste un rappel avec « Voir le rendez-vous pour payer ou annuler » (onglet « À venir », filtre retiré, défilement et focus sur « Payer maintenant »). La carte porte seule les deux actions, y compris pour un rendez-vous `confirmed` sans paiement réglé (`paymentDue`), payable auparavant depuis l'encadré seulement. |
+| Coach, profil | Deux envois de photo, trois « Actualiser » | `ProfileSection showAvatar={false}` dans l'espace coach ; un seul « Actualiser » pour la fiche (voir ligne suivante). |
+| Praticien et coach, profil | « Actualiser le profil professionnel » et « Actualiser les documents » | Seul celui des documents, qui recharge la fiche et régénère les liens signés. |
+| Praticien, rapports (liste vide) | « Nouveau rapport » et « Créer mon premier rapport » | « Nouveau rapport » seul. |
+| Support (liste vide) | « Nouveau ticket » (qui refermait aussi le formulaire) et « Créer mon premier ticket », visible sous le formulaire | « Nouveau ticket » seul, masqué pendant la saisie ; le formulaire se ferme par « Annuler ». |
+| Patient, signalements en erreur | « Actualiser » et « Réessayer » | « Réessayer » seul. |
+| Patient, rendez-vous en erreur | Message de la page avec « Réessayer » et icône « Rafraîchir » de l'onglet | Sur l'onglet Rendez-vous, un seul message avec « Réessayer » (liste, compteurs et paiements) ; la page garde le sien sur les autres onglets. |
+| Patient, dossier médical | « Enregistrer les informations médicales » et « Enregistrer le médecin traitant » (absent pour un médecin de la plateforme) | Un seul « Enregistrer mon dossier médical » en bas du dossier ; Entrée dans un champ enregistre toujours. |
+| Rendez-vous, carte | « Contacter » (icône téléphone, envoie un message) à côté de « Écrire au praticien » | Renommé « Écrire » (icône message), masqué quand le suivi affiche déjà « Écrire au praticien » ; la fenêtre nomme le bon destinataire (« Écrire à <patient> » côté praticien). |
+| Coach, Disponibilité | Coordonnées bancaires aussi présentes dans Revenus | Dans Revenus seulement. |
+| Admin, Finance | Sous-onglets « Reversements » et « Lots de Versement » | « Lots de reversements » ; la carte « Reversements » renvoie vers les lots. |
+| Admin, KYC | « Télécharger » ouvrait un onglet | « Nouvel onglet » (icône lien externe). |
+
+**Défauts voisins corrigés.**
+- Praticien : l'onglet Notifications reçoit son entrée dans la barre d'onglets (il n'était accessible que par l'adresse).
+- Patient, écran large : carte « Signalements » ajoutée à la grille (12 cartes) ; la carte de l'onglet affiché est
+  mise en évidence (`aria-current="page"`).
+- Patient : le titre « Mes rendez-vous » n'est plus affiché au-dessus de tous les onglets ; il est porté par l'onglet
+  Rendez-vous (h2).
+- Praticien : le rappel pendant la visite renvoie à l'onglet « Rapports » (et non « Comptes-rendus ») ; il n'est pas
+  affiché au coach, qui n'a pas cet onglet.
+- Coach : « Terminer » et « Annuler » sur les rendez-vous individuels confirmés, comme le praticien (mêmes actions
+  `complete` et `cancel` de l'API, donc retenue des fonds d'un rendez-vous payé, §100) ; un rendez-vous terminé en
+  attente de confirmation du client est rangé dans « Terminés ».
+- Code inutilisé retiré : l'ancienne annulation de `PatientDashboard` (`window.confirm`).
+
+Ne changent pas : routes, structures de réponse, statuts, schéma SQL, parcours de paiement et de remboursement,
+durées de session.
+
+**Preuves** (12/12/2026, Node 22, PostgreSQL 16 local chargé comme en CI).
+- `api/test/practitioners.e2e-spec.ts`, test « photo verrouillée après validation KYC » : après approbation, 403 sur
+  `PATCH /profile` et `PATCH /practitioners/me`, photo inchangée en base, nom modifiable, même photo acceptée, coach
+  non validé libre. En échec sur l'ancien code (statut 200 au lieu de 403).
+- API : `npm run typecheck` OK, `npm test -- --runInBand` 238/238, `npm run build` OK ; `npm run test:e2e`
+  14 suites, 193 tests OK (suite S3 ignorée faute de MinIO local, exigée en CI).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm run build` OK, `npm test` 431/431, dont
+  `DuplicateActions.test.tsx` (coach « Terminer »/« Annuler », destinataire de « Écrire », bouton unique du support),
+  `OrphanedPayment.test.tsx` (encadré → carte, un seul « Payer maintenant » par rendez-vous), `ProfilePhone.test.tsx`
+  (photo absente de l'espace coach), `DisputesSection.test.tsx`, `KeyboardActions.test.tsx` (12 cartes avec état actif).
+- Navigateur : `npx playwright test --project chromium` 41/41, dont « espace patient : « Paiement requis » renvoie vers
+  la carte » à 320, 390, 768 et 1280 px sans débordement (grille, onglet actif, focus sur « Payer maintenant »).
+- Non joué : projets WebKit (`npm run test:webkit`, démon Docker indisponible dans cet environnement) et recette sur appareil réel.

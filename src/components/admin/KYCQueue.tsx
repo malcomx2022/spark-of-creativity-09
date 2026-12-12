@@ -15,6 +15,7 @@ import {
   Download,
   Eye,
   History,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
@@ -267,9 +268,11 @@ export function KYCQueue() {
           variant="ghost"
           size="sm"
           onClick={() => window.open(url, '_blank')}
+          aria-label={`Ouvrir ${label} dans un nouvel onglet`}
         >
-          <Download className="h-4 w-4 mr-1" />
-          Télécharger
+          {/* Document 15 §101 : le bouton ouvre le document dans un onglet, il ne le télécharge pas. */}
+          <ExternalLink className="h-4 w-4 mr-1" aria-hidden="true" />
+          Nouvel onglet
         </Button>
       </div>
     );

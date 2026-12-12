@@ -25,6 +25,8 @@ interface PractitionerStatusControlProps {
   patientAddress: string;
   appointmentTime: string;
   onStatusChange?: (newStatus: PractitionerTrackingStatus) => void;
+  /** Rappel du rapport pendant la visite : faux pour le coach, qui n'a pas d'onglet « Rapports ». */
+  reportHint?: boolean;
 }
 
 /** Statuts acceptés par `PATCH /appointments/:id/practitioner-status` (`assigned` est l'état initial). */
@@ -119,6 +121,7 @@ export function PractitionerStatusControl({
   patientAddress,
   appointmentTime,
   onStatusChange,
+  reportHint = true,
 }: PractitionerStatusControlProps) {
   const queryClient = useQueryClient();
   const [isUpdating, setIsUpdating] = useState(false);
@@ -362,12 +365,12 @@ export function PractitionerStatusControl({
           </Button>
         )}
 
-        {status === 'in_progress' && (
+        {status === 'in_progress' && reportHint && (
           <Alert variant="default">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
               Une fois la consultation terminée, remplissez le compte-rendu
-              dans l'onglet "Comptes-rendus"
+              dans l'onglet « Rapports ».
             </AlertDescription>
           </Alert>
         )}

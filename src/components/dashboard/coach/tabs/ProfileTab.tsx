@@ -14,7 +14,8 @@ export default function ProfileTab({ practitionerId, practitionerData }: Profile
       <ProfessionalProfileSection practitionerId={practitionerId} practitionerData={practitionerData} isCoach />
       {/* Documents KYC sous le statut d'agrément, comme dans l'espace praticien */}
       <DocumentsSection practitionerData={practitionerData} />
-      <ProfileSection />
+      {/* La photo est celle du profil professionnel (verrouillée après KYC) : pas de second envoi ici. */}
+      <ProfileSection showAvatar={false} />
     </div>
   );
 }

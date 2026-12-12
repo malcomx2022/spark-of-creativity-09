@@ -152,3 +152,52 @@ test('PWA : manifeste, fichiers publics et repli privé hors ligne', async ({ pa
 });
 
 });
+
+// Document 15 §101 : l'encadré « Paiement requis » renvoie vers la carte, seule à porter « Payer maintenant »
+// et « Annuler » ; la grille d'écran large compte 12 cartes, dont « Signalements », et signale l'onglet actif.
+test('espace patient : « Paiement requis » renvoie vers la carte, sans débordement', async ({ page, context }) => {
+  await isolateServices(context);
+  const user = { id: 'test-patient', email: 'patient@test.invalid', metadata: { full_name: 'Nom long de validation navigateur', patient_onboarding_completed: true }, createdAt: new Date().toISOString() };
+  await context.addInitScript(session => localStorage.setItem('domicares.session', JSON.stringify(session)), { user, accessToken: 'fixture', refreshToken: 'fixture', expiresAt: Date.now() + 3600000 });
+  const row = (id: string, status: string, practitioner: string) => ({
+    id, patient_id: user.id, patient_name: user.metadata.full_name, practitioner_id: 'p1', practitioner_name: practitioner,
+    specialty: 'Médecine générale et suivi des maladies chroniques', date: '2026-12-20', time: '10:00', duration: 60, status,
+    address: 'Quartier Haie Vive, rue 12.345, maison à portail bleu après la pharmacie, Cotonou', reason: 'Consultation', notes: null,
+    urgency_level: null, payment_amount: 15000, practitioner_status: 'assigned',
+  });
+  const rows = [row('apt-attente', 'pending_payment', 'Docteur Anne-Marie Houngbédji-Agossou'), row('apt-confirme', 'confirmed', 'Docteur Jean-Baptiste Kpadonou-Zinsou')];
+  await context.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    let data: unknown = [];
+    if (path.endsWith('/auth/me')) data = { user, role: 'patient', adminRoles: [], profile: { full_name: user.metadata.full_name } };
+    if (path.endsWith('/appointments/page')) data = { data: rows, count: rows.length };
+    if (path.includes('/group-sessions') || path.endsWith('/disputes')) data = { data: [], count: 0 };
+    if (path.includes('/stats')) data = {};
+    await route.fulfill({ json: data });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/dashboard/patient?tab=appointments');
+    await expect(page.getByText('Paiement requis (2)')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Payer maintenant/ })).toHaveCount(2);
+    await checkLayout(page);
+  }
+  // Écran large : grille de 12 cartes, onglet affiché signalé.
+  const grid = page.getByRole('navigation', { name: 'Sections de mon espace' });
+  await expect(grid.getByRole('button')).toHaveCount(12);
+  await expect(grid.getByRole('button', { name: 'Accéder aux rendez-vous' })).toHaveAttribute('aria-current', 'page');
+  await grid.getByRole('button', { name: 'Accéder à mes signalements' }).click();
+  await expect(page).toHaveURL(/tab=disputes/);
+  await expect(page.getByRole('heading', { name: /Mes signalements/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mes rendez-vous' })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/dashboard/patient?tab=appointments');
+  await page.getByRole('button', { name: /Voir le rendez-vous pour payer ou annuler : Docteur Jean-Baptiste/ }).click();
+  const focused = page.locator('#rdv-apt-confirme [data-action="pay"]');
+  await expect(focused).toBeFocused();
+  await expect(focused).toBeInViewport();
+  expect(errors).toEqual([]);
+});

@@ -1,9 +1,7 @@
 import { LoadingState } from '@/components/LoadingState';
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { auth } from "@/lib/api";
 import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import { useEffect, useMemo, useRef, lazy, Suspense } from "react";
@@ -84,14 +82,6 @@ export default function AdminDashboard() {
     }
   }, [isAdmin, isLoading, navigate]);
 
-  const handleLogout = async () => {
-    // Nettoyer complètement la session
-    await auth.signOut();
-    localStorage.clear();
-    sessionStorage.clear();
-    window.location.href = "/";
-  };
-
   // P3: Use consistent loading indicator with spinner
   if (isLoading) {
     return (
@@ -139,9 +129,8 @@ export default function AdminDashboard() {
                     </CardDescription>
                   </div>
                 </div>
-                <Button onClick={handleLogout} variant="outline">
-                  Se déconnecter
-                </Button>
+                {/* Document 15 §101 : la déconnexion passe par l'en-tête commun (bureau et menu mobile),
+                    qui efface aussi le chemin de retour ; plus de second bouton ici. */}
               </div>
             </CardHeader>
           </Card>

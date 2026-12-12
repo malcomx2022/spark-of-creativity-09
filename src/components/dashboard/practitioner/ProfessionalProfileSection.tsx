@@ -43,7 +43,6 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [documentState, setDocumentState] = useState({
     idDocument: practitionerData?.id_document_url ?? null,
@@ -124,26 +123,6 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
         description: "Impossible de copier le contenu.",
         variant: "destructive",
       });
-    }
-  };
-
-  // Fonction de rafraîchissement
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await queryClient.invalidateQueries({ queryKey: ["practitioner", practitionerData?.user_id] });
-      toast({
-        title: "Actualisé",
-        description: "Les données ont été rafraîchies.",
-      });
-    } catch {
-      toast({
-        title: "Erreur",
-        description: "Impossible de rafraîchir les données.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsRefreshing(false);
     }
   };
 
@@ -314,16 +293,8 @@ export function ProfessionalProfileSection({ practitionerId, practitionerData, i
             Gérez vos informations et documents professionnels
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          aria-label="Actualiser le profil professionnel"
-        >
-          <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-          Actualiser
-        </Button>
+        {/* Document 15 §101 : un seul « Actualiser » sur la page, celui des documents
+            (il recharge la fiche praticien et régénère les liens signés). */}
       </div>
 
       {/* Barre de complétion */}

@@ -201,6 +201,33 @@ export default function CoachDashboard() {
     }
   };
 
+  /**
+   * Document 15 §101 : « Terminer » et « Annuler » sur un rendez-vous individuel confirmé, comme
+   * dans l'espace praticien (`complete` enregistre la fin de consultation, `cancel` annule aussi
+   * le paiement en attente et retient les fonds d'un rendez-vous payé, document 15 §100).
+   */
+  const handleStatusUpdate = async (appointmentId: string, status: 'completed' | 'cancelled') => {
+    if (processingAppointment === appointmentId) return;
+    setProcessingAppointment(appointmentId);
+    try {
+      await mutateAppointment.mutateAsync(status === 'cancelled' ? { id: appointmentId, action: 'cancel' } : { id: appointmentId, action: 'complete' });
+      toast(status === 'completed'
+        ? { title: 'Consultation terminée', description: 'Le rendez-vous a été marqué comme terminé.' }
+        : { title: '✅ Rendez-vous annulé', description: 'Le client a été notifié. Le paiement en attente a été annulé si nécessaire.', variant: 'destructive' });
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.error('Appointment status update error:', error);
+      }
+      toast({
+        title: 'Erreur',
+        description: errorMessage(error, 'Impossible de mettre à jour le rendez-vous.'),
+        variant: 'destructive'
+      });
+    } finally {
+      setProcessingAppointment(null);
+    }
+  };
+
   const handleRejectAppointment = async (appointmentId: string) => {
     if (processingAppointment === appointmentId) return;
     
@@ -362,6 +389,8 @@ export default function CoachDashboard() {
                   processingAppointment={processingAppointment}
                   onAcceptAppointment={handleAcceptAppointment}
                   onRejectAppointment={handleRejectAppointment}
+                  onCompleteAppointment={(id) => handleStatusUpdate(id, 'completed')}
+                  onCancelAppointment={(id) => handleStatusUpdate(id, 'cancelled')}
                 />
               </Suspense>
             </TabsContent>

@@ -22,7 +22,8 @@ import {
   Shield,
   ClipboardCheck,
   Wallet,
-  GraduationCap
+  GraduationCap,
+  Bell
 } from 'lucide-react';
 import { useAcademyEnabled } from '@/hooks/useAcademy';
 import { useToast } from '@/hooks/use-toast';
@@ -437,6 +438,12 @@ export default function PractitionerDashboard() {
                 <TabsTrigger value="reviews" className="flex items-center gap-1.5 px-3 py-2.5 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent">
                   <Star className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Avis</span>
+                </TabsTrigger>
+                {/* Document 15 §101 : l'onglet existait (liens ?tab=notifications) sans entrée dans la barre. */}
+                <TabsTrigger value="notifications" className="flex items-center gap-1.5 px-3 py-2.5 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent">
+                  <Bell className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm hidden sm:inline">Notifications</span>
+                  <span className="text-sm sm:hidden">Notifs</span>
                 </TabsTrigger>
                 {academyEnabled && (
                   <TabsTrigger value="academy" className="flex items-center gap-1.5 px-3 py-2.5 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent">

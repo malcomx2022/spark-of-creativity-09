@@ -56,12 +56,12 @@ function persisted(overrides: Partial<PersistedPaymentState> = {}): PersistedPay
   };
 }
 
-function renderTab() {
+function renderTab(onPaymentRequired: (appointmentId: string) => void = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <AppointmentsTab onPaymentRequired={vi.fn()} />
+        <AppointmentsTab onPaymentRequired={onPaymentRequired} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -137,7 +137,41 @@ it('rendez-vous confirmé et payé puis remboursé en partie : pas de « Paiemen
   renderTab();
 
   expect(await screen.findByText('Paiement requis (1)')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Payer maintenant le rendez-vous avec Docteur Delta/ })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Payer maintenant le rendez-vous avec Docteur Gamma/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Voir le rendez-vous pour payer ou annuler : Docteur Delta/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Voir le rendez-vous pour payer ou annuler : Docteur Gamma/ })).not.toBeInTheDocument();
+  // Un seul « Payer maintenant » : celui de la carte de Docteur Delta (document 15 §101).
+  expect(screen.getAllByRole('button', { name: /Payer maintenant/ })).toHaveLength(1);
   expect(mocks.get).toHaveBeenCalledWith('/payments', { query: { status: 'authorized,paid,partially_refunded', limit: 200 } });
+});
+
+// Document 15 §101 : l'encadré « Paiement requis » ne répète plus « Payer maintenant » et « Annuler » ;
+// il renvoie vers la carte du rendez-vous, seule à porter ces actions, y compris pour un rendez-vous
+// confirmé sans paiement réglé (auparavant payable seulement depuis l'encadré).
+it('« Paiement requis » renvoie vers la carte, qui porte seule « Payer maintenant » et « Annuler »', async () => {
+  mocks.getPersisted.mockReturnValue(null);
+  mocks.get.mockResolvedValue([]);
+  const base = { specialty: 'Généraliste', date: '2026-12-20', time: '10:00', paymentAmount: 15000 };
+  mocks.appointments = [
+    { ...base, id: 'apt-attente', status: 'pending_payment', practitionerName: 'Docteur Alpha' },
+    { ...base, id: 'apt-confirme', status: 'confirmed', practitionerName: 'Docteur Beta' },
+  ];
+  const onPaymentRequired = vi.fn();
+  const scrollIntoView = vi.fn();
+  Element.prototype.scrollIntoView = scrollIntoView;
+  const user = renderTab(onPaymentRequired);
+
+  expect(await screen.findByText('Paiement requis (2)')).toBeInTheDocument();
+  const payButtons = screen.getAllByRole('button', { name: /Payer maintenant/ });
+  expect(payButtons).toHaveLength(2);
+  expect(screen.getAllByRole('button', { name: /^Annuler$/ })).toHaveLength(2);
+
+  await user.click(screen.getByRole('button', { name: /Voir le rendez-vous pour payer ou annuler : Docteur Beta/ }));
+  await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+  const betaCard = document.getElementById('rdv-apt-confirme');
+  expect(betaCard).not.toBeNull();
+  expect(betaCard?.contains(document.activeElement)).toBe(true);
+  expect(document.activeElement).toHaveTextContent(/Payer maintenant/);
+
+  await user.click(document.activeElement as HTMLElement);
+  expect(onPaymentRequired).toHaveBeenCalledWith('apt-confirme');
 });

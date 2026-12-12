@@ -217,6 +217,32 @@ describe('Practitioners, files, KYC (e2e)', () => {
     expect(notif?.title).toBe('Compte activé');
   });
 
+  it('photo verrouillée après validation KYC : refus de l’API sur /profile et /practitioners/me (document 15 §101)', async () => {
+    const current = await db.db.selectFrom('practitioners').select('image').where('id', '=', practitionerId).executeTakeFirstOrThrow();
+    const nouvelle = `avatars/${userIds['practitioner']}/autre-photo.jpg`;
+    const viaProfil = await app.inject({ method: 'PATCH', url: '/api/profile', headers: auth('practitioner'), payload: { avatarUrl: nouvelle } });
+    expect(viaProfil.statusCode).toBe(403);
+    const viaFiche = await app.inject({ method: 'PATCH', url: '/api/practitioners/me', headers: auth('practitioner'), payload: { image: nouvelle } });
+    expect(viaFiche.statusCode).toBe(403);
+    if (current.image) {
+      const effacement = await app.inject({ method: 'PATCH', url: '/api/practitioners/me', headers: auth('practitioner'), payload: { image: null } });
+      expect(effacement.statusCode).toBe(403);
+    }
+    const after = await db.db.selectFrom('practitioners').select('image').where('id', '=', practitionerId).executeTakeFirstOrThrow();
+    expect(after.image).toBe(current.image);
+    const profil = await db.db.selectFrom('profiles').select('avatar_url').where('id', '=', userIds['practitioner']).executeTakeFirstOrThrow();
+    expect(profil.avatar_url).not.toBe(nouvelle);
+    // Le reste du profil reste modifiable, et renvoyer la photo actuelle est accepté.
+    expect((await app.inject({ method: 'PATCH', url: '/api/profile', headers: auth('practitioner'), payload: { fullName: 'Praticien Validé' } })).statusCode).toBe(200);
+    if (current.image) expect((await app.inject({ method: 'PATCH', url: '/api/practitioners/me', headers: auth('practitioner'), payload: { image: current.image } })).statusCode).toBe(200);
+    // Dossier non validé (coach en attente) : la photo se change normalement.
+    const coachPhoto = `avatars/${userIds['coach']}/photo.jpg`;
+    const coach = await app.inject({ method: 'PATCH', url: '/api/profile', headers: auth('coach'), payload: { avatarUrl: coachPhoto } });
+    expect(coach.statusCode).toBe(200);
+    const coachRow = await db.db.selectFrom('practitioners').select('image').where('user_id', '=', userIds['coach']).executeTakeFirst();
+    if (coachRow) expect(coachRow.image).toBe(coachPhoto);
+  });
+
   it('la note revient en nombre, pas en chaîne (numeric rendu par node-postgres)', async () => {
     // practitioners.rating est un numeric : node-postgres le rend en chaîne, et types.ts le
     // déclare ainsi en lecture. Le front affiche practitioner.rating.toFixed(1) ; laissée en

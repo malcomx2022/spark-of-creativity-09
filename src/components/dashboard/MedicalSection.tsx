@@ -434,9 +434,7 @@ export function MedicalSection() {
               </div>
             </div>
 
-            <Button type="submit" disabled={updateMedicalProfile.isPending}>
-              {updateMedicalProfile.isPending ? 'Enregistrement...' : 'Enregistrer les informations médicales'}
-            </Button>
+            {/* Entrée dans un champ enregistre aussi ; le bouton visible est en bas du dossier (document 15 §101). */}
           </form>
         </CardContent>
       </Card>
@@ -600,19 +598,23 @@ export function MedicalSection() {
                   )}
                 </div>
               </div>
-
-              <Button
-                type="button"
-                onClick={handleSubmit}
-                disabled={updateMedicalProfile.isPending}
-                className="mt-4"
-              >
-                {updateMedicalProfile.isPending ? 'Enregistrement...' : 'Enregistrer le médecin traitant'}
-              </Button>
             </div>
           )}
         </CardContent>
       </Card>
+
+      {/* Document 15 §101 : un seul « Enregistrer » pour tout le dossier (informations médicales et
+          médecin traitant partagent la même requête) ; il restait absent pour un médecin de la plateforme. */}
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          onClick={handleSubmit}
+          disabled={updateMedicalProfile.isPending}
+          className="h-auto min-h-10 whitespace-normal"
+        >
+          {updateMedicalProfile.isPending ? 'Enregistrement...' : 'Enregistrer mon dossier médical'}
+        </Button>
+      </div>
     </div>
   );
 }

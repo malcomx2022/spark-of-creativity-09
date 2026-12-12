@@ -67,8 +67,11 @@ it('erreur de chargement : message de l’API et nouvel essai', async () => {
   mocks.get.mockRejectedValueOnce(new ApiError(503, 'Service momentanément indisponible')).mockResolvedValue({ data: [resolved], count: 1 });
   const user = mount();
   expect(await screen.findByText('Service momentanément indisponible')).toBeInTheDocument();
+  // Document 15 §101 : un seul bouton de relecture en erreur.
+  expect(screen.queryByRole('button', { name: /Actualiser/ })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByText('Retard important')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Actualiser/ })).toBeInTheDocument();
 });
 
 it('« Échanges avec notre équipe » ouvre le fil du signalement', async () => {

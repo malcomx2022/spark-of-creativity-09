@@ -108,7 +108,9 @@ it('aucun élément non interactif ne porte un clic sans équivalent clavier', (
 it('les cartes de l’espace patient ne réagissent plus seulement à Entrée', () => {
   const dashboard = readFileSync('src/pages/PatientDashboard.tsx', 'utf8');
   expect(dashboard).not.toMatch(/e\.key === 'Enter' &&/);
-  expect(dashboard.match(/pressableProps\(\(\) => setActiveTab\(/g)).toHaveLength(11);
+  // 12 cartes depuis la carte « Signalements » (document 15 §101), chacune signale l'onglet affiché.
+  expect(dashboard.match(/pressableProps\(\(\) => setActiveTab\(/g)).toHaveLength(12);
+  expect(dashboard.match(/aria-current=\{activeTab === "/g)).toHaveLength(12);
 });
 
 it('dépôt de fichier : le champ masqué montre son focus clavier sur la zone', () => {
