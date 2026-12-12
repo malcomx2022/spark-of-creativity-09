@@ -19,6 +19,10 @@ import QRCode from "qrcode";
 import { SUPPORT_EMAIL } from '@/lib/contact';
 import { EARNED_PAYMENT_STATUSES, withoutRefunds } from '@/lib/payment-earnings';
 
+/** Taille maximale d'une page de `GET /group-sessions/coach` et nombre de pages lues (2 000 séances). */
+const SESSIONS_PAGE_SIZE = 100;
+const MAX_SESSION_PAGES = 20;
+
 interface CoachPayoutsSectionProps {
   coachId: string;
   coachName: string;
@@ -157,9 +161,17 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
     queryKey: ["coach-group-payments", coachId, dateFilter],
     queryFn: async () => {
       // Séances du coach (GET /group-sessions/coach) puis paiements associés (GET /payments)
-      const sessionsPage = await api.get<{ data: { id: string; session_name: string; price_per_person: number; scheduled_date: string }[]; count: number }>('/group-sessions/coach', { query: { limit: 100 } });
-      const sessions = sessionsPage.data;
-      if (!sessions || sessions.length === 0) return [];
+      // Document 15 §93 : toutes les pages de séances (100 par page, de la plus récente à la plus ancienne).
+      // Avec la seule première page, les paiements des séances plus anciennes que les 100 dernières
+      // (séances futures comprises) étaient écartés des revenus du coach.
+      type CoachSession = { id: string; session_name: string; price_per_person: number; scheduled_date: string };
+      const sessions: CoachSession[] = [];
+      for (let page = 0; page < MAX_SESSION_PAGES; page++) {
+        const { data, count } = await api.get<{ data: CoachSession[]; count: number }>('/group-sessions/coach', { query: { page, limit: SESSIONS_PAGE_SIZE } });
+        sessions.push(...data);
+        if (data.length < SESSIONS_PAGE_SIZE || sessions.length >= count) break;
+      }
+      if (sessions.length === 0) return [];
 
       const sessionIds = sessions.map(s => s.id);
       const payments = await api.get<{ id: string; appointment_id: string; patient_id: string; status: string; created_at: string; amount: number; commission_amount: number | null; net_amount: number | null; refunded_amount?: number | null; net_refunded?: number | null; payout_status: string | null }[]>('/payments', { query: { status: EARNED_PAYMENT_STATUSES, limit: 200 } })
