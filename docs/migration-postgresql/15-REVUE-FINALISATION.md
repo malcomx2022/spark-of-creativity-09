@@ -4765,8 +4765,8 @@ Côté front, `FedaPayWidget`, `PaymentCallback` et l'onglet « Rendez-vous » l
 - Recette (`npm run test:recette -- --project chromium`, API et PostgreSQL réels) : 17/17.
 - Pas d'essai sur la sandbox FedaPay réelle dans cet environnement : à rejouer selon `09-CAMPAGNE-SANDBOX.md`, en annulant un rendez-vous pendant la validation Mobile Money.
 
-**À valider par l'équipe.**
-- Un paiement arrivé sur un créneau expiré (`cancelled_unpaid`) est traité comme un paiement sur un rendez-vous annulé : remboursement, pas de rétablissement. Rétablir le rendez-vous serait possible, mais le praticien n'est pas prévenu de l'expiration du créneau. La règle prudente a été retenue.
+**Décision de l'équipe (12 décembre 2026).**
+- Règle **validée** : un paiement arrivé sur un créneau expiré (`cancelled_unpaid`) est traité comme un paiement sur un rendez-vous annulé. Il est remboursé et le rendez-vous n'est pas rétabli, car le praticien n'est pas prévenu de l'expiration du créneau.
 - Le remboursement reste manuel (finance), comme pour un doublon.
 
 **Hors périmètre.** Les séances de groupe (coach) ne sont pas concernées par ce lot : une inscription payée après l'annulation d'une séance garde son traitement actuel.
