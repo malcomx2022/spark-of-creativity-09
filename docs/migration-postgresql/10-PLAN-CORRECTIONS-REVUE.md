@@ -361,3 +361,25 @@ sans donnée personnelle) :**
 | Contrôle croisé final (`fedapay-observe.sh 5`, après 06:50) | **ok** | mode `sandbox` ; webhooks tous `success` ; retenue praticien 28 500 XOF (deux paiements payés) ; grand livre 30 600 / 30 600, écart 0 |
 | Grand livre | **équilibré** | débits 30 600 = crédits 30 600 (deux paiements payés de 15 300) ; solde « en attente » du praticien = paiements encore `pending`, sans écriture |
 
+## 10. Déploiement de production du 12 décembre 2026
+
+Production alignée sur la recette, code et schéma PostgreSQL. Session Claude Code sur le VPS, le 12/12
+de 11:53 à 12:02 UTC. Le déploiement a été fait **sans le workflow** `deploy-vps.yml`, en reprenant ses
+étapes à la main (`gh` est absent du VPS) : aucun déploiement GitHub `production` n'enregistre ce SHA.
+
+| Étape | Résultat | Preuve |
+|---|---|---|
+| Écart avant livraison | Production à `868bcbd`, un commit local de `claude/restore-drill-volumes` absent de `main`, dont le correctif `restore-drill.sh -v` est déjà dans `main`. Recette à `ec75b4b` (#249). Base de production sans les tables `academy_*` (140) ni la valeur `expense_gateway` (130 §5) | `pg_dump --schema-only` des deux bases, comparés |
+| Sauvegarde avant migration | **ok** | `20261212T115342Z` : base + 101 objets (94,6 Mo), copie hors site faite |
+| Migration SQL de production | **ok** | lus sur l'hôte, `psql -v ON_ERROR_STOP=1` : `130_fixes_heritage.sql`, `140_academy.sql`, `020_grants.sql`, code retour 0. Droits ajoutés : `domicares_app` sur les six tables `academy_*` uniquement (comparaison des `GRANT` avant/après) |
+| Code | **ok**, `ec75b4be71bbd5ee1502c5c0e1ecf9dde46bdff8` | `git checkout -B main` sur ce SHA (ancêtre de `origin/main` vérifié), `docker compose build --pull web api worker`, `build postgres`, `up -d --remove-orphans`, `backups/.app-version` réécrit |
+| Contrôles après livraison | **ok** | `/api/health` 200 (`database: ok`) ; site 200 ; `/api/payments/config` → `sandbox` ; `fedapay-mode.sh status` → `FEDAPAY_MODE=sandbox` ; jobs du worker en succès, sauf `maintenance.cleanup` (ligne suivante) |
+| `maintenance.cleanup` en échec | **Corrigé** (données) | `repair_missing_profiles()` échouait sur le contrôle d'unicité du téléphone : un compte sans profil, ni rôle, ni fiche praticien (`9fa0449b`, inscription inachevée du 07/12) portait le numéro d'un autre profil. Après la sauvegarde `20261212T120159Z` : suppression de ses 4 lignes `search_activity_logs` (clé étrangère sans cascade), puis du compte (jetons supprimés en cascade). Orphelins restants : 0. `repair_missing_profiles()` → `success` |
+| Recette : 130 à jour | **ok** | la version du 09/12 (§55, litige actif) n'avait pas été rejouée sur la base de recette. Sauvegarde `20261212T120140Z`, puis `130_fixes_heritage.sql` rejoué |
+| Schémas après livraison | **identiques** | seul écart restant : schéma `extensions` et droits `anon`/`authenticated`/`service_role` hérités de l'import Supabase, présents uniquement en production et antérieurs à cette livraison |
+
+Reste : connexion réelle et ouverture d'un écran par rôle en production (`/api/health` seul ne valide pas
+les parcours) ; `main` est désormais en avance (`dec0ece`, #250), à faire passer par la recette puis par
+le workflow. Retour arrière : redéployer `868bcbd` et appliquer `db/native/rollback/140_academy.down.sql`
+(la valeur d'enum `expense_gateway` reste, sans effet sur l'ancien code).
+
