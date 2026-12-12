@@ -27,11 +27,15 @@ const payment = (id: string, name: string, amount: number, status = 'paid') => (
   patient_phone: null, appointment_practitioner_name: 'Koffi Kiné', appointment_specialty: null,
 });
 
+/** Réponse de GET /admin/finance/payments filtrée par la liste de statuts demandée (document 15 §94). */
+const refundableList = <T extends { status: string }>(rows: T[], status?: string) => {
+  const data = rows.filter((p) => !status || status.split(',').includes(p.status));
+  return { data, count: data.length };
+};
+
 async function mountRefunds() {
   mocks.get.mockImplementation(async (path: string, options?: { query?: { status?: string } }) => {
-    if (path === '/admin/finance/payments') {
-      return { data: options?.query?.status === 'paid' ? [payment('pay2', 'Awa Patiente', 15000), payment('pay1', 'Ines Patiente', 8000)] : [] };
-    }
+    if (path === '/admin/finance/payments') return refundableList([payment('pay2', 'Awa Patiente', 15000), payment('pay1', 'Ines Patiente', 8000)], options?.query?.status);
     return { data: [] };
   });
   const { RefundsSection } = await import('@/components/admin/RefundsSection');
@@ -81,9 +85,7 @@ it('remboursement : enregistré une fois pour le paiement choisi, puis la fenêt
 it('remboursement : un paiement partiellement remboursé propose son restant, et un montant supérieur n’est pas envoyé', async () => {
   const user = userEvent.setup();
   mocks.get.mockImplementation(async (path: string, options?: { query?: { status?: string } }) => {
-    if (path === '/admin/finance/payments') {
-      return { data: options?.query?.status === 'partially_refunded' ? [{ ...payment('pay3', 'Remi Patient', 15000, 'partially_refunded'), refunded_amount: 10000 }] : [] };
-    }
+    if (path === '/admin/finance/payments') return refundableList([{ ...payment('pay3', 'Remi Patient', 15000, 'partially_refunded'), refunded_amount: 10000 }], options?.query?.status);
     return { data: [] };
   });
   const { RefundsSection } = await import('@/components/admin/RefundsSection');
@@ -130,4 +132,33 @@ it('support : la mise à jour d’un ticket ferme sa fenêtre', async () => {
 
   expect(mocks.patch).toHaveBeenCalledWith('/admin/support/tickets/t2', { status: 'ouvert', response: 'Créneau déplacé' });
   await vi.waitFor(() => expect(screen.queryAllByRole('dialog')).toHaveLength(0));
+});
+
+// Document 15 §94 : seuls les 50 paiements remboursables les plus récents étaient proposés, sans recherche.
+it('remboursement : liste paginée et recherche d’un paiement plus ancien', async () => {
+  const user = userEvent.setup();
+  const all = Array.from({ length: 45 }, (_, i) => payment(`pay${String(i).padStart(2, '0')}`, `Patient ${i}`, 10000 + i));
+  mocks.get.mockImplementation(async (path: string, options?: { query?: { status?: string; page?: number; limit?: number; search?: string } }) => {
+    if (path !== '/admin/finance/payments') return { data: [] };
+    const q = options?.query ?? {};
+    const rows = all.filter((p) => !q.search || p.patient_name.includes(q.search));
+    const page = q.page ?? 0;
+    const limit = q.limit ?? 20;
+    return { data: rows.slice(page * limit, (page + 1) * limit), count: rows.length };
+  });
+  const { RefundsSection } = await import('@/components/admin/RefundsSection');
+  render(<RefundsSection />, { wrapper });
+  await screen.findByRole('button', { name: /^Rembourser Patient 0,/ });
+  expect(mocks.get).toHaveBeenCalledWith('/admin/finance/payments', { query: { status: 'paid,partially_refunded', page: 0, limit: 20 } });
+  expect(screen.getByText('Page 1 sur 3 (45 paiements)')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Suivant' }));
+  await user.click(screen.getByRole('button', { name: 'Suivant' }));
+  expect(await screen.findByRole('button', { name: /^Rembourser Patient 44,/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled();
+
+  await user.type(screen.getByRole('searchbox', { name: 'Rechercher un paiement remboursable' }), 'Patient 4');
+  await vi.waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/admin/finance/payments', { query: { status: 'paid,partially_refunded', page: 0, limit: 20, search: 'Patient 4' } }));
+  expect(await screen.findByRole('button', { name: /^Rembourser Patient 4,/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Rembourser Patient 0,/ })).not.toBeInTheDocument();
 });

@@ -531,6 +531,21 @@ describe('Group sessions & finance (e2e)', () => {
     expect(future.json()).toEqual({ data: [], count: 0 });
     expect((await app.inject({ method: 'GET', url: '/api/admin/finance/payments?payoutStatus=inconnu', headers: auth('admin') })).statusCode).toBe(400);
     expect((await app.inject({ method: 'GET', url: '/api/admin/finance/payments?limit=1001', headers: auth('admin') })).statusCode).toBe(400);
+    // Document 15 §94 : écran des remboursements, une seule liste paginée (plusieurs statuts) et une recherche.
+    const refundable = await app.inject({ method: 'GET', url: '/api/admin/finance/payments?status=paid,partially_refunded&limit=100', headers: auth('admin') });
+    expect(refundable.statusCode).toBe(200);
+    expect(refundable.json().data.length).toBeGreaterThanOrEqual(1);
+    expect(refundable.json().data.every((p: { status: string }) => ['paid', 'partially_refunded'].includes(p.status))).toBe(true);
+    expect((await app.inject({ method: 'GET', url: '/api/admin/finance/payments?status=cancelled', headers: auth('admin') })).statusCode).toBe(400);
+    const byId = await app.inject({ method: 'GET', url: `/api/admin/finance/payments?search=${paymentIds['p1'].toUpperCase()}`, headers: auth('admin') });
+    expect(byId.json()).toMatchObject({ count: 1, data: [expect.objectContaining({ id: paymentIds['p1'], patient_name: 'User p1' })] });
+    const byName = await app.inject({ method: 'GET', url: '/api/admin/finance/payments?search=user%20P1&limit=100', headers: auth('admin') });
+    expect(byName.json().data.map((p: { id: string }) => p.id)).toContain(paymentIds['p1']);
+    expect(byName.json().data.every((p: { patient_name: string | null; payer_name: string | null }) => /user p1/i.test(`${p.patient_name} ${p.payer_name}`))).toBe(true);
+    expect(byName.json().count).toBe(byName.json().data.length);
+    // `%` et `_` sont des caractères ordinaires : ils ne transforment pas la recherche en « tout ».
+    expect((await app.inject({ method: 'GET', url: '/api/admin/finance/payments?search=%25%25', headers: auth('admin') })).json()).toEqual({ data: [], count: 0 });
+    expect((await app.inject({ method: 'GET', url: '/api/admin/finance/payments?search=a', headers: auth('admin') })).statusCode).toBe(400);
 
     const balances = await app.inject({ method: 'GET', url: '/api/admin/finance/balances', headers: auth('admin') });
     expect(balances.statusCode).toBe(200);

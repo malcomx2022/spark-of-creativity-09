@@ -172,13 +172,24 @@ export class FinanceService implements OnModuleInit {
 
   async listPayments(q: AdminPaymentsQuery) {
     return this.database.runAs(SERVICE_CONTEXT, async (trx) => {
-      let base = trx.selectFrom('payments');
-      if (q.status) base = base.where('payments.status', '=', q.status as never);
+      let base = trx.selectFrom('payments').leftJoin('profiles', 'profiles.id', 'payments.patient_id');
+      if (q.status) base = base.where('payments.status', 'in', q.status);
       if (q.payoutStatus) base = base.where('payments.payout_status', '=', q.payoutStatus);
       if (q.from) base = base.where('payments.created_at', '>=', new Date(q.from));
+      if (q.search) {
+        // Document 15 §94 : l'écran des remboursements ne proposait que les 50 derniers paiements remboursables.
+        const term = q.search;
+        const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+        base = base.where((eb) => eb.or([
+          eb(sql<string>`payments.id::text`, '=', term.toLowerCase()),
+          eb('payments.fedapay_transaction_id', '=', term),
+          eb('payments.invoice_number', '=', term),
+          eb('profiles.full_name', 'ilike', like),
+          eb('payments.payer_name', 'ilike', like),
+        ]));
+      }
       const count = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
       const rows = await base
-        .leftJoin('profiles', 'profiles.id', 'payments.patient_id')
         .leftJoin('appointments', 'appointments.id', 'payments.appointment_id')
         .selectAll('payments')
         .select(['profiles.full_name as patient_name', 'profiles.phone as patient_phone', 'appointments.practitioner_name as appointment_practitioner_name', 'appointments.specialty as appointment_specialty', 'appointments.date as appointment_date'])
