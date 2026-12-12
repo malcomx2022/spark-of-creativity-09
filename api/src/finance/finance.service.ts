@@ -230,7 +230,7 @@ export class FinanceService implements OnModuleInit {
   async listPayouts(q: PayoutsQuery) {
     return this.database.runAs(SERVICE_CONTEXT, async (trx) => {
       let base = trx.selectFrom('practitioner_payouts');
-      if (q.status) base = base.where('practitioner_payouts.status', '=', q.status);
+      if (q.status) base = base.where('practitioner_payouts.status', 'in', q.status);
       if (q.practitionerId) base = base.where('practitioner_payouts.practitioner_id', '=', q.practitionerId);
       if (q.batchId) base = base.where('practitioner_payouts.batch_id', '=', q.batchId);
       const count = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();

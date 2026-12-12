@@ -48,7 +48,20 @@ export const adminPaymentsQuerySchema = z.object({
 });
 export type AdminPaymentsQuery = z.infer<typeof adminPaymentsQuerySchema>;
 
-export const payoutsQuerySchema = z.object({ status: z.enum(['planned', 'sent', 'completed', 'failed']).optional(), practitionerId: z.string().guid().optional(), batchId: z.string().guid().optional(), ...page });
+/** Statuts d'un reversement (`practitioner_payouts_status_check`). */
+export const PAYOUT_STATUSES = ['planned', 'sent', 'completed', 'failed'] as const;
+
+export const payoutsQuerySchema = z.object({
+  // Document 15 §95 : un ou plusieurs statuts séparés par des virgules (`planned,sent` pour les reversements en cours).
+  status: z
+    .string()
+    .max(100)
+    .transform((v) => v.split(','))
+    .pipe(z.array(z.enum(PAYOUT_STATUSES)).min(1).max(PAYOUT_STATUSES.length))
+    .optional(),
+  practitionerId: z.string().guid().optional(), batchId: z.string().guid().optional(),
+  ...page,
+});
 export type PayoutsQuery = z.infer<typeof payoutsQuerySchema>;
 
 /** Ex create-payout : reversement individuel immédiat. */
