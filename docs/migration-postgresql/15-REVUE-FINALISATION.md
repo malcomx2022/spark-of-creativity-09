@@ -5195,3 +5195,46 @@ Restent à relever :
 - l'état du paiement et du rendez-vous dans Domicares (`paid` / `confirmed`) ;
 - la disponibilité de `sandbox-checkout.fedapay.com` depuis un poste de l'équipe, pour savoir si le formulaire intégré
   revient de lui-même.
+
+## 107. Nouveau logo DomiCares (recette et production) — 15 décembre 2026
+
+**Demande.** L'équipe remplace le logo (stéthoscope et maison) par son nouveau logo : quatre cercles tangents (bleu
+`#3A81BF`, blanc, vert `#65D895`, blanc) au-dessus du mot « DomiCares » argenté.
+
+**Source et génération.**
+- Fichier fourni : `scripts/brand/domicares-logo-source.jpg` (capture de 738 × 589 px).
+- `scripts/brand/generate-logo.py` (Python 3 et Pillow) produit tous les fichiers :
+  - l'emblème est redessiné d'après les mesures du fichier source (centre, rayons, couleurs moyennes) : il reste net à
+    toutes les tailles ;
+  - le mot « DomiCares » est repris tel quel du fichier, fond blanc rendu transparent.
+- Pour un nouveau fichier source, remplacer l'image et ajuster les mesures en tête du script.
+
+**Fichiers remplacés.**
+
+| Usage | Fichier | Contenu |
+|---|---|---|
+| En-tête, pied de page, rapport de consultation PDF (nom écrit à côté) | `src/assets/logo.png` | emblème seul, fond transparent |
+| Relevés de revenus PDF du praticien et du coach | `src/assets/logo-full.png` (nouveau) | emblème et mot |
+| Onglet du navigateur | `public/favicon.png`, `public/favicon.ico` | emblème ; l'ICO devient un vrai fichier ICO 16 à 64 px |
+| Application installée et notifications | `public/pwa/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `icon.svg` | emblème sur fond blanc |
+| Icône masquable de la PWA | `public/pwa/icon-maskable.png` | emblème dans la zone sûre |
+
+- Dans les relevés de revenus, le logo était étiré dans un cadre de 40 × 15 mm. Il garde désormais ses proportions dans
+  ce cadre (`PayoutsSection`, `CoachPayoutsSection`).
+- La couleur de thème (`#0284c7`) et les textes sont inchangés.
+- La version du service worker inclut ces icônes (`vite.config.ts`) : les applications installées se voient proposer
+  la mise à jour.
+
+**Preuves** (15/12/2026, Node 22).
+- Front : `npx tsc --noEmit -p tsconfig.app.json` OK, `npm run lint` OK, `npm test` 447/447, `npm run build` OK,
+  `npx playwright test --project chromium` 42/42.
+- Build servi en local : logo chargé (512 px naturels) dans l'en-tête et le pied de page, à 390 et 1 280 px, sans
+  débordement.
+
+**Non joué.**
+- Génération d'un relevé PDF depuis l'interface.
+- Icône de l'application déjà installée sur iPhone : iOS peut garder l'ancienne icône jusqu'à réinstallation.
+
+**Mise en ligne.**
+1. Fusion dans `main` : la recette se déploie automatiquement (`deploy-vps.yml`).
+2. Après contrôle en recette, la production se lance par le déploiement manuel « production » (approbation requise).

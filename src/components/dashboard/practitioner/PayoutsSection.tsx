@@ -14,7 +14,7 @@ import type { jsPDF } from "jspdf";
 import { loadPdf } from "@/lib/pdf";
 import { LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
 import { formatAmount, PAYOUT_STATUS_LABELS } from "@/lib/payment-config";
-import logoImage from "@/assets/logo.png";
+import logoImage from "@/assets/logo-full.png";
 import QRCode from "qrcode";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -335,7 +335,10 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
       });
       
       try {
-        doc.addImage(img, 'PNG', 14, 10, 40, 15);
+        // Logo complet dans le cadre 40 × 15 mm, proportions conservées (document 15 §107).
+        const logoHeight = 15;
+        const logoWidth = img.naturalHeight > 0 ? Math.min(40, (img.naturalWidth / img.naturalHeight) * logoHeight) : 40;
+        doc.addImage(img, 'PNG', 14, 10, logoWidth, logoHeight);
       } catch {
         doc.setFontSize(16);
         doc.setTextColor(0, 102, 204);
