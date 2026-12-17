@@ -535,7 +535,7 @@ export default function PractitionerSignup() {
       const dashboardPath = practitionerTypeForSignup === 'coach_sportif' ? '/dashboard/coach' : '/dashboard/practitioner';
 
       void dashboardPath;
-      let data: { user: AuthUser; session: AuthSession | null; requiresEmailVerification: boolean } | null = null;
+      let data: { user: AuthUser; session: AuthSession | null; requiresEmailVerification: boolean; registrationToken?: string } | null = null;
       let error: Error | null = null;
       try {
         data = await auth.signUp({
@@ -700,10 +700,22 @@ export default function PractitionerSignup() {
 
       setSubmissionStep('documents');
 
-      // Appeler l'edge function transactionnelle
-      // Sans session (confirmation d'e-mail exigée), le profil ne peut pas encore être créé :
-      // les données sont conservées pour /complete-registration après la première connexion.
+      // Sans session (confirmation d'e-mail exigée), le dossier est envoyé tout de suite avec le jeton
+      // d'inscription : la fiche praticien existe côté serveur avant même la confirmation de l'e-mail.
+      // En cas d'échec seulement, les données restent dans ce navigateur pour /complete-registration.
       if (!data.session) {
+        const pendingResult = data.registrationToken
+          ? await registerPractitioner(toPractitionerRegisterPayload(profileData, practitionerData, documentsBase64), { registrationToken: data.registrationToken })
+          : null;
+        if (pendingResult && !pendingResult.error && pendingResult.data?.success) {
+          clearPendingRegistration();
+          toast({
+            ...AUTH_MESSAGES.EMAIL_NEEDS_CONFIRMATION,
+            description: "Votre dossier praticien est enregistré. Confirmez votre adresse e-mail puis connectez-vous.",
+          });
+          navigateToEmailConfirmation(navigate, formData.email, 'practitioner');
+          return;
+        }
         savePendingRegistration({ userId, email: formData.email, userType: 'practitioner', practitionerType, profileData, practitionerData, documents: documentsBase64 });
         toast({
           ...AUTH_MESSAGES.EMAIL_NEEDS_CONFIRMATION,

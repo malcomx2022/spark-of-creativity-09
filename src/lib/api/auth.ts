@@ -38,6 +38,8 @@ export interface SignUpResult {
   user: AuthUser;
   requiresEmailVerification: boolean;
   session: AuthSession | null;
+  /** Praticien sans session (e-mail à confirmer) : autorise l'envoi du dossier (POST /practitioners/register/pending). */
+  registrationToken?: string;
 }
 
 let meCache: { userId: string; value: Me; at: number } | null = null;
@@ -56,10 +58,10 @@ export const auth = {
   },
 
   async signUp(input: SignUpInput): Promise<SignUpResult> {
-    const res = await api.post<{ user: AuthUser; requiresEmailVerification: boolean; session: Omit<SessionResponse, 'user'> | null }>('/auth/register', input, { auth: false });
+    const res = await api.post<{ user: AuthUser; requiresEmailVerification: boolean; session: Omit<SessionResponse, 'user'> | null; registrationToken?: string }>('/auth/register', input, { auth: false });
     meCache = null;
     const session = res.session ? setSession({ ...res.session, user: res.user }) : null;
-    return { user: res.user, requiresEmailVerification: res.requiresEmailVerification, session };
+    return { user: res.user, requiresEmailVerification: res.requiresEmailVerification, session, ...(res.registrationToken ? { registrationToken: res.registrationToken } : {}) };
   },
 
   /** Déconnexion locale + révocation du refresh token côté API (toutes les sessions avec `everywhere`). */
