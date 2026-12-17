@@ -5292,6 +5292,11 @@ Restent à relever :
 - `fast-uri` (Fastify) et `glob` (`@fastify/static`) font partie des dépendances d'exécution de l'API : la correction
   n'y prend effet qu'au prochain déploiement.
 
-**Mise en ligne.**
-1. Les deux correctifs sont dans `main` : la recette se déploie automatiquement (`deploy-vps.yml`).
-2. Après contrôle en recette, la production se lance par le déploiement manuel « production » (approbation requise).
+**Mise en ligne** (17/12/2026).
+- Recette : correctif de l'API déployé à la fusion de #261 (`deploy-vps.yml` run 184), puis recette à `755352e`
+  (run 186, `success`, santé OK). Le run 182, lancé par la fusion de #258, a échoué avant toute commande sur le VPS
+  (connexion SSH expirée).
+- Production : `755352e` déployé par le run 187 (`workflow_dispatch`, cible `production`, approbation de
+  `malcomx2022`). Tentative 1 en échec sur la même expiration SSH, sans effet sur le serveur ; tentative 2 `success`
+  à 15:15 UTC, « API disponible après déploiement de 755352e… ». Détail : document 16, §1, ligne « Mise en production
+  du 17 décembre ».
