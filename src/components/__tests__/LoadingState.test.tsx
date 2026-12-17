@@ -68,7 +68,8 @@ it('chaque indicateur hors bouton est décoratif et placé dans une zone annonc�
         if (spins && !parents.some((p) => BUTTONS.test(p.openingElement.tagName.getText()))) {
           const hidden = attributes.some((a) => a.name?.getText() === 'aria-hidden');
           // Zone annoncée : un ancêtre, ou le conteneur (ou son parent) qui porte le texte d'état.
-          const announced = STATUS_ICONS.has(file) || parents.some((p) => {
+          // readdirSync renvoie des « \ » sous Windows : chemin normalisé avant la recherche.
+          const announced = STATUS_ICONS.has(file.replace(/\\/g, '/')) || parents.some((p) => {
             const o = p.openingElement;
             return /^(LoadingState|Alert)$/.test(o.tagName.getText())
               || o.attributes.properties.some((a) => a.name?.getText() === 'role' && /status|alert/.test(a.getText()));

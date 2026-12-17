@@ -119,6 +119,8 @@ export default defineConfig(({ mode }) => ({
     globals: true,
     environment: "jsdom",
     setupFiles: "./src/setupTests.ts",
+    // Scénarios jsdom longs (fenêtres, saisies) : 1 à 2 s seuls, jusqu'à ×4 quand les fichiers tournent en parallèle.
+    testTimeout: 15_000,
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     exclude: ["legacy/**"],
   },
