@@ -24,6 +24,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/confirm-email': 'Confirmation de l’adresse email',
   '/registration-success': 'Inscription réussie',
   '/complete-registration': 'Finaliser votre inscription',
+  '/complete-registration/dossier': 'Finaliser votre dossier praticien',
   '/triage': 'Triage médical',
   '/search-practitioners': 'Trouver un praticien',
   '/search-coaches': 'Coachs sportifs',

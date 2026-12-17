@@ -36,6 +36,7 @@ import {
   hasPendingRegistrationForUser
 } from "@/lib/registration-recovery";
 import { devLog } from '@/lib/dev-log';
+import { toBeninTenDigits } from "@/lib/benin-phone";
 
 interface SignupFormData {
   firstName: string;
@@ -66,12 +67,21 @@ interface SignupFormData {
   communesServed: string;
 }
 
-export default function PractitionerSignup() {
+/**
+ * `signup` : création du compte puis du dossier praticien.
+ * `complete` : praticien déjà connecté dont le compte existe sans dossier (incomplete_practitioner),
+ * par exemple inscrit avant l'envoi du dossier au serveur ou sur un autre appareil : seul le dossier
+ * est envoyé (POST /practitioners/register), sans e-mail ni mot de passe.
+ */
+export default function PractitionerSignup({ mode = 'signup' }: { mode?: 'signup' | 'complete' } = {}) {
+  const isCompletion = mode === 'complete';
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionStep, setSubmissionStep] = useState<'idle' | 'auth' | 'profile' | 'documents' | 'finalizing'>('idle');
   const { data: user, isLoading } = useAuthUser();
+  // Identifiant stable pour les effets (l'objet utilisateur peut changer d'identité à chaque rendu).
+  const userId = user?.id;
   const termsDialogs = useTermsDialogs();
 
   const [formData, setFormData] = useState<SignupFormData>({
@@ -107,27 +117,6 @@ export default function PractitionerSignup() {
   const [isCheckingPhone, setIsCheckingPhone] = useState(false);
   const [phoneCheckTimeout, setPhoneCheckTimeout] = useState<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    const redirectAuthenticatedUser = async () => {
-      if (!isLoading && user) {
-        // Utilisateur déjà connecté - rediriger vers son dashboard
-        const { getDashboardPathForUser } = await import("@/lib/dashboardNavigation");
-        const dashboardPath = await getDashboardPathForUser(user.id);
-        navigate(dashboardPath, { replace: true });
-      }
-    };
-    redirectAuthenticatedUser();
-  }, [user, isLoading, navigate]);
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (phoneCheckTimeout) {
-        clearTimeout(phoneCheckTimeout);
-      }
-    };
-  }, [phoneCheckTimeout]);
-
   const professionToType = useMemo<Record<string, string>>(() => ({
     "Médecin généraliste": "medecin",
     "Infirmier(ère)": "infirmier",
@@ -138,6 +127,66 @@ export default function PractitionerSignup() {
     "Coach sportif": "coach_sportif",
     "Autre": "autre",
   }), []);
+
+  useEffect(() => {
+    if (!isCompletion) return;
+    if (isLoading) return;
+    if (!userId) {
+      navigate('/login', { replace: true });
+      return;
+    }
+    // Finalisation réservée à un compte praticien sans dossier ; pré-remplissage depuis le compte.
+    let cancelled = false;
+    void (async () => {
+      try {
+        const me = await auth.me({ force: true });
+        if (cancelled) return;
+        if (!me || me.role !== 'incomplete_practitioner') {
+          const { getDashboardPathForUser } = await import("@/lib/dashboardNavigation");
+          navigate(await getDashboardPathForUser(userId), { replace: true });
+          return;
+        }
+        const fullName = (me.profile?.full_name ?? '').trim();
+        const [firstName, ...rest] = fullName.split(/\s+/);
+        const typeToProfession: Record<string, string> = Object.fromEntries(Object.entries(professionToType).map(([label, type]) => [type, label]));
+        setFormData(prev => ({
+          ...prev,
+          firstName: prev.firstName || firstName || '',
+          lastName: prev.lastName || rest.join(' '),
+          phone: prev.phone || toBeninTenDigits(me.profile?.phone ?? me.user.phone ?? ''),
+          gender: prev.gender || me.profile?.gender || '',
+          dateOfBirth: prev.dateOfBirth || me.profile?.date_of_birth || '',
+          email: me.user.email ?? '',
+          profession: prev.profession || (me.practitionerType ? typeToProfession[me.practitionerType] ?? '' : ''),
+        }));
+      } catch (error) {
+        console.error('[PractitionerSignup] lecture du compte impossible', error);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isCompletion, userId, isLoading, navigate, professionToType]);
+
+  useEffect(() => {
+    const redirectAuthenticatedUser = async () => {
+      if (!isCompletion && !isLoading && user) {
+        // Utilisateur déjà connecté - rediriger vers son dashboard
+        const { getDashboardPathForUser } = await import("@/lib/dashboardNavigation");
+        const dashboardPath = await getDashboardPathForUser(user.id);
+        navigate(dashboardPath, { replace: true });
+      }
+    };
+    redirectAuthenticatedUser();
+  }, [isCompletion, user, isLoading, navigate]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (phoneCheckTimeout) {
+        clearTimeout(phoneCheckTimeout);
+      }
+    };
+  }, [phoneCheckTimeout]);
+
 
   const professions = [
     "Médecin généraliste",
@@ -349,6 +398,8 @@ export default function PractitionerSignup() {
       errors.phone = BENIN_PHONE_ERROR;
     }
     
+    // Email et mot de passe : déjà définis sur le compte en mode finalisation
+    if (!isCompletion) {
     // Email
     if (!email) {
       errors.email = "Email requis";
@@ -369,6 +420,7 @@ export default function PractitionerSignup() {
     
     if (formData.password !== formData.confirmPassword) {
       errors.confirmPassword = "Les mots de passe ne correspondent pas";
+    }
     }
     
     // Profession
@@ -538,7 +590,13 @@ export default function PractitionerSignup() {
       let data: { user: AuthUser; session: AuthSession | null; requiresEmailVerification: boolean; registrationToken?: string } | null = null;
       let error: Error | null = null;
       try {
-        data = await auth.signUp({
+        if (isCompletion) {
+          // Compte déjà créé et connecté : seul le dossier praticien est envoyé.
+          const currentUser = auth.getUser();
+          const currentSession = auth.getSession();
+          if (!currentUser || !currentSession) throw new Error("Session expirée. Veuillez vous reconnecter.");
+          data = { user: currentUser, session: currentSession, requiresEmailVerification: false };
+        } else data = await auth.signUp({
           email: formData.email,
           password: formData.password,
           fullName: `${formData.firstName} ${formData.lastName}`.trim(),
@@ -917,6 +975,8 @@ export default function PractitionerSignup() {
 
       // Nettoyer toute inscription en attente sauvegardée
       clearPendingRegistration();
+      // Le rôle passe de incomplete_practitioner à practitioner/coach : relire /auth/me.
+      auth.invalidateMe();
 
       setSubmissionStep('finalizing');
 
@@ -924,8 +984,10 @@ export default function PractitionerSignup() {
 
       // ✅ Succès : rediriger vers la page de succès avec le message de validation
       toast({
-        title: "Inscription réussie !",
-        description: "Votre compte a été créé avec succès. Redirection en cours...",
+        title: isCompletion ? "Dossier envoyé !" : "Inscription réussie !",
+        description: isCompletion
+          ? "Votre dossier praticien a été transmis pour validation. Redirection en cours..."
+          : "Votre compte a été créé avec succès. Redirection en cours...",
       });
       
       if (import.meta.env.DEV) {
@@ -970,9 +1032,13 @@ export default function PractitionerSignup() {
               <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto bg-secondary rounded-full flex items-center justify-center mb-3 sm:mb-4">
                 <Stethoscope className="h-7 w-7 sm:h-8 sm:w-8 text-white" />
               </div>
-              <CardTitle as="h1" className="text-xl sm:text-2xl font-bold">Inscription Praticien</CardTitle>
+              <CardTitle as="h1" className="text-xl sm:text-2xl font-bold">
+                {isCompletion ? "Finaliser votre dossier praticien" : "Inscription Praticien"}
+              </CardTitle>
               <CardDescription className="text-sm sm:text-base">
-                Rejoignez notre réseau de professionnels de santé certifiés
+                {isCompletion
+                  ? `Votre compte${formData.email ? ` (${formData.email})` : ''} est créé : complétez votre dossier et joignez vos documents pour qu'il soit examiné par notre équipe.`
+                  : "Rejoignez notre réseau de professionnels de santé certifiés"}
               </CardDescription>
             </CardHeader>
 
@@ -1112,6 +1178,7 @@ export default function PractitionerSignup() {
                       )}
                     </div>
 
+                    {!isCompletion && (
                     <div className="space-y-2">
                       <Label htmlFor="email">Email professionnel *</Label>
                       <Input
@@ -1127,6 +1194,7 @@ export default function PractitionerSignup() {
                         <p id={fieldErrorId('email')} className="text-xs text-destructive mt-1">{fieldErrors.email}</p>
                       )}
                     </div>
+                    )}
                   </div>
                 </div>
 
@@ -1436,7 +1504,8 @@ export default function PractitionerSignup() {
                   </div>
                 </div>
 
-                {/* Sécurité */}
+                {/* Sécurité (mot de passe déjà défini en mode finalisation) */}
+                {!isCompletion && (
                 <div className="space-y-4">
                   <h2 className="text-lg font-semibold flex items-center">
                     <Shield className="h-5 w-5 mr-2 text-secondary" />
@@ -1481,6 +1550,7 @@ export default function PractitionerSignup() {
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Conditions */}
                 <div className="space-y-2">
@@ -1551,7 +1621,7 @@ export default function PractitionerSignup() {
                       {submissionStep === 'idle' && "Soumission en cours..."}
                     </>
                   ) : (
-                    "Soumettre ma candidature"
+                    isCompletion ? "Envoyer mon dossier" : "Soumettre ma candidature"
                   )}
                 </Button>
 

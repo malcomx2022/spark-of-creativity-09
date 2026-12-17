@@ -136,6 +136,8 @@ const App = () => (
                 } />
                 <Route path="/registration-success" element={<RegistrationSuccess />} />
                 <Route path="/complete-registration" element={<CompleteRegistration />} />
+                {/* Praticien connecté sans dossier : formulaire du dossier seul, sans création de compte */}
+                <Route path="/complete-registration/dossier" element={<PractitionerSignup mode="complete" />} />
                 <Route path="/triage" element={<Triage />} />
                 <Route path="/search-practitioners" element={<PractitionerSearch />} />
                 <Route path="/search-coaches" element={<CoachSearch />} />

@@ -82,7 +82,13 @@ export default function CompleteRegistration() {
           setPendingRegistration(updatedPending);
           setStatus('ready');
         } else {
-          // Pas de données en attente correspondantes
+          // Pas de données dans ce navigateur (inscription sur un autre appareil, ou dossier jamais
+          // envoyé) : un compte praticien sans dossier le remplit à nouveau, depuis n'importe quel appareil.
+          const me = await auth.me({ force: true });
+          if (me?.role === 'incomplete_practitioner') {
+            navigate('/complete-registration/dossier', { replace: true });
+            return;
+          }
           setStatus('no_pending');
         }
       } catch (error) {
@@ -260,6 +266,9 @@ export default function CompleteRegistration() {
                     Réessayer
                   </Button>
                 </div>
+                <Button variant="link" onClick={() => navigate('/complete-registration/dossier')} className="w-full">
+                  Remplir à nouveau mon dossier
+                </Button>
               </div>
             )}
           </CardContent>
