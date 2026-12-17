@@ -29,7 +29,7 @@ cd ~/domicares/deploy/vps && git log --oneline -1 && docker compose ps
 cp .env ".env.bak-$(date -u +%Y%m%dT%H%M%SZ)" && chmod 600 .env .env.bak-*
 ```
 
-Attendu : le `git log` donne le SHA de production (dernier consigné : `4bd6d71`) ; les conteneurs
+Attendu : le `git log` donne le SHA de production (dernier consigné : `755352e`, 17/12/2026, run 187) ; les conteneurs
 `vps-*` sont `running` (`postgres`, `backup` : `healthy`). Consigner le SHA lu.
 
 ## 1. Incident FedaPay du 26/10 (priorité 1)
