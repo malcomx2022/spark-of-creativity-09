@@ -44,12 +44,15 @@ vi.mock('../AddressSearchInput', () => ({
 const PRACTITIONER = { id: 'prat-1', name: 'Inf. Koffi', specialty: 'infirmier' };
 const REASON = 'Pansement post-opératoire à domicile';
 
-beforeAll(() => {
+beforeAll(async () => {
   // Radix Select s'appuie sur ces API absentes de jsdom.
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => {};
   Element.prototype.scrollIntoView ??= () => {};
-});
+  // Premier chargement du composant (~2 s à froid, bien plus en suite parallèle) hors du délai de 5 s
+  // des tests ; les dépendances restent en cache après vi.resetModules().
+  await import('../NewAppointmentDialog');
+}, 30_000);
 
 beforeEach(() => {
   vi.clearAllMocks();

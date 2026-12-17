@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,6 +17,8 @@ vi.mock('@/lib/api', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), useToast: () => ({ toast: vi.fn() }) }));
 afterEach(async () => { cleanup(); vi.clearAllMocks(); (await import('@/lib/step-up')).clearStepUp(); });
+// Premier chargement des écrans (~0,7 s à froid, bien plus en suite parallèle) hors du délai de 5 s des tests.
+beforeAll(() => Promise.all([import('@/components/admin/RefundsSection'), import('@/components/admin/SupportSection')]), 30_000);
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
