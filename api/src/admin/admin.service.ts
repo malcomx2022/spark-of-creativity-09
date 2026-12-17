@@ -136,7 +136,10 @@ export class AdminService {
         .selectFrom('profiles')
         .innerJoin('users', 'users.id', 'profiles.id')
         .where((eb) => eb.not(eb.exists(eb.selectFrom('user_roles').select('id').whereRef('user_roles.user_id', '=', 'profiles.id'))))
-        .where((eb) => eb.not(eb.exists(eb.selectFrom('practitioners').select('id').whereRef('practitioners.user_id', '=', 'profiles.id'))));
+        .where((eb) => eb.not(eb.exists(eb.selectFrom('practitioners').select('id').whereRef('practitioners.user_id', '=', 'profiles.id'))))
+        // Praticien inscrit sans fiche finalisée (incomplete_practitioner du RoleResolverService) : pas un patient.
+        .where(sql<boolean>`coalesce(users.raw_user_meta_data->>'user_type', '') not in ('practitioner', 'coach_sportif')`)
+        .where(sql<boolean>`coalesce(users.raw_user_meta_data->>'practitioner_type', '') <> 'coach_sportif'`);
       if (q.search) base = base.where((eb) => eb.or([eb('profiles.full_name', 'ilike', `%${q.search}%`), eb('profiles.phone', 'ilike', `%${q.search}%`), eb('users.email', 'ilike', `%${q.search}%`)]));
       const count = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
       const data = await base.selectAll('profiles').select(['users.email', 'users.last_sign_in_at', 'users.banned_until']).orderBy('profiles.created_at', 'desc').offset(q.page * q.limit).limit(q.limit).execute();

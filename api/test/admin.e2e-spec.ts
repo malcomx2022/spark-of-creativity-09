@@ -23,7 +23,7 @@ process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://domicares_a
 
 const tag = Date.now().toString(36);
 const suffix = String(Date.now()).slice(-6);
-const emails = { root: `adm-root-${tag}@domicares.test`, finance: `adm-fin-${tag}@domicares.test`, patient: `adm-pat-${tag}@domicares.test`, victim: `adm-del-${tag}@domicares.test`, testAccount: `adm-keep-${tag}@test.com`, newAdmin: `adm-new-${tag}@domicares.test`, doctor: `adm-doc-${tag}@domicares.test`, bystander: `adm-by-${tag}@domicares.test`, formerAdmin: `adm-former-${tag}@domicares.test`, purged: `adm-purged-${tag}@domicares.test` };
+const emails = { root: `adm-root-${tag}@domicares.test`, finance: `adm-fin-${tag}@domicares.test`, patient: `adm-pat-${tag}@domicares.test`, victim: `adm-del-${tag}@domicares.test`, testAccount: `adm-keep-${tag}@test.com`, newAdmin: `adm-new-${tag}@domicares.test`, doctor: `adm-doc-${tag}@domicares.test`, bystander: `adm-by-${tag}@domicares.test`, formerAdmin: `adm-former-${tag}@domicares.test`, purged: `adm-purged-${tag}@domicares.test`, pendingDoc: `adm-pdoc-${tag}@domicares.test` };
 const password = 'Motdepasse#2026';
 const otpPhone = `+2296${suffix}1`;
 
@@ -57,6 +57,7 @@ describe('Admin (e2e)', () => {
     await signup('patient', emails.patient, { phone: `+2299${suffix}8` });
     await signup('victim', emails.victim);
     await signup('testAccount', emails.testAccount);
+    await signup('pendingDoc', emails.pendingDoc, { userType: 'practitioner', practitionerType: 'medecin' });
     await db.db.insertInto('user_roles').values([{ user_id: userIds['root'], role: 'super_admin' }, { user_id: userIds['finance'], role: 'finance' }]).execute();
   });
 
@@ -133,6 +134,9 @@ describe('Admin (e2e)', () => {
     const patients = await app.inject({ method: 'GET', url: `/api/admin/users/patients?search=${encodeURIComponent(emails.victim)}`, headers: auth('finance') });
     expect(patients.json().count).toBe(1);
     expect(patients.json().data[0]).toMatchObject({ id: userIds['victim'], email: emails.victim });
+    // Praticien inscrit dont la fiche n'est pas encore créée : absent de la liste des patients.
+    const pending = await app.inject({ method: 'GET', url: `/api/admin/users/patients?search=${encodeURIComponent(emails.pendingDoc)}`, headers: auth('finance') });
+    expect(pending.json().count).toBe(0);
     const one = await app.inject({ method: 'GET', url: `/api/admin/users/patients/${userIds['victim']}`, headers: auth('finance') });
     expect(one.json()).toMatchObject({ email: emails.victim, addresses: [], emergency_contacts: [], medical_profile: null });
     expect((await app.inject({ method: 'GET', url: '/api/admin/users/practitioners', headers: auth('finance') })).statusCode).toBe(200);
