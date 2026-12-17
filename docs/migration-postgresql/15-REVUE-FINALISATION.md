@@ -946,6 +946,7 @@ suivants. Ceux qui relèvent du projet sont corrigés :
     `TooltipContentProps`, `LegendPayload`, clé React indépendante de `dataKey`) ;
   - API : glob 10, apporté par `test-exclude` 7 via `babel-plugin-istanbul`, est remplacé par
     `test-exclude` 8 (glob 13), forcé par un override versionné. La couverture Jest fonctionne.
+    glob passe ensuite en 14 pour des avis de sécurité (§108).
 - **Service PostgreSQL de la recette** : `POSTGRES_INITDB_ARGS=--auth-local=trust --auth-host=trust`
   fixe les méthodes par défaut d'initdb, ce qui supprime son avertissement « trust ». Le `pg_hba.conf`
   est identique ligne pour ligne (vérifié dans le conteneur).
@@ -5237,4 +5238,60 @@ Restent à relever :
 
 **Mise en ligne.**
 1. Fusion dans `main` : la recette se déploie automatiquement (`deploy-vps.yml`).
+2. Après contrôle en recette, la production se lance par le déploiement manuel « production » (approbation requise).
+
+## 108. Dépendances : avis de sécurité Vite (critique) et vulnérabilités modérées de l'API — 17 décembre 2026
+
+**Constat.**
+- La PR #258 restait rouge alors que son code passait. Le job « Typecheck, tests, build (Vite) » de Web CI s'arrêtait à
+  `npm audit --audit-level=high` : l'avis critique GHSA-p4f5-76q4-ffq7 (serveur de développement Vite exposé au réseau,
+  exécution de code à distance) touche Vite 7.0.0 à 7.3.7, et le lockfile verrouillait la 7.3.7. Toute PR touchant le
+  front était bloquée de la même façon.
+- `npm audit` dans `api/` signalait 14 vulnérabilités modérées, sous le seuil bloquant de la CI : `semver`, `fast-uri`
+  (via Fastify), `glob` et `minimatch` (via Jest, `test-exclude` et `@fastify/static`).
+
+**Correction du front** (commit `b9754b9`, poussé sur la branche de la PR #258).
+
+| Paquet | Avant → après | Avis | Moyen |
+|---|---|---|---|
+| vite | 7.3.7 → 7.3.8 (`^7.3.8` dans `package.json`) | GHSA-p4f5-76q4-ffq7 (critique) | version corrigée |
+| semver | 6.3.1 → 6.3.2 | GHSA-rfgr-cjwv-66j6 (modéré) | `npm audit fix` |
+
+**Correction de l'API** (commit `7d9f88f`, PR #261).
+
+| Paquet | Avant → après | Avis | Moyen |
+|---|---|---|---|
+| semver | 6.3.1 → 6.3.2, 7.8.5 → 7.8.6 | GHSA-rfgr-cjwv-66j6 | `npm audit fix` |
+| fast-uri | 4.2.1 → 4.2.4 | GHSA-w74x-v6f9-j3xg, GHSA-xhq7-xmqj-769h, GHSA-wjr9-j795-jxcr, GHSA-333x-w4r6-6crp | nouvelle résolution dans la plage `^4.0.0` de Fastify, sans override |
+| glob | 13.0.7 → 14.0.9 | GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g | override `"glob": "^14.0.9"` |
+| minimatch | 10.2.6 → 11.0.13 | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | amené par glob 14 ; override sous `test-exclude` seulement |
+
+- Pourquoi des overrides : Jest 30.5.2 (dernière version), `test-exclude` 8.0.0 et `@fastify/static` 10.1.3 demandent
+  `glob ^13`, et la branche 13 n'a pas de version corrigée.
+- Compatibilité vérifiée : ces paquets n'appellent que `glob()`, `glob.sync` et `minimatch()`, conservés en glob 14 et
+  minimatch 11. Les changements de ces versions portent sur des API qu'ils n'utilisent pas (`makeRe`, `debug`,
+  `Pattern#isRegExp`, streams).
+- L'override de `minimatch` est limité à `test-exclude` : les autres paquets gardent leurs anciennes branches de
+  minimatch, non concernées par les avis.
+- Overrides de `api/package.json` après correction : `fastify`, `glob`, `js-yaml`, `test-exclude` (avec `minimatch`),
+  `ws`. Aucun code applicatif modifié.
+
+**Preuves** (17/12/2026, Node 22.23).
+- Front, en local : `npm audit` 0 vulnérabilité, `npx tsc --noEmit -p tsconfig.app.json` OK, `npm test` 447/447,
+  `npm run build` OK, `npm run lint` OK.
+- PR #258 en CI sur `b9754b9` : Web CI et recette navigateur (Chromium et WebKit iPhone) réussies ; PR fusionnée.
+- API, en local : `npm audit` 0 vulnérabilité, `npm run typecheck` OK, `npm test -- --runInBand` 35 suites et 251/251,
+  `npm run build` OK.
+- API, `npm run test:e2e` sur un cluster PostgreSQL 16 jetable (schéma natif chargé comme en CI) : 209 réussis,
+  5 ignorés (suite S3, MinIO absent en local).
+- PR #261 en CI sur `7d9f88f` : API CI (typecheck, build, e2e PostgreSQL 16 avec MinIO), Web CI et recette navigateur
+  réussies ; PR fusionnée.
+
+**Portée en production.**
+- L'avis Vite vise le serveur de développement, que la production n'utilise pas : elle sert le build statique.
+- `fast-uri` (Fastify) et `glob` (`@fastify/static`) font partie des dépendances d'exécution de l'API : la correction
+  n'y prend effet qu'au prochain déploiement.
+
+**Mise en ligne.**
+1. Les deux correctifs sont dans `main` : la recette se déploie automatiquement (`deploy-vps.yml`).
 2. Après contrôle en recette, la production se lance par le déploiement manuel « production » (approbation requise).
