@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Users, Stethoscope, Search, Trash2 } from 'lucide-react';
+import { Users, Stethoscope, Search, Trash2, UserCog } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -37,11 +37,35 @@ interface AdminPractitionerRow {
   created_at: string;
 }
 
+/** Lignes de GET /admin/users/incomplete-practitioners : compte praticien sans fiche finalisée. */
+interface AdminIncompletePractitionerRow {
+  id: string;
+  full_name: string | null;
+  phone: string | null;
+  email: string | null;
+  practitioner_type: string | null;
+  email_verified: boolean;
+  last_sign_in_at: string | null;
+  created_at: string;
+}
+
+const PRACTITIONER_TYPE_LABELS: Record<string, string> = {
+  medecin: 'Médecin',
+  infirmier: 'Infirmier',
+  kinesitherapeute: 'Kinésithérapeute',
+  nutritionniste: 'Nutritionniste',
+  sage_femme: 'Sage-femme',
+  psychologue: 'Psychologue',
+  coach_sportif: 'Coach sportif',
+  autre: 'Autre',
+};
+
 export function UsersManagementSection() {
   const [searchInput, setSearchInput] = useState('');
   const searchTerm = useDebouncedValue(searchInput, 300);
   const [profilesPage, setProfilesPage] = useState(0);
   const [practitionersPage, setPractitionersPage] = useState(0);
+  const [incompletePage, setIncompletePage] = useState(0);
   const [confirmText, setConfirmText] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [selectedPractitionerId, setSelectedPractitionerId] = useState<string | null>(null);
@@ -60,6 +84,7 @@ export function UsersManagementSection() {
       });
       queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
       queryClient.invalidateQueries({ queryKey: ['admin-practitioners'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-incomplete-practitioners'] });
     },
     onError: (error: unknown) => {
       toast({
@@ -98,6 +123,18 @@ export function UsersManagementSection() {
   const practitioners = practitionersData?.practitioners || [];
   const practitionersTotal = practitionersData?.total || 0;
   const practitionersHasMore = practitionersTotal > (practitionersPage + 1) * pageSize;
+
+  const { data: incompleteData, isLoading: incompleteLoading } = useQuery({
+    queryKey: ['admin-incomplete-practitioners', incompletePage, searchTerm],
+    queryFn: () =>
+      api.get<{ data: AdminIncompletePractitionerRow[]; count: number }>('/admin/users/incomplete-practitioners', {
+        query: { page: incompletePage, limit: pageSize, ...(searchTerm ? { search: searchTerm } : {}) },
+      }),
+  });
+
+  const incomplete = incompleteData?.data || [];
+  const incompleteTotal = incompleteData?.count || 0;
+  const incompleteHasMore = incompleteTotal > (incompletePage + 1) * pageSize;
 
 
   return (
@@ -157,6 +194,9 @@ export function UsersManagementSection() {
         <TabsList>
           <TabsTrigger value="patients">Patients</TabsTrigger>
           <TabsTrigger value="practitioners">Praticiens</TabsTrigger>
+          <TabsTrigger value="incomplete">
+            Inscriptions à finaliser{incompleteTotal > 0 ? ` (${incompleteTotal})` : ''}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="patients" className="space-y-4">
@@ -339,6 +379,86 @@ export function UsersManagementSection() {
                       disabled={!practitionersHasMore || practitionersLoading}
                     >
                       {practitionersLoading ? "..." : "Suivant"}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="incomplete" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UserCog className="h-5 w-5" />
+                Inscriptions praticien à finaliser
+              </CardTitle>
+              <CardDescription>
+                {incompleteTotal} compte(s) créé(s) comme praticien sans dossier praticien (ni patients ni praticiens) • Page {incompletePage + 1}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {incompleteLoading ? (
+                <div className="text-center py-8">Chargement...</div>
+              ) : incomplete.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  Aucune inscription à finaliser
+                </div>
+              ) : (
+                <>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Nom</TableHead>
+                        <TableHead>E-mail</TableHead>
+                        <TableHead>Téléphone</TableHead>
+                        <TableHead>Profession</TableHead>
+                        <TableHead>E-mail confirmé</TableHead>
+                        <TableHead>Dernière connexion</TableHead>
+                        <TableHead>Inscrit le</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {incomplete.map((row) => (
+                        <TableRow key={row.id}>
+                          <TableCell className="font-medium">{row.full_name || 'N/A'}</TableCell>
+                          <TableCell className="break-all">{row.email || 'N/A'}</TableCell>
+                          <TableCell>{row.phone || 'N/A'}</TableCell>
+                          <TableCell>
+                            {row.practitioner_type ? PRACTITIONER_TYPE_LABELS[row.practitioner_type] ?? row.practitioner_type : 'N/A'}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={row.email_verified ? 'default' : 'outline'}>
+                              {row.email_verified ? 'Oui' : 'Non'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {row.last_sign_in_at ? new Date(row.last_sign_in_at).toLocaleDateString('fr-FR') : 'Jamais'}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {new Date(row.created_at).toLocaleDateString('fr-FR')}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  <div className="flex justify-between items-center mt-4">
+                    <Button
+                      variant="outline"
+                      onClick={() => setIncompletePage(p => Math.max(0, p - 1))}
+                      disabled={incompletePage === 0 || incompleteLoading}
+                    >
+                      {incompleteLoading ? "..." : "Précédent"}
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                      Affichage de {incompletePage * pageSize + 1} à {Math.min((incompletePage + 1) * pageSize, incompleteTotal)} sur {incompleteTotal}
+                    </span>
+                    <Button
+                      variant="outline"
+                      onClick={() => setIncompletePage(p => p + 1)}
+                      disabled={!incompleteHasMore || incompleteLoading}
+                    >
+                      {incompleteLoading ? "..." : "Suivant"}
                     </Button>
                   </div>
                 </>

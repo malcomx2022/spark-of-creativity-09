@@ -130,6 +130,19 @@ describe('TokensService : durées de session par rôle (document 15 §102)', () 
     await expect(tokens.verifyStepUpToken(access, 'u-1')).resolves.toBe(false);
     await expect(jwt.verifyAsync(stepUpToken, { secret: config.JWT_ACCESS_SECRET })).rejects.toThrow();
   });
+
+  it("inscription praticien : identifie le compte, jamais interchangeable avec un jeton d'accès ou de confirmation", async () => {
+    const tokens = service();
+    const token = await tokens.signPractitionerRegistrationToken('u-1');
+    await expect(tokens.verifyPractitionerRegistrationToken(token)).resolves.toBe('u-1');
+    await expect(tokens.verifyPractitionerRegistrationToken('pas-un-jeton')).resolves.toBeNull();
+    const access = await tokens.signAccessToken({ sub: 'u-1', email: null, role: 'authenticated' });
+    await expect(tokens.verifyPractitionerRegistrationToken(access)).resolves.toBeNull();
+    const { stepUpToken } = await tokens.signStepUpToken('u-1');
+    await expect(tokens.verifyPractitionerRegistrationToken(stepUpToken)).resolves.toBeNull();
+    await expect(jwt.verifyAsync(token, { secret: config.JWT_ACCESS_SECRET })).rejects.toThrow();
+    await expect(tokens.verifyStepUpToken(token, 'u-1')).resolves.toBe(false);
+  });
 });
 
 describe('TokensService : jetons à usage unique', () => {

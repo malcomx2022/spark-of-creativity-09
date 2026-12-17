@@ -76,7 +76,10 @@ export class AuthService {
   // ---------------------------------------------------------------------------
   // Inscription e-mail / mot de passe (ex supabase.auth.signUp)
   // ---------------------------------------------------------------------------
-  async register(dto: RegisterDto, meta: RequestMeta): Promise<{ user: PublicUser; requiresEmailVerification: boolean; session: IssuedSession | null }> {
+  async register(
+    dto: RegisterDto,
+    meta: RequestMeta,
+  ): Promise<{ user: PublicUser; requiresEmailVerification: boolean; session: IssuedSession | null; registrationToken?: string }> {
     const phone = dto.phone ? normalizeAccountPhone(dto.phone) : null;
     if (phone && !isValidE164(phone)) throw new BadRequestException('Format de numéro invalide (ex : +2290190123456)');
 
@@ -126,7 +129,10 @@ export class AuthService {
         return { user: toPublicUser(user), requiresEmailVerification: false, session };
       }
       await this.sendVerificationEmail(trx, user);
-      return { user: toPublicUser(user), requiresEmailVerification: true, session: null };
+      // Sans session, le praticien envoie son dossier avec ce jeton (POST /practitioners/register/pending) :
+      // la fiche existe dès l'inscription au lieu d'attendre une première connexion sur le même navigateur.
+      const registrationToken = dto.userType === 'practitioner' ? await this.tokens.signPractitionerRegistrationToken(user.id) : undefined;
+      return { user: toPublicUser(user), requiresEmailVerification: true, session: null, ...(registrationToken ? { registrationToken } : {}) };
     });
   }
 

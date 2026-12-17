@@ -26,6 +26,13 @@ function stepUpSecret(config: AppConfig): string {
   return `${config.JWT_ACCESS_SECRET}:step-up`;
 }
 
+function practitionerRegistrationSecret(config: AppConfig): string {
+  return `${config.JWT_ACCESS_SECRET}:practitioner-registration`;
+}
+
+/** Durée de validité du jeton d'inscription praticien : le temps de téléverser le dossier juste après l'inscription. */
+export const PRACTITIONER_REGISTRATION_TTL_SECONDS = 2 * 60 * 60;
+
 /** JWT d'accès courts + refresh tokens opaques (hashés, rotation, détection de réutilisation). */
 @Injectable()
 export class TokensService {
@@ -87,6 +94,25 @@ export class TokensService {
       return payload.purpose === 'step_up' && payload.sub === userId;
     } catch {
       return false;
+    }
+  }
+
+  /**
+   * Jeton remis par POST /auth/register à un praticien qui doit encore confirmer son e-mail : il autorise
+   * seulement POST /practitioners/register/pending pour ce compte (dossier enregistré côté serveur dès
+   * l'inscription). Secret dérivé : il ne vaut jamais jeton d'accès, et un jeton d'accès ne le vaut pas.
+   */
+  async signPractitionerRegistrationToken(userId: string): Promise<string> {
+    return this.jwt.signAsync({ sub: userId, purpose: 'practitioner_registration' }, { secret: practitionerRegistrationSecret(this.config), expiresIn: PRACTITIONER_REGISTRATION_TTL_SECONDS });
+  }
+
+  /** Identifiant du compte si le jeton d'inscription praticien est valide et non expiré, sinon null. */
+  async verifyPractitionerRegistrationToken(token: string): Promise<string | null> {
+    try {
+      const payload = await this.jwt.verifyAsync<{ sub?: string; purpose?: string }>(token, { secret: practitionerRegistrationSecret(this.config) });
+      return payload.purpose === 'practitioner_registration' && typeof payload.sub === 'string' ? payload.sub : null;
+    } catch {
+      return null;
     }
   }
 

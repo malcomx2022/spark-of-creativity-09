@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards, Put } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Query, UnauthorizedException, UseGuards, Put } from '@nestjs/common';
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AccountStatusService } from '../auth/account-status.service';
+import { TokensService } from '../auth/tokens.service';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
@@ -15,7 +17,12 @@ import { ScheduleService } from './schedule.service';
 @ApiTags('practitioners')
 @Controller('practitioners')
 export class PractitionersController {
-  constructor(private readonly practitioners: PractitionersService, private readonly schedule: ScheduleService) {}
+  constructor(
+    private readonly practitioners: PractitionersService,
+    private readonly schedule: ScheduleService,
+    private readonly tokens: TokensService,
+    private readonly accounts: AccountStatusService,
+  ) {}
 
   // --- Public ---
   @Get()
@@ -40,6 +47,16 @@ export class PractitionersController {
   @ApiOperation({ summary: 'Inscription praticien/coach atomique avec documents KYC (ex create-practitioner-account)' })
   register(@CurrentUser() user: AuthenticatedUser, @Body(new ZodValidationPipe(registerPractitionerSchema)) dto: RegisterPractitionerDto) {
     return this.practitioners.register(user.id, dto);
+  }
+
+  @Post('register/pending')
+  @ApiHeader({ name: 'x-registration-token', required: true, description: 'Jeton remis par POST /auth/register (e-mail à confirmer)' })
+  @ApiOperation({ summary: "Même inscription praticien, envoyée avant la confirmation de l'e-mail avec le jeton d'inscription" })
+  async registerPending(@Headers('x-registration-token') token: string | undefined, @Body(new ZodValidationPipe(registerPractitionerSchema)) dto: RegisterPractitionerDto) {
+    const userId = token ? await this.tokens.verifyPractitionerRegistrationToken(token) : null;
+    if (!userId) throw new UnauthorizedException("Jeton d'inscription invalide ou expiré. Connectez-vous pour finaliser votre inscription.");
+    await this.accounts.assertActive(userId);
+    return this.practitioners.registerBeforeEmailVerification(userId, dto);
   }
 
   @Get('me')

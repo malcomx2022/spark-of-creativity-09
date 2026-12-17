@@ -1,5 +1,6 @@
 /**
- * Inscription praticien (ex Edge Function create-practitioner-account) : `POST /api/practitioners/register`.
+ * Inscription praticien (ex Edge Function create-practitioner-account) : `POST /api/practitioners/register`,
+ * ou `POST /api/practitioners/register/pending` avec le jeton d'inscription quand l'e-mail reste à confirmer.
  * Les données sauvegardées pour récupération (`registration-recovery.ts`) gardent le format
  * snake_case historique ; ce module les convertit vers le contrat de l'API.
  */
@@ -61,9 +62,18 @@ export interface RegisterPractitionerResult {
 }
 
 /** Même forme de résultat que l'ancien `invokeEdgeFunctionWithRetry` pour limiter les changements dans les pages. */
-export async function registerPractitioner(payload: PractitionerRegisterPayload): Promise<RegisterPractitionerResult> {
+export async function registerPractitioner(
+  payload: PractitionerRegisterPayload,
+  options: { registrationToken?: string } = {},
+): Promise<RegisterPractitionerResult> {
   try {
-    const res = await api.post<{ practitioner: { id: string }; profile: unknown }>('/practitioners/register', payload, { timeoutMs: 90_000 });
+    const res = options.registrationToken
+      ? await api.post<{ practitioner: { id: string }; profile: unknown }>('/practitioners/register/pending', payload, {
+          auth: false,
+          headers: { 'x-registration-token': options.registrationToken },
+          timeoutMs: 90_000,
+        })
+      : await api.post<{ practitioner: { id: string }; profile: unknown }>('/practitioners/register', payload, { timeoutMs: 90_000 });
     return { data: { success: true, practitionerId: res.practitioner?.id } as CreatePractitionerResponse, error: null };
   } catch (e) {
     if (e instanceof ApiError) {

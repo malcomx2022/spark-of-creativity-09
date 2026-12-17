@@ -59,6 +59,19 @@ export class PractitionersService {
   // ---------------------------------------------------------------------------
   // Inscription atomique (ex create-practitioner-account)
   // ---------------------------------------------------------------------------
+  /**
+   * Dossier envoyé à l'inscription, avant la confirmation de l'e-mail (jeton de POST /auth/register).
+   * Réservé à un compte créé comme praticien ; même création atomique et idempotente que register().
+   */
+  async registerBeforeEmailVerification(userId: string, dto: RegisterPractitionerDto) {
+    const user = await this.database.runAs(SERVICE_CONTEXT, (trx) =>
+      trx.selectFrom('users').select(['raw_user_meta_data', 'deleted_at']).where('id', '=', userId).executeTakeFirst(),
+    );
+    const meta = (user?.raw_user_meta_data ?? {}) as Record<string, unknown>;
+    if (!user || user.deleted_at || meta['user_type'] !== 'practitioner') throw new ForbiddenException("Ce compte n'a pas été créé comme compte praticien");
+    return this.register(userId, dto);
+  }
+
   async register(userId: string, dto: RegisterPractitionerDto) {
     const phone = normalizeAccountPhone(dto.practitioner.phone);
     const profilePhone = normalizeAccountPhone(dto.profile.phone);

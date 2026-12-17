@@ -105,6 +105,12 @@ export class AdminController {
     return this.admin.listPatients(q);
   }
 
+  @Get('users/incomplete-practitioners')
+  @ApiOperation({ summary: 'Inscriptions praticien non finalisées : compte praticien sans fiche, ni patient ni praticien' })
+  incompletePractitioners(@Query(new ZodValidationPipe(usersQuerySchema)) q: UsersQuery) {
+    return this.admin.listIncompletePractitioners(q);
+  }
+
   @Get('users/patients/:id')
   patient(@Param('id', ParseUUIDPipe) id: string) {
     return this.admin.getPatient(id);
