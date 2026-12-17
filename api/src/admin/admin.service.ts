@@ -26,6 +26,9 @@ function tempPassword(): string {
  * Différence assumée : « désactiver » un administrateur retire ses rôles et ses sessions au lieu de
  * supprimer le compte (l'Edge Function supprimait l'utilisateur).
  */
+/** Compte créé comme praticien ou coach (métadonnées d'inscription), même règle que RoleResolverService. */
+const INCOMPLETE_PRACTITIONER = sql<boolean>`(coalesce(users.raw_user_meta_data->>'user_type', '') in ('practitioner', 'coach_sportif') or coalesce(users.raw_user_meta_data->>'practitioner_type', '') = 'coach_sportif')`;
+
 @Injectable()
 export class AdminService {
   constructor(private readonly database: DatabaseService, private readonly audit: AuditService, private readonly reviewsService: ReviewsService, @Inject(APP_CONFIG) private readonly config: AppConfig) {}
@@ -137,12 +140,40 @@ export class AdminService {
         .innerJoin('users', 'users.id', 'profiles.id')
         .where((eb) => eb.not(eb.exists(eb.selectFrom('user_roles').select('id').whereRef('user_roles.user_id', '=', 'profiles.id'))))
         .where((eb) => eb.not(eb.exists(eb.selectFrom('practitioners').select('id').whereRef('practitioners.user_id', '=', 'profiles.id'))))
-        // Praticien inscrit sans fiche finalisée (incomplete_practitioner du RoleResolverService) : pas un patient.
-        .where(sql<boolean>`coalesce(users.raw_user_meta_data->>'user_type', '') not in ('practitioner', 'coach_sportif')`)
-        .where(sql<boolean>`coalesce(users.raw_user_meta_data->>'practitioner_type', '') <> 'coach_sportif'`);
+        // Praticien inscrit sans fiche finalisée : listé par listIncompletePractitioners(), pas comme patient.
+        .where(sql<boolean>`not ${INCOMPLETE_PRACTITIONER}`);
       if (q.search) base = base.where((eb) => eb.or([eb('profiles.full_name', 'ilike', `%${q.search}%`), eb('profiles.phone', 'ilike', `%${q.search}%`), eb('users.email', 'ilike', `%${q.search}%`)]));
       const count = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
       const data = await base.selectAll('profiles').select(['users.email', 'users.last_sign_in_at', 'users.banned_until']).orderBy('profiles.created_at', 'desc').offset(q.page * q.limit).limit(q.limit).execute();
+      return { data, count: Number(count.n) };
+    });
+  }
+
+  /**
+   * Inscriptions praticien non finalisées (incomplete_practitioner du RoleResolverService) : compte créé
+   * comme praticien, sans fiche practitioners ni rôle admin. Ni patients ni praticiens : liste à part.
+   */
+  async listIncompletePractitioners(q: UsersQuery) {
+    return this.database.runAs(SERVICE_CONTEXT, async (trx) => {
+      let base = trx
+        .selectFrom('profiles')
+        .innerJoin('users', 'users.id', 'profiles.id')
+        .where('users.deleted_at', 'is', null)
+        .where((eb) => eb.not(eb.exists(eb.selectFrom('user_roles').select('id').whereRef('user_roles.user_id', '=', 'profiles.id'))))
+        .where((eb) => eb.not(eb.exists(eb.selectFrom('practitioners').select('id').whereRef('practitioners.user_id', '=', 'profiles.id'))))
+        .where(INCOMPLETE_PRACTITIONER);
+      if (q.search) base = base.where((eb) => eb.or([eb('profiles.full_name', 'ilike', `%${q.search}%`), eb('profiles.phone', 'ilike', `%${q.search}%`), eb('users.email', 'ilike', `%${q.search}%`)]));
+      const count = await base.select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+      const data = await base
+        .select([
+          'profiles.id', 'profiles.full_name', 'profiles.phone', 'profiles.created_at', 'users.email', 'users.last_sign_in_at', 'users.banned_until',
+          sql<string | null>`coalesce(nullif(users.raw_user_meta_data->>'practitioner_type', ''), case when users.raw_user_meta_data->>'user_type' = 'coach_sportif' then 'coach_sportif' end)`.as('practitioner_type'),
+          sql<boolean>`users.email_verified_at is not null`.as('email_verified'),
+        ])
+        .orderBy('profiles.created_at', 'desc')
+        .offset(q.page * q.limit)
+        .limit(q.limit)
+        .execute();
       return { data, count: Number(count.n) };
     });
   }

@@ -137,6 +137,13 @@ describe('Admin (e2e)', () => {
     // Praticien inscrit dont la fiche n'est pas encore créée : absent de la liste des patients.
     const pending = await app.inject({ method: 'GET', url: `/api/admin/users/patients?search=${encodeURIComponent(emails.pendingDoc)}`, headers: auth('finance') });
     expect(pending.json().count).toBe(0);
+    // … mais listé dans les inscriptions à finaliser, avec sa profession.
+    const incomplete = await app.inject({ method: 'GET', url: `/api/admin/users/incomplete-practitioners?search=${encodeURIComponent(emails.pendingDoc)}`, headers: auth('finance') });
+    expect(incomplete.statusCode).toBe(200);
+    expect(incomplete.json().count).toBe(1);
+    expect(incomplete.json().data[0]).toMatchObject({ id: userIds['pendingDoc'], email: emails.pendingDoc, practitioner_type: 'medecin', email_verified: true });
+    const notIncomplete = await app.inject({ method: 'GET', url: `/api/admin/users/incomplete-practitioners?search=${encodeURIComponent(emails.victim)}`, headers: auth('finance') });
+    expect(notIncomplete.json().count).toBe(0);
     const one = await app.inject({ method: 'GET', url: `/api/admin/users/patients/${userIds['victim']}`, headers: auth('finance') });
     expect(one.json()).toMatchObject({ email: emails.victim, addresses: [], emergency_contacts: [], medical_profile: null });
     expect((await app.inject({ method: 'GET', url: '/api/admin/users/practitioners', headers: auth('finance') })).statusCode).toBe(200);
