@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="120" cy="92" r="72" fill="#EEF7FC"/>
+  <circle cx="148" cy="70" r="30" fill="#E4F7EE"/>
+  <path d="M40 152h160" stroke="#D3E9F5" stroke-width="3"/>
+  <!-- Recherche sans résultat : loupe sur un repère de carte -->
+  <path d="M46 132l30-12 34 12 34-12 30 12" stroke="#B9DDF0" stroke-width="3" stroke-dasharray="2 8"/>
+  <path d="M100 44a22 22 0 0 1 22 22c0 18-22 40-22 40S78 84 78 66a22 22 0 0 1 22-22z" fill="#66D995" stroke="#12724F" stroke-width="3"/>
+  <circle cx="100" cy="66" r="8" fill="#FFFFFF"/>
+  <circle cx="148" cy="96" r="28" fill="#FFFFFF" fill-opacity=".7" stroke="#0172AB" stroke-width="5"/>
+  <path d="M168 116l20 20" stroke="#054A75" stroke-width="9"/>
+</svg>

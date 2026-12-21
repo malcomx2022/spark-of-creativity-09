@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="120" cy="92" r="72" fill="#EEF7FC"/>
+  <circle cx="148" cy="70" r="30" fill="#E4F7EE"/>
+  <path d="M40 152h160" stroke="#D3E9F5" stroke-width="3"/>
+  <!-- Succès (inscription, paiement confirmé) : maison et coche -->
+  <path d="M62 152V100l44-32 44 32v52z" fill="#FFFFFF" stroke="#0172AB" stroke-width="3"/>
+  <path d="M94 152v-28h24v28" fill="#E3F1FA" stroke="#0172AB" stroke-width="3"/>
+  <circle cx="164" cy="82" r="28" fill="#66D995" stroke="#12724F" stroke-width="3"/>
+  <path d="M151 82l9 9 18-18" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M50 60l4 4M200 128l5 3M196 46l6-2" stroke="#F7C843" stroke-width="4"/>
+</svg>

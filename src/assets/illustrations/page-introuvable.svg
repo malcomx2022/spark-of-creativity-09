@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <!-- 404 : chemin en pointillés qui s'égare avant d'atteindre la maison -->
+  <circle cx="160" cy="112" r="92" fill="#EEF7FC"/>
+  <circle cx="214" cy="78" r="40" fill="#E4F7EE"/>
+  <path d="M30 186h260" stroke="#D3E9F5" stroke-width="3"/>
+  <path d="M52 176c40-6 30-46 70-50s28 40 60 34 6-48 30-62" stroke="#3A82C4" stroke-width="3" stroke-dasharray="2 9"/>
+  <circle cx="52" cy="176" r="7" fill="#0172AB"/>
+  <path d="M206 98l10 10M216 98l-10 10" stroke="#054A75" stroke-width="4"/>
+  <path d="M232 186v-46l28-20 28 20v46z" fill="#FFFFFF" stroke="#0172AB" stroke-width="3"/>
+  <path d="M252 186v-20h16v20" fill="#66D995" stroke="#12724F" stroke-width="3"/>
+  <circle cx="74" cy="52" r="14" fill="#F7C843" fill-opacity=".55"/>
+</svg>

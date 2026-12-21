@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="120" cy="92" r="72" fill="#EEF7FC"/>
+  <circle cx="148" cy="70" r="30" fill="#E4F7EE"/>
+  <path d="M40 152h160" stroke="#D3E9F5" stroke-width="3"/>
+  <!-- Paiements : téléphone de paiement mobile et reçu -->
+  <rect x="80" y="38" width="56" height="104" rx="10" fill="#FFFFFF" stroke="#0172AB" stroke-width="3"/>
+  <path d="M100 46h16" stroke="#B9DDF0" stroke-width="3"/>
+  <rect x="90" y="58" width="36" height="28" rx="4" fill="#E3F1FA"/>
+  <path d="M100 72l6 6 12-12" stroke="#0172AB" stroke-width="3"/>
+  <path d="M92 98h32M92 110h22" stroke="#B9DDF0" stroke-width="4"/>
+  <path d="M140 72h42v70l-7-5-7 5-7-5-7 5-7-5-7 5z" fill="#BDEFD8" stroke="#12724F" stroke-width="3"/>
+  <path d="M150 90h22M150 104h22M150 118h12" stroke="#12724F" stroke-width="3"/>
+</svg>

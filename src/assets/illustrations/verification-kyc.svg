@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="120" cy="92" r="72" fill="#EEF7FC"/>
+  <circle cx="148" cy="70" r="30" fill="#E4F7EE"/>
+  <path d="M40 152h160" stroke="#D3E9F5" stroke-width="3"/>
+  <!-- Vérification praticien (KYC en attente) : carte professionnelle et horloge -->
+  <rect x="50" y="58" width="104" height="70" rx="8" fill="#FFFFFF" stroke="#0172AB" stroke-width="3"/>
+  <circle cx="78" cy="86" r="12" fill="#E3F1FA" stroke="#3A82C4" stroke-width="3"/>
+  <path d="M66 112a12 10 0 0 1 24 0" stroke="#3A82C4" stroke-width="3"/>
+  <path d="M100 80h40M100 94h40M100 108h26" stroke="#B9DDF0" stroke-width="4"/>
+  <circle cx="164" cy="118" r="26" fill="#BDEFD8" stroke="#12724F" stroke-width="3"/>
+  <path d="M164 104v14l10 6" stroke="#12724F" stroke-width="3"/>
+</svg>
