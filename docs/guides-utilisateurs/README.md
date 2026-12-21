@@ -2,8 +2,8 @@
 
 Guides d'utilisation de la plateforme, par profil, illustrés de captures d'écran de l'application
 réelle. État au 9 décembre 2026 (branche principale, après les correctifs du prix minimum, du calendrier et des notes de soin).
-Captures régénérées le 21 décembre 2026 ; chaque capture est citée par un guide, sauf deux listes
-de conversations sur bureau (voir ci-dessous).
+Captures régénérées le 21 décembre 2026 ; chaque capture est citée par un guide, sauf
+`captures/bureau/patient-08-messages.png` (voir ci-dessous).
 
 | Guide | Public | Contenu |
 |---|---|---|
@@ -38,9 +38,8 @@ Particularités dues à l'environnement local, sans effet sur l'application publ
   de capture peut les afficher au format anglais (mm/dd/yyyy, AM/PM) ;
 - le catalogue Academy est vide (client Akambi simulé).
 
-`captures/bureau/patient-08-messages.png` et `captures/bureau/praticien-07-messages.png` ne sont pas
-citées : l'en-tête fixe de la page apparaît au milieu de l'image. Les guides utilisent à leur place
-les captures de conversation (`patient-08b-conversation`, `praticien-07b-conversation`).
+`captures/bureau/patient-08-messages.png` n'est pas citée : la première conversation s'ouvrant
+d'elle-même, elle est identique à `patient-08b-conversation`, utilisée dans le guide patient.
 
 ### Régénérer les captures
 

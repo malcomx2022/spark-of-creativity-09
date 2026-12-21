@@ -167,6 +167,8 @@ détail et permet de la télécharger.
 
 ## 11. Messages
 
+![Liste des conversations](captures/bureau/praticien-07-messages.png)
+
 ![Messagerie praticien](captures/bureau/praticien-07b-conversation.png)
 
 Une conversation par rendez-vous ; les messages arrivent en temps réel. **Entrée** envoie,
