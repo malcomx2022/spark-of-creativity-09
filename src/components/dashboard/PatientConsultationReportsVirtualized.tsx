@@ -13,6 +13,8 @@ import type { jsPDF } from 'jspdf';
 import { loadPdf } from '@/lib/pdf';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 interface Report {
   id: string;
@@ -352,7 +354,7 @@ export function PatientConsultationReportsVirtualized({
       {filteredReports.length === 0 && (
         <Card>
           <CardContent className="py-8 text-center">
-            <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <Illustration src={emptySearchIllustration} className="mb-4" />
             <p className="text-muted-foreground">
               {searchQuery ? `Aucun rapport trouvé pour "${searchQuery}"` : 'Aucun rapport correspondant aux filtres'}
             </p>

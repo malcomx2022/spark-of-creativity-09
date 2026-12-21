@@ -24,6 +24,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import { getCategoryLabel } from '@/lib/practitioner-categories';
 import { useSearchActivityLog } from '@/hooks/useSearchActivityLog';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
@@ -404,7 +406,7 @@ export default function PractitionerSearch() {
                 <Card>
                   <CardContent className="p-6">
                     <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                      <AlertCircle className="h-12 w-12" />
+                      <Illustration src={emptySearchIllustration} />
                       <p>Aucun praticien disponible pour le moment.</p>
                     </div>
                   </CardContent>
@@ -413,7 +415,7 @@ export default function PractitionerSearch() {
                 <Card>
                   <CardContent className="p-6">
                     <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                      <AlertCircle className="h-12 w-12" />
+                      <Illustration src={emptySearchIllustration} />
                       <div className="text-center">
                         <p className="font-semibold">Aucun praticien trouvé</p>
                         <p className="text-sm mt-1">
@@ -514,7 +516,7 @@ export default function PractitionerSearch() {
                   ) : !mapboxToken ? (
                     <div className="flex items-center justify-center h-full text-muted-foreground">
                       <div className="text-center">
-                        <MapPin className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                        <Illustration src={emptySearchIllustration} className="mb-2" />
                         <p className="text-sm">Carte non disponible</p>
                         <p className="text-xs mt-1">Configuration Mapbox requise</p>
                       </div>

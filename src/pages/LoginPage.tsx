@@ -4,12 +4,15 @@ import { ArrowLeft, User, Stethoscope } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
 import Header from "@/components/Header";
 import { navigateToHome } from "@/lib/auth-navigation";
+import { BackgroundMotif } from "@/components/Illustration";
+import circlesMotif from "@/assets/illustrations/motif-cercles.svg";
 
 export default function LoginPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 via-background to-secondary/10">
+    <div className="relative isolate min-h-screen bg-gradient-to-br from-primary-glow/20 via-background to-secondary/10">
+      <BackgroundMotif src={circlesMotif} />
       <Header />
 
       <main className="pt-24 pb-12">

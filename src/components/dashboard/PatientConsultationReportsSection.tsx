@@ -3,11 +3,13 @@ import { ROUTES } from '@/lib/routes';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Loader2, Calendar } from 'lucide-react';
+import { Loader2, Calendar } from 'lucide-react';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { usePatientConsultationReports } from '@/hooks/useConsultationReports';
 import { PatientConsultationReportsVirtualized } from './PatientConsultationReportsVirtualized';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Illustration } from '@/components/Illustration';
+import emptyDocumentsIllustration from '@/assets/illustrations/vide-documents.svg';
 
 export function PatientConsultationReportsSection() {
   const navigate = useNavigate();
@@ -57,7 +59,7 @@ export function PatientConsultationReportsSection() {
     return (
       <Card>
         <CardContent className="flex flex-col items-center justify-center py-12">
-          <FileText className="h-12 w-12 text-muted-foreground mb-4" />
+          <Illustration src={emptyDocumentsIllustration} className="mb-4" />
           <p className="text-muted-foreground mb-2">Aucun rapport de consultation disponible</p>
           <p className="text-sm text-muted-foreground mb-4">
             Les rapports apparaîtront ici après vos consultations avec un praticien.

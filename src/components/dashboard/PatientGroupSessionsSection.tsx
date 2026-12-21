@@ -16,6 +16,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 // ✅ CORRECTION P1 #6: Utiliser le widget de retry au lieu de RegisterSessionDialog
 import { RetryGroupSessionPaymentWidget } from "@/components/coach/RetryGroupSessionPaymentWidget";
+import { Illustration } from "@/components/Illustration";
+import emptySearchIllustration from "@/assets/illustrations/vide-recherche.svg";
+import emptySessionsIllustration from "@/assets/illustrations/vide-seances.svg";
 
 // Traductions des statuts
 const SESSION_STATUS_LABELS: Record<string, string> = {
@@ -190,7 +193,7 @@ export function PatientGroupSessionsSection() {
           <CardDescription>Vos inscriptions aux séances de coaching</CardDescription>
         </CardHeader>
         <CardContent className="py-12 text-center">
-          <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <Illustration src={emptySessionsIllustration} className="mb-4" />
           <p className="text-muted-foreground mb-4">
             Vous n'êtes inscrit à aucune séance de groupe pour le moment
           </p>
@@ -390,7 +393,7 @@ export function PatientGroupSessionsSection() {
       {searchQuery && filteredSessions.length === 0 && (
         <Card>
           <CardContent className="py-8 text-center">
-            <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <Illustration src={emptySearchIllustration} className="mb-4" />
             <p className="text-muted-foreground">Aucune séance trouvée pour "{searchQuery}"</p>
             <Button variant="link" onClick={() => setSearchQuery('')} className="mt-2">
               Effacer la recherche

@@ -11,6 +11,8 @@ import { getDashboardPathFromAuth } from "@/lib/dashboardNavigation";
 import { AUTH_MESSAGES } from "@/lib/auth-constants";
 import { navigateToLogin } from "@/lib/auth-navigation";
 import { postLoginPath } from '@/lib/return-path';
+import { BackgroundMotif } from "@/components/Illustration";
+import circlesMotif from "@/assets/illustrations/motif-cercles.svg";
 
 export default function VerifyOTP() {
   const navigate = useNavigate();
@@ -112,7 +114,8 @@ export default function VerifyOTP() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+    <div className="relative isolate min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+      <BackgroundMotif src={circlesMotif} />
       <Header />
 
       <main className="pt-24 pb-12">

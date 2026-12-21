@@ -16,6 +16,8 @@ import { usePatientCareNotes } from '@/hooks/usePatientCareNotes';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { CareNoteDetailDialog } from './CareNoteDetailDialog';
+import { Illustration } from '@/components/Illustration';
+import emptyDocumentsIllustration from '@/assets/illustrations/vide-documents.svg';
 
 interface CareNote {
   id: string;
@@ -69,7 +71,7 @@ export function PatientCareNotesSection() {
     return (
       <Card>
         <CardContent className="flex flex-col items-center justify-center py-12">
-          <FileText className="h-12 w-12 text-muted-foreground mb-4" />
+          <Illustration src={emptyDocumentsIllustration} className="mb-4" />
           <p className="text-muted-foreground">Aucune note de soin partagée</p>
           <p className="text-sm text-muted-foreground mt-2">
             Les notes partagées par vos praticiens apparaîtront ici

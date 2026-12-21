@@ -18,6 +18,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { SUPPORT_EMAIL } from '@/lib/contact';
+import { Illustration } from "@/components/Illustration";
+import emptyDocumentsIllustration from "@/assets/illustrations/vide-documents.svg";
 
 // Composant pour visualiser les documents (PDF ou Image)
 function DocumentViewer({ url, name }: { url: string; name: string }) {
@@ -622,7 +624,7 @@ export function DocumentsSection({ practitionerData }: DocumentsSectionProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredDocuments.length === 0 ? (
               <div className="col-span-full flex flex-col items-center justify-center py-8 text-muted-foreground">
-                <FileText className="h-12 w-12 mb-4 opacity-50" />
+                <Illustration src={emptyDocumentsIllustration} className="mb-4" />
                 <p className="text-sm">Aucun document trouvé avec ce filtre</p>
                 <Button
                   variant="link"

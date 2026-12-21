@@ -54,6 +54,8 @@ import { normalizePhoneNumber } from '@/lib/phone-utils';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { BENIN_LOCAL_NUMBER_LENGTHS, BENIN_MOBILE_MONEY_PATTERN } from '@/lib/fedapay-phone';
 import { BENIN_PHONE_PLACEHOLDER } from '@/lib/benin-phone';
+import { Illustration } from '@/components/Illustration';
+import emptyPaymentsIllustration from '@/assets/illustrations/vide-paiements.svg';
 
 // Helper pour échapper les valeurs CSV
 const escapeCSV = (value: unknown): string => {
@@ -433,7 +435,7 @@ export function PaymentsSection() {
             </div>
           ) : filteredPayments.length === 0 ? (
             <div className="text-center py-8">
-              <CreditCard className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <Illustration src={emptyPaymentsIllustration} className="mb-4" />
               <p className="text-muted-foreground">
                 {searchQuery ? 'Aucun paiement trouvé pour cette recherche' : 'Aucun paiement enregistré'}
               </p>

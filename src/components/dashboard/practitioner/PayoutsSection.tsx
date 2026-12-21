@@ -20,6 +20,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SUPPORT_EMAIL } from '@/lib/contact';
 import { EARNED_PAYMENT_STATUSES, withoutRefunds } from '@/lib/payment-earnings';
+import { Illustration } from "@/components/Illustration";
+import emptyPaymentsIllustration from "@/assets/illustrations/vide-paiements.svg";
 
 interface PayoutsSectionProps {
   practitionerId: string;
@@ -902,7 +904,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
                       <TableRow>
                         <TableCell colSpan={7}>
                           <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                            <DollarSign className="h-12 w-12 mb-4 opacity-30" />
+                            <Illustration src={emptyPaymentsIllustration} className="mb-4" />
                             <p className="text-sm font-medium">Aucun paiement trouvé</p>
                             <p className="text-xs mt-1">Les paiements apparaîtront ici après vos consultations</p>
                           </div>
@@ -1005,7 +1007,7 @@ export default function PayoutsSection({ practitionerId }: PayoutsSectionProps) 
                       <TableRow>
                         <TableCell colSpan={6}>
                           <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                            <Wallet className="h-12 w-12 mb-4 opacity-30" />
+                            <Illustration src={emptyPaymentsIllustration} className="mb-4" />
                             <p className="text-sm font-medium">Aucun reversement trouvé</p>
                             <p className="text-xs mt-1">Les reversements apparaîtront ici une fois votre solde disponible</p>
                           </div>

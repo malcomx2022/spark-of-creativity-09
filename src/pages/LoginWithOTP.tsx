@@ -13,6 +13,8 @@ import { getDashboardPathForUser, getDashboardPathFromAuth } from '@/lib/dashboa
 import { MessageSquare, Phone, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { postLoginPath } from '@/lib/return-path';
+import { BackgroundMotif } from "@/components/Illustration";
+import circlesMotif from "@/assets/illustrations/motif-cercles.svg";
 
 type OTPChannel = 'sms' | 'whatsapp' | 'call';
 
@@ -111,7 +113,8 @@ export default function LoginWithOTP() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+    <div className="relative isolate min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+      <BackgroundMotif src={circlesMotif} />
       <Header />
       <main className="pt-24 pb-12">
         <div className="container max-w-md mx-auto px-4">

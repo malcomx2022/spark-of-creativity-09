@@ -24,6 +24,8 @@ import { usePractitionerAppointments } from '@/hooks/useAppointments';
 import { AppointmentSelectionDialog } from './AppointmentSelectionDialog';
 import { ConsultationReportFormDialog } from './ConsultationReportFormDialog';
 import { ConsultationReportDetailDialog } from './ConsultationReportDetailDialog';
+import { Illustration } from '@/components/Illustration';
+import emptyDocumentsIllustration from '@/assets/illustrations/vide-documents.svg';
 
 const SEVERITY_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
   urgent: { label: 'Urgent', color: 'text-red-700', bgColor: 'bg-red-100 border-red-500' },
@@ -335,7 +337,7 @@ export const ConsultationReportSection = ({ practitionerId }: ConsultationReport
         <CardContent className="space-y-4">
         {filteredReports.length === 0 ? (
           <div className="text-center py-12">
-            <ClipboardList className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+            <Illustration src={emptyDocumentsIllustration} className="mb-3" />
             {searchQuery || severityFilter !== 'all' ? (
               <>
                 <p className="text-muted-foreground">Aucun rapport ne correspond à vos critères</p>

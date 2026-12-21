@@ -32,6 +32,9 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import type { CreateAppointmentData } from "@/types/appointment";
 import { toast } from "@/hooks/use-toast";
+import { Illustration } from "@/components/Illustration";
+import emptySearchIllustration from "@/assets/illustrations/vide-recherche.svg";
+import emptySessionsIllustration from "@/assets/illustrations/vide-seances.svg";
 
 export default function CoachSearch() {
   const navigate = useNavigate();
@@ -224,7 +227,7 @@ export default function CoachSearch() {
             {availableSessions.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center">
-                  <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <Illustration src={emptySessionsIllustration} className="mb-4" />
                   <p className="text-muted-foreground">
                     Aucune séance de groupe disponible pour le moment
                   </p>
@@ -343,7 +346,7 @@ export default function CoachSearch() {
             {filteredCoaches.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center">
-                  <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <Illustration src={emptySearchIllustration} className="mb-4" />
                   <p className="text-muted-foreground">
                     Aucun coach disponible dans cette zone
                   </p>

@@ -2,10 +2,11 @@ import { groupSessionAwaitingClosure, orderCoachSessions, type GroupSessionRow }
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users } from "lucide-react";
 import { GroupSessionCard } from "@/components/coach/GroupSessionCard";
 import { CreateGroupSessionDialog } from "@/components/coach/CreateGroupSessionDialog";
 import { EditGroupSessionDialog } from "@/components/coach/EditGroupSessionDialog";
+import { Illustration } from "@/components/Illustration";
+import emptySessionsIllustration from "@/assets/illustrations/vide-seances.svg";
 
 interface SessionsTabProps {
   coach: { id: string };
@@ -132,7 +133,7 @@ export default function SessionsTab({
       ) : (
         <Card>
           <CardContent className="py-12 text-center">
-            <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <Illustration src={emptySessionsIllustration} className="mb-4" />
             <p className="text-muted-foreground mb-2 font-semibold">
               {emptyState.title}
             </p>

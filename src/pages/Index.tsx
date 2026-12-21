@@ -11,6 +11,9 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import UserTypeCard from "@/components/UserTypeCard";
 import heroImage from "@/assets/visuels/accueil-soin-domicile.webp";
+import circlesMotif from "@/assets/illustrations/motif-cercles.svg";
+import circlesMotifDark from "@/assets/illustrations/motif-cercles-sombre.svg";
+import { BackgroundMotif } from "@/components/Illustration";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { getDashboardPathForUser } from "@/lib/dashboardNavigation";
 import { api } from "@/lib/api";
@@ -288,7 +291,9 @@ const Index = () => {
 
       {/* User Type Selection */}
       {!user && (
-        <section id="services" className="py-12 md:py-16 bg-white/50 px-4 sm:px-6" aria-label="Choisissez votre profil">
+        <section id="services" className="relative isolate overflow-hidden py-12 md:py-16 bg-white/50 px-4 sm:px-6" aria-label="Choisissez votre profil">
+          {/* Lot P2 (docs/design/01) : motif de cercles du logo en fond. */}
+          <BackgroundMotif src={circlesMotif} />
           <div className="container mx-auto">
             <div className="text-center mb-12">
               <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
@@ -499,7 +504,9 @@ const Index = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-12 md:py-16 gradient-hero px-4 sm:px-6">
+      <section className="relative isolate overflow-hidden py-12 md:py-16 gradient-hero px-4 sm:px-6">
+        {/* Lot P2 : cercles blancs à 6–8 % d'opacité, le texte blanc garde son contraste. */}
+        <BackgroundMotif src={circlesMotifDark} />
         <div className="container mx-auto text-center">
           <div className="max-w-3xl mx-auto space-y-6 md:space-y-8">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white">
