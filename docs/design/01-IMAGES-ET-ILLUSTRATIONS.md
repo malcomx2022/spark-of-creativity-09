@@ -128,6 +128,9 @@ Scènes éditoriales (`src/assets/visuels/`, générées, voir `SOURCES.md`) :
   `prefers-reduced-motion`.
 - Pas de nouvelle dépendance : `<img>` et `background-image` suffisent.
 
+Aperçu des emplacements du lot P1 (maquette statique, pas une capture de l'application) :
+`apercu-lot-p1.jpg`.
+
 ## 6. Plan de validation en préproduction
 
 1. Lot P1 sur une branche dédiée : hero, connexion patient/praticien, services (3 vignettes),
@@ -142,4 +145,4 @@ Scènes éditoriales (`src/assets/visuels/`, générées, voir `SOURCES.md`) :
 
 | Date | Étape | Résultat |
 |---|---|---|
-| 21/12/2026 | Audit des écrans, 13 illustrations SVG, 7 scènes éditoriales générées | Livré dans le dépôt, non intégré au code ; validation préprod à faire |
+| 21/12/2026 | Audit des écrans, 13 illustrations SVG, 7 scènes éditoriales générées (hero régénéré après relecture), maquette `apercu-lot-p1.jpg` | Livré dans le dépôt, **non intégré au code** ; intégration du lot P1 puis validation préprod à faire |
