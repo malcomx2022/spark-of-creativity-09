@@ -112,7 +112,9 @@ informations alimentent votre fiche dans la recherche de coachs.
 
 - **Notifications** : inscriptions, paiements, messages ; réglage des canaux et du push.
 - **Support** : **Nouveau ticket** pour toute question à l'équipe.
-- **Messages** : conversations avec les patients de vos rendez-vous individuels, en temps réel.
+- **Messages** : conversations avec les patients de vos rendez-vous individuels, en temps réel ;
+  mêmes compteurs (**Conversations**, **Non lus**, **Avec non lus**), recherche et filtre que
+  l'espace praticien (voir le [guide praticien](03-GUIDE-PRATICIEN.md#11-messages)).
 
 ## 9. Sur téléphone
 
