@@ -19,6 +19,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 // Labels français pour les statuts
 const STATUS_LABELS: Record<string, string> = {
@@ -426,6 +428,7 @@ export function OTPManagementSection() {
                 </div>
               ) : paginatedAttempts.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   {hasActiveFilters ? 'Aucune tentative correspondant aux filtres' : 'Aucune tentative enregistrée'}
                 </div>
               ) : (

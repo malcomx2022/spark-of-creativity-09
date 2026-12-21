@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BookOpen, Shield, Settings, FileText, Loader2, RefreshCw, Filter, Eye, Power, PowerOff, Users, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useState, useMemo } from 'react';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 type ConsentType = 'cgu' | 'charte' | 'partage_donnees' | 'marketing';
 type SystemConfigValue = string | number | boolean | object | null;
@@ -254,6 +256,7 @@ export function ComplianceSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : consentVersions.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   {consentTypeFilter !== 'all' ? 'Aucune version pour ce type' : 'Aucune version de consentement'}
                 </div>
               ) : (
@@ -372,6 +375,7 @@ export function ComplianceSection() {
                 <div className="space-y-4">
                   {systemConfig.length === 0 ? (
                     <div className="text-center py-8 text-muted-foreground">
+                      <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                       Aucune configuration
                     </div>
                   ) : (

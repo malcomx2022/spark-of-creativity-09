@@ -13,6 +13,8 @@ import { MapPin, Star, AlertTriangle, Calendar, RefreshCw, User, Stethoscope } f
 import { toast } from '@/hooks/use-toast';
 import { DisputeThread } from '@/components/DisputeThread';
 import { useState, useMemo, useEffect } from 'react';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 // Status labels in French
 const statusLabels: Record<string, string> = {
@@ -280,6 +282,7 @@ export function OperationsSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : appointments.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucun rendez-vous aujourd'hui
                 </div>
               ) : (
@@ -330,6 +333,7 @@ export function OperationsSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : reviews.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucun avis
                 </div>
               ) : (
@@ -434,6 +438,7 @@ export function OperationsSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : disputes.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucun litige
                 </div>
               ) : (

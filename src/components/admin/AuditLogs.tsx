@@ -11,6 +11,8 @@ import { FileText, Search, RefreshCw, Download, Calendar, User, Activity, Shield
 import { useState, useMemo } from "react";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { toast } from "@/hooks/use-toast";
+import { Illustration } from "@/components/Illustration";
+import emptySearchIllustration from "@/assets/illustrations/vide-recherche.svg";
 
 /** Ligne de GET /admin/audit-logs (nom de l'admin joint, IP partiellement masquée côté API). */
 interface AuditLog {
@@ -436,6 +438,7 @@ export function AuditLogs() {
             </>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
+              <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
               {filterEntity !== 'all' || filterAction !== 'all' || filterAdmin !== 'all' || filterDateFrom || filterDateTo || searchInput
                 ? 'Aucun log correspondant aux filtres'
                 : 'Aucun log trouvé'}

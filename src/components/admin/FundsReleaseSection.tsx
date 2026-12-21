@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, Play, RefreshCw, Clock, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 /** Ligne de GET /admin/finance/held-funds (praticien du rendez-vous aplati). */
 interface HeldPayment {
@@ -190,6 +192,7 @@ export function FundsReleaseSection() {
             <div className="text-center py-8">Chargement...</div>
           ) : heldPayments.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
+              <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
               Aucun fonds en rétention
             </div>
           ) : (

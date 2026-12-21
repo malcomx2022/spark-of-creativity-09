@@ -26,7 +26,7 @@ export function Illustration({ src, className, width = 240, height = 180 }: Illu
       loading="lazy"
       decoding="async"
       draggable={false}
-      className={cn("mx-auto h-auto w-32 sm:w-40 select-none pointer-events-none", className)}
+      className={cn("block mx-auto h-auto w-32 sm:w-40 select-none pointer-events-none", className)}
     />
   );
 }

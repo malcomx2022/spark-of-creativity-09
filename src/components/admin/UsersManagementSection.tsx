@@ -14,6 +14,8 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { PatientDetailsDialog } from './PatientDetailsDialog';
 import { PractitionerDetailsDialog } from './PractitionerDetailsDialog';
 import { PRESSABLE_FOCUS } from '@/lib/pressable';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 /** Lignes de GET /admin/users/patients et /admin/users/practitioners. */
 interface AdminPatientRow {
@@ -215,6 +217,7 @@ export function UsersManagementSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : profiles.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucun patient trouvé
                 </div>
               ) : (
@@ -300,6 +303,7 @@ export function UsersManagementSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : practitioners.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucun praticien trouvé
                 </div>
               ) : (
@@ -402,6 +406,7 @@ export function UsersManagementSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : incomplete.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucune inscription à finaliser
                 </div>
               ) : (
