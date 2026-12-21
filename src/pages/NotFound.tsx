@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, Briefcase, Home, LayoutDashboard, LogIn, Mail, Search, Stethoscope, Users } from "lucide-react";
+import { ArrowLeft, Briefcase, Home, LayoutDashboard, LogIn, Mail, Stethoscope, Users } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
+import { Illustration } from "@/components/Illustration";
+import lostPathIllustration from "@/assets/illustrations/page-introuvable.svg";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { ROUTES } from "@/lib/routes";
 
@@ -41,20 +43,8 @@ const NotFound = () => {
         <div aria-hidden="true" className="pointer-events-none absolute bottom-10 right-0 h-56 w-56 rounded-full bg-secondary/30 blur-3xl" />
 
         <section className="relative mx-auto max-w-2xl text-center" aria-labelledby="not-found-title">
-          <div className="relative mx-auto mb-6 flex w-fit items-center justify-center">
-            <span
-              aria-hidden="true"
-              className="select-none bg-gradient-to-br from-primary via-primary-light to-secondary bg-clip-text text-[7rem] font-extrabold leading-none tracking-tighter text-transparent sm:text-[10rem]"
-            >
-              404
-            </span>
-            <span
-              aria-hidden="true"
-              className="animate-float motion-reduce:[animation:none] absolute -right-4 -top-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-card text-primary shadow-medical ring-1 ring-primary/20 sm:-right-8 sm:h-16 sm:w-16"
-            >
-              <Search className="h-7 w-7 sm:h-8 sm:w-8" />
-            </span>
-          </div>
+          {/* Lot P1 (docs/design/01) : chemin égaré avant la maison, en lieu et place du grand « 404 ». */}
+          <Illustration src={lostPathIllustration} width={320} height={220} className="mb-6 w-56 sm:w-72" />
 
           <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-primary">Erreur 404 · Page introuvable</p>
           <h1 id="not-found-title" className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">

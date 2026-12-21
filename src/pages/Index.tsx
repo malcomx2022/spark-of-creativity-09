@@ -10,7 +10,7 @@ import { Helmet } from "react-helmet-async";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import UserTypeCard from "@/components/UserTypeCard";
-import heroImage from "@/assets/hero-medical.jpg";
+import heroImage from "@/assets/visuels/accueil-soin-domicile.webp";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { getDashboardPathForUser } from "@/lib/dashboardNavigation";
 import { api } from "@/lib/api";
@@ -27,12 +27,12 @@ const HeroImage = () => {
       {!imageError ? (
         <img
           src={heroImage}
-          alt="Soins médicaux à domicile en Afrique - Médecin professionnel à Cotonou"
+          alt="Une infirmière prend la tension d'une patiente âgée dans son salon, à Cotonou"
           className="rounded-2xl shadow-2xl animate-float w-full h-auto"
           loading="eager"
           decoding="async"
-          width="800"
-          height="600"
+          width="1280"
+          height="853"
           fetchPriority="high"
           onError={() => setImageError(true)}
         />

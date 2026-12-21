@@ -7,6 +7,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { MessageSquare, Calendar, Loader2 } from 'lucide-react';
 import { type Conversation } from '@/hooks/useConversations';
 import { Button } from '@/components/ui/button';
+import { Illustration } from '@/components/Illustration';
+import emptyMessagesIllustration from '@/assets/illustrations/vide-messages.svg';
 
 interface ConversationsListProps {
   conversations: Conversation[];
@@ -102,7 +104,7 @@ export function ConversationsList({
         </CardHeader>
         <CardContent>
           <div className="text-center py-12">
-            <MessageSquare className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+            <Illustration src={emptyMessagesIllustration} className="mb-4" />
             {searchQuery ? (
               <>
                 <p className="text-muted-foreground">

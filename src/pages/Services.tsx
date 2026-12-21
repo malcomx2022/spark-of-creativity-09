@@ -4,6 +4,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Stethoscope, Syringe, Activity, Home, Clock, Shield, Users, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import soinsInfirmiersImage from '@/assets/visuels/service-soins-infirmiers.webp';
+import kinesitherapieImage from '@/assets/visuels/service-kinesitherapie.webp';
+import coachImage from '@/assets/visuels/service-coach-plage.webp';
+
+/* Lot P1 (docs/design/01) : trois scènes, légendées par le texte, entre l'introduction et les cartes. */
+const sceneStrip = [
+  { src: soinsInfirmiersImage, caption: 'Soins infirmiers' },
+  { src: kinesitherapieImage, caption: 'Kinésithérapie' },
+  { src: coachImage, caption: 'Coaching sportif' },
+];
 
 export default function Services() {
   const navigate = useNavigate();
@@ -112,6 +122,30 @@ export default function Services() {
           <Button size="lg" onClick={() => navigate('/signup')}>
             Commencer maintenant
           </Button>
+        </section>
+
+        {/* Scènes illustrées : le libellé porte le sens, l'image reste décorative. */}
+        <section aria-label="Nos professionnels à domicile" className="mb-10 sm:mb-14">
+          <ul className="grid grid-cols-3 gap-2 sm:gap-4 md:gap-6">
+            {sceneStrip.map((scene) => (
+              <li key={scene.caption} className="min-w-0">
+                <figure className="overflow-hidden rounded-xl bg-card shadow-medical">
+                  <img
+                    src={scene.src}
+                    alt=""
+                    width={1280}
+                    height={960}
+                    loading="lazy"
+                    decoding="async"
+                    className="block w-full h-auto aspect-[4/3] object-cover"
+                  />
+                  <figcaption className="px-2 py-2 sm:px-4 sm:py-3 text-xs sm:text-sm font-medium text-foreground text-center break-words">
+                    {scene.caption}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Services Grid */}
