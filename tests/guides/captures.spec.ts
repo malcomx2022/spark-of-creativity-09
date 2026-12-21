@@ -37,7 +37,9 @@ async function shotPanel(page: Page, info: TestInfo, name: string) {
   mkdirSync(dir, { recursive: true });
   const panel = page.getByRole('tabpanel').filter({ visible: true }).first();
   if (info.project.name === 'bureau') {
-    await panel.screenshot({ path: join(dir, `${name}.png`), animations: 'disabled', caret: 'hide' });
+    // L'en-tête fixe n'appartient pas au module : quand la page a défilé (messagerie qui descend au
+    // dernier message), il s'incrusterait au milieu de l'image du panneau.
+    await panel.screenshot({ path: join(dir, `${name}.png`), animations: 'disabled', caret: 'hide', style: 'header.app-header { visibility: hidden !important; }' });
   } else {
     // Sous l'en-tête collant, sinon il masque le haut du module.
     await panel.evaluate((el) => {
