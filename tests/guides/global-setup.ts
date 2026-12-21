@@ -99,10 +99,13 @@ export default async function globalSetup() {
     },
     documents: { idDocument: pdf, diploma: pdf },
   }, tok.coach);
+  // Diplômes affichés sur le profil : saisis avant la validation, car le KYC validé les verrouille
+  // (api/src/practitioners/kyc-lock.ts, document 15 §102).
+  await call('PATCH', '/practitioners/me', { diplomas: ['Doctorat en médecine (FSS Cotonou)'] }, tok.practitioner);
   for (const id of [doc.practitioner.id, coachPr.practitioner.id]) await post(`/admin/kyc/${id}/decision`, { status: 'approved' }, tok.admin);
 
-  // En ligne (reçoivent des demandes) ; diplômes affichés sur le profil.
-  await call('PATCH', '/practitioners/me', { available: true, isOnline: true, diplomas: ['Doctorat en médecine (FSS Cotonou)'] }, tok.practitioner);
+  // En ligne (reçoivent des demandes).
+  await call('PATCH', '/practitioners/me', { available: true, isOnline: true }, tok.practitioner);
   await call('PATCH', '/practitioners/me', { available: true, isOnline: true }, tok.coach);
 
   // Disponibilités hebdomadaires (lundi = 1) et une absence, coordonnées de reversement, tarifs.
