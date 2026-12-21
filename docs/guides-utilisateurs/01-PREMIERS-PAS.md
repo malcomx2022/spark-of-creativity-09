@@ -121,3 +121,21 @@ l'historique des échanges.
 | Accueil sur téléphone | Menu de recherche |
 |---|---|
 | ![Accueil sur téléphone](captures/mobile/public-01-accueil.png) | ![Trouver un praticien sur téléphone](captures/mobile/public-04-recherche-praticiens.png) |
+
+Les autres pages publiques sur téléphone :
+
+| Services | Évaluation de l'urgence | Trouver un coach |
+|---|---|---|
+| ![Services sur téléphone](captures/mobile/public-02-services.png) | ![Évaluation de l'urgence sur téléphone](captures/mobile/public-03-triage.png) | ![Trouver un coach sur téléphone](captures/mobile/public-05-recherche-coachs.png) |
+
+| Choix du type de compte | Inscription patient | Inscription praticien |
+|---|---|---|
+| ![Choix du type de compte sur téléphone](captures/mobile/public-06-inscription-choix.png) | ![Inscription patient sur téléphone](captures/mobile/public-07-inscription-patient.png) | ![Inscription praticien sur téléphone](captures/mobile/public-08-inscription-praticien.png) |
+
+| Connexion par SMS | Connexion patient | Connexion praticien |
+|---|---|---|
+| ![Connexion par SMS sur téléphone](captures/mobile/public-09-connexion-otp.png) | ![Connexion patient sur téléphone](captures/mobile/public-10-connexion-patient.png) | ![Connexion praticien sur téléphone](captures/mobile/public-11-connexion-praticien.png) |
+
+| Mot de passe oublié | Contact |
+|---|---|
+| ![Mot de passe oublié sur téléphone](captures/mobile/public-12-mot-de-passe-oublie.png) | ![Contact sur téléphone](captures/mobile/public-13-contact.png) |

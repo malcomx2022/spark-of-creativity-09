@@ -42,6 +42,8 @@ Quatre compteurs : **patients**, **praticiens**, **rendez-vous** et **revenus**.
 d'ensemble** liste les patients et les praticiens (recherche par nom, pagination) ; une ligne
 ouvre la fiche détaillée de l'utilisateur.
 
+![Liste des utilisateurs](captures/bureau/admin-01-vue-ensemble.png)
+
 Le bouton **Nettoyer les comptes non-test** supprime définitivement les comptes qui ne sont pas des
 comptes de test : il est réservé aux environnements de recette et **refusé par le serveur en
 production**. Ne l'utilisez jamais sans décision de l'équipe.
@@ -190,3 +192,25 @@ ordinateur.
 | Vue d'ensemble | KYC |
 |---|---|
 | ![Vue d'ensemble sur téléphone](captures/mobile/admin-00-accueil.png) | ![KYC sur téléphone](captures/mobile/admin-03-kyc.png) |
+
+Les autres onglets sur téléphone :
+
+| Connexion | Liste des utilisateurs | Admins |
+|---|---|---|
+| ![Connexion sur téléphone](captures/mobile/public-14-connexion-admin.png) | ![Liste des utilisateurs sur téléphone](captures/mobile/admin-01-vue-ensemble.png) | ![Admins sur téléphone](captures/mobile/admin-02-administrateurs.png) |
+
+| Opérations | Finance | Support |
+|---|---|---|
+| ![Opérations sur téléphone](captures/mobile/admin-04-operations.png) | ![Finance sur téléphone](captures/mobile/admin-05-finance.png) | ![Support sur téléphone](captures/mobile/admin-06-support.png) |
+
+| OTP | API | Conformité |
+|---|---|---|
+| ![OTP sur téléphone](captures/mobile/admin-07-otp.png) | ![API sur téléphone](captures/mobile/admin-08-api.png) | ![Conformité sur téléphone](captures/mobile/admin-09-conformite.png) |
+
+| Audit | Webhooks | Recherches |
+|---|---|---|
+| ![Audit sur téléphone](captures/mobile/admin-10-audit.png) | ![Webhooks sur téléphone](captures/mobile/admin-11-webhooks.png) | ![Recherches sur téléphone](captures/mobile/admin-12-recherches.png) |
+
+| Academy |
+|---|
+| ![Academy sur téléphone](captures/mobile/admin-13-academy.png) |

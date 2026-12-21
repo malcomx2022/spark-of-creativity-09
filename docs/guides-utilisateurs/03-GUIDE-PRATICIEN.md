@@ -211,3 +211,25 @@ Les onglets défilent horizontalement sous les compteurs ; chaque module garde s
 | RDV | Disponibilités | Revenus |
 |---|---|---|
 | ![RDV sur téléphone](captures/mobile/praticien-01-rendez-vous.png) | ![Disponibilités sur téléphone](captures/mobile/praticien-03-disponibilites.png) | ![Revenus sur téléphone](captures/mobile/praticien-05-revenus.png) |
+
+Les autres modules sur téléphone :
+
+| Compte en attente de validation | Tableau de bord | Profil |
+|---|---|---|
+| ![Compte en attente de validation sur téléphone](captures/mobile/praticien-00b-attente-kyc.png) | ![Tableau de bord sur téléphone](captures/mobile/praticien-00-accueil.png) | ![Profil sur téléphone](captures/mobile/praticien-02-profil.png) |
+
+| Ajouter un créneau | Coordonnées | Rapports |
+|---|---|---|
+| ![Ajouter un créneau sur téléphone](captures/mobile/praticien-03b-ajout-creneau.png) | ![Coordonnées sur téléphone](captures/mobile/praticien-04-coordonnees.png) | ![Rapports sur téléphone](captures/mobile/praticien-06-rapports.png) |
+
+| Note de soin | Liste des conversations | Conversation |
+|---|---|---|
+| ![Note de soin sur téléphone](captures/mobile/praticien-06c-note-soin.png) | ![Liste des conversations sur téléphone](captures/mobile/praticien-07-messages.png) | ![Conversation sur téléphone](captures/mobile/praticien-07b-conversation.png) |
+
+| Avis | Notifications | Support |
+|---|---|---|
+| ![Avis sur téléphone](captures/mobile/praticien-08-avis.png) | ![Notifications sur téléphone](captures/mobile/praticien-09-notifications.png) | ![Support sur téléphone](captures/mobile/praticien-10-support.png) |
+
+| Academy |
+|---|
+| ![Academy sur téléphone](captures/mobile/praticien-11-academy.png) |

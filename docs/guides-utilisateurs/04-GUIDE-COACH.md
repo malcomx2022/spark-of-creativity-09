@@ -119,3 +119,17 @@ informations alimentent votre fiche dans la recherche de coachs.
 | Séances | Revenus |
 |---|---|
 | ![Séances sur téléphone](captures/mobile/coach-01-seances.png) | ![Revenus sur téléphone](captures/mobile/coach-03-revenus.png) |
+
+Les autres modules sur téléphone :
+
+| Tableau de bord | Créer une séance | Rendez-vous |
+|---|---|---|
+| ![Tableau de bord sur téléphone](captures/mobile/coach-00-accueil.png) | ![Créer une séance sur téléphone](captures/mobile/coach-01b-creation-seance.png) | ![Rendez-vous sur téléphone](captures/mobile/coach-02-rendez-vous.png) |
+
+| Disponibilité et tarifs | Profil | Notifications |
+|---|---|---|
+| ![Disponibilité et tarifs sur téléphone](captures/mobile/coach-04-disponibilites.png) | ![Profil sur téléphone](captures/mobile/coach-05-profil.png) | ![Notifications sur téléphone](captures/mobile/coach-06-notifications.png) |
+
+| Support | Messages |
+|---|---|
+| ![Support sur téléphone](captures/mobile/coach-07-support.png) | ![Messages sur téléphone](captures/mobile/coach-08-messages.png) |
