@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Download, RefreshCw, Filter, Eye, RotateCcw, CheckCircle, XCircle, Clock, AlertTriangle, Webhook } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { toast } from '@/hooks/use-toast';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 // Labels français pour les statuts
 const STATUS_LABELS: Record<string, string> = {
@@ -331,6 +333,7 @@ export function WebhooksSection() {
             <div className="text-center py-8">Chargement...</div>
           ) : webhooks.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
+              <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
               {statusFilter !== 'all' || eventTypeFilter !== 'all' || dateFrom || dateTo
                 ? 'Aucun webhook correspondant aux filtres'
                 : 'Aucun webhook reçu'}

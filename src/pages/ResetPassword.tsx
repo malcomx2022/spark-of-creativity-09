@@ -9,6 +9,8 @@ import { Lock, Loader2, AlertCircle } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
 import Header from "@/components/Header";
 import { z } from "zod";
+import { BackgroundMotif } from "@/components/Illustration";
+import circlesMotif from "@/assets/illustrations/motif-cercles.svg";
 
 // Règles de mot de passe harmonisées avec l'inscription
 const passwordSchema = z.object({
@@ -109,7 +111,8 @@ export default function ResetPassword() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10 flex items-center justify-center">
+      <div className="relative isolate min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10 flex items-center justify-center">
+        <BackgroundMotif src={circlesMotif} />
         <div role="status" className="text-center">
           <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin mx-auto text-primary" />
           <p className="mt-2 text-muted-foreground">Vérification du lien...</p>
@@ -121,7 +124,8 @@ export default function ResetPassword() {
   // Afficher l'erreur si le lien est invalide
   if (error || !isValidSession) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+      <div className="relative isolate min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+        <BackgroundMotif src={circlesMotif} />
         <Header />
         <main className="pt-24 pb-12">
           <div className="container mx-auto px-4 max-w-md">
@@ -156,7 +160,8 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+    <div className="relative isolate min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+      <BackgroundMotif src={circlesMotif} />
       <Header />
       
       <main className="pt-24 pb-12">

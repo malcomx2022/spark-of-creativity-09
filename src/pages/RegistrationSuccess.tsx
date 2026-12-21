@@ -4,6 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Mail, Clock, ArrowRight, AlertCircle, RefreshCw } from "lucide-react";
 import Header from "@/components/Header";
+import { Illustration } from "@/components/Illustration";
+import successIllustration from "@/assets/illustrations/succes-inscription.svg";
 import { auth, errorMessage } from "@/lib/api";
 import { getDashboardPathForUser } from "@/lib/dashboardNavigation";
 import { useToast } from "@/hooks/use-toast";
@@ -183,11 +185,7 @@ export default function RegistrationSuccess() {
       <div className="container mx-auto px-3 sm:px-4 py-8 sm:py-12 md:py-16 flex items-center justify-center min-h-[calc(100vh-80px)]">
         <Card className="w-full max-w-2xl border-2 shadow-lg animate-fade-in">
           <CardHeader className="text-center space-y-3 sm:space-y-4 pb-6 sm:pb-8 px-4 sm:px-6">
-            <div className="flex justify-center">
-              <div className="rounded-full bg-primary/10 p-3 sm:p-4 animate-scale-in">
-                <CheckCircle2 className="w-12 h-12 sm:w-16 sm:h-16 text-primary" />
-              </div>
-            </div>
+            <Illustration src={successIllustration} className="w-36 sm:w-44" />
             <CardTitle as="h1" className="text-2xl sm:text-3xl font-bold">
               Inscription réussie !
             </CardTitle>

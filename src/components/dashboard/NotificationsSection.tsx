@@ -44,6 +44,8 @@ import { notificationPath } from '@/lib/notification-link';
 import { toast } from '@/hooks/use-toast';
 import { format, formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { Illustration } from '@/components/Illustration';
+import emptyNotificationsIllustration from '@/assets/illustrations/vide-notifications.svg';
 
 // Icônes par type de notification
 const NOTIFICATION_ICONS: Record<string, React.ElementType> = {
@@ -435,7 +437,7 @@ export function NotificationsSection() {
             </div>
           ) : filteredNotifications.length === 0 ? (
             <div className="text-center py-12">
-              <Bell className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+              <Illustration src={emptyNotificationsIllustration} className="mb-4" />
               {filterStatus !== 'all' ? (
                 <>
                   <p className="text-muted-foreground">

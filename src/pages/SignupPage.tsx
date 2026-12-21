@@ -8,6 +8,8 @@ import { useAuthUser } from "@/hooks/useAuthUser";
 import { getDashboardPathForUser } from "@/lib/dashboardNavigation";
 import Header from "@/components/Header";
 import UserTypeCard from "@/components/UserTypeCard";
+import { BackgroundMotif } from "@/components/Illustration";
+import circlesMotif from "@/assets/illustrations/motif-cercles.svg";
 
 export default function SignupPage() {
   const navigate = useNavigate();
@@ -40,7 +42,9 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+    <div className="relative isolate min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+      {/* Lot P1 (docs/design/01) : motif de cercles du logo en fond. */}
+      <BackgroundMotif src={circlesMotif} />
       <Header />
 
       <main className="pt-24 pb-12">

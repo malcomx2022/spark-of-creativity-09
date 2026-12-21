@@ -9,6 +9,8 @@ import { Mail, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import Header from "@/components/Header";
 import { z } from "zod";
+import { BackgroundMotif } from "@/components/Illustration";
+import circlesMotif from "@/assets/illustrations/motif-cercles.svg";
 
 const emailSchema = z.object({
   email: z.string().email("Email invalide").max(255, "Email trop long"),
@@ -62,7 +64,8 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+    <div className="relative isolate min-h-screen bg-gradient-to-br from-primary-glow/20 to-secondary/10">
+      <BackgroundMotif src={circlesMotif} />
       <Header />
       
       <main className="pt-24 pb-12">

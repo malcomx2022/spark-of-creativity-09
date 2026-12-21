@@ -15,6 +15,8 @@ import { FundsReleaseSection } from './FundsReleaseSection';
 import ReconciliationSection from './ReconciliationSection';
 import { PaymentFlowsDashboard } from './PaymentFlowsDashboard';
 import { useState } from 'react';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 // Status labels in French
 const paymentStatusLabels: Record<string, string> = {
@@ -354,6 +356,7 @@ export function FinanceSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : payments.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucune transaction
                 </div>
               ) : (
@@ -456,6 +459,7 @@ export function FinanceSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : payouts.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucun reversement
                 </div>
               ) : (

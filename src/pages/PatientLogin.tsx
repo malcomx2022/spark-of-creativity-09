@@ -8,6 +8,8 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
+import { AuthIllustrationPanel } from "@/components/Illustration";
+import patientIllustration from "@/assets/visuels/connexion-patient.webp";
 import { auth, errorMessage } from "@/lib/api";
 import { AUTH_MESSAGES } from "@/lib/auth-constants";
 import { navigateToHome, navigateToDashboard } from "@/lib/auth-navigation";
@@ -129,7 +131,10 @@ export default function PatientLogin() {
       <Header />
 
       <main className="pt-24 pb-12">
-        <div className="container mx-auto px-4 max-w-md">
+        {/* Lot P1 (docs/design/01) : scène à gauche du formulaire à partir de 1024 px. */}
+        <div className="container mx-auto px-4 max-w-md lg:max-w-5xl lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center">
+          <AuthIllustrationPanel src={patientIllustration} width={960} height={1280} />
+          <div className="w-full max-w-md mx-auto min-w-0">
           <div className="mb-6">
             <Button
               variant="ghost"
@@ -213,6 +218,7 @@ export default function PatientLogin() {
               </form>
             </CardContent>
           </Card>
+          </div>
         </div>
       </main>
     </div>

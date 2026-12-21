@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="120" cy="92" r="72" fill="#EEF7FC"/>
+  <circle cx="148" cy="70" r="30" fill="#E4F7EE"/>
+  <path d="M40 152h160" stroke="#D3E9F5" stroke-width="3"/>
+  <!-- Rapports, dossier médical, documents : chemise avec fiche -->
+  <path d="M56 70h40l10 12h70a8 8 0 0 1 8 8v54a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8V78a8 8 0 0 1 8-8z" fill="#E3F1FA" stroke="#3A82C4" stroke-width="3"/>
+  <rect x="84" y="48" width="74" height="92" rx="6" fill="#FFFFFF" stroke="#0172AB" stroke-width="3"/>
+  <path d="M118 62v16M110 70h16" stroke="#66D995" stroke-width="5"/>
+  <path d="M96 92h50M96 106h50M96 120h32" stroke="#B9DDF0" stroke-width="4"/>
+  <path d="M48 102h136v42a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8z" fill="#FFFFFF" fill-opacity=".85" stroke="#3A82C4" stroke-width="3"/>
+</svg>

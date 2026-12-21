@@ -21,6 +21,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { devLog } from '@/lib/dev-log';
 import { hasSettledPayment, SETTLED_PAYMENT_STATUS_QUERY } from '@/lib/settled-payment';
+import { Illustration } from '@/components/Illustration';
+import emptyAppointmentsIllustration from '@/assets/illustrations/vide-rendez-vous.svg';
 
 /** Colonnes de `GET /payments` utilisées par l'onglet. */
 interface PaymentSummary {
@@ -590,7 +592,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
           {upcomingAppointments.length === 0 ? (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
-                <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
+                <Illustration src={emptyAppointmentsIllustration} className="mb-4" />
                 <p className="text-muted-foreground">Aucun rendez-vous à venir</p>
                 <p className="text-sm text-muted-foreground mt-2">
                   Utilisez le bouton "+ Nouveau rendez-vous" ci-dessus pour prendre rendez-vous.
@@ -628,7 +630,7 @@ export default function AppointmentsTab({ onPaymentRequired }: AppointmentsTabPr
           {pastAppointments.length === 0 ? (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
-                <FileText className="h-12 w-12 text-muted-foreground mb-4" />
+                <Illustration src={emptyAppointmentsIllustration} className="mb-4" />
                 <p className="text-muted-foreground">Aucun rendez-vous passé</p>
                 <p className="text-sm text-muted-foreground mt-2">
                   Les rendez-vous terminés ou annulés apparaîtront ici.

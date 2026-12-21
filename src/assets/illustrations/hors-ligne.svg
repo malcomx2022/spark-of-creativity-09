@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="120" cy="92" r="72" fill="#EEF7FC"/>
+  <circle cx="148" cy="70" r="30" fill="#E4F7EE"/>
+  <path d="M40 152h160" stroke="#D3E9F5" stroke-width="3"/>
+  <!-- Hors ligne : maison et signal coupé -->
+  <path d="M70 152V102l40-30 40 30v50z" fill="#FFFFFF" stroke="#0172AB" stroke-width="3"/>
+  <path d="M100 152v-26h20v26" fill="#E3F1FA" stroke="#0172AB" stroke-width="3"/>
+  <path d="M150 64a34 34 0 0 1 40 0M158 76a20 20 0 0 1 24 0" stroke="#B9DDF0" stroke-width="4"/>
+  <circle cx="170" cy="90" r="4" fill="#3A82C4"/>
+  <path d="M148 50l44 50" stroke="#054A75" stroke-width="4"/>
+</svg>

@@ -9,6 +9,7 @@ import { Phone, Mail, MapPin, Clock } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { api, errorMessage } from '@/lib/api';
+import supportImage from '@/assets/visuels/contact-support.webp';
 import { POSTAL_ADDRESS_LINES, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY } from '@/lib/contact';
 
 export default function Contact() {
@@ -147,6 +148,17 @@ export default function Contact() {
                   </div>
                 </div>
               </div>
+              {/* Lot P2 (docs/design/01) : scène décorative qui comble la colonne, en deux colonnes seulement. */}
+              <img
+                src={supportImage}
+                alt=""
+                aria-hidden="true"
+                width={1280}
+                height={960}
+                loading="lazy"
+                decoding="async"
+                className="hidden lg:block mt-6 w-full h-auto aspect-[4/3] object-cover rounded-xl"
+              />
             </CardContent>
           </Card>
 

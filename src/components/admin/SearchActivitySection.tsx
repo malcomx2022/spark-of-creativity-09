@@ -12,6 +12,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Loader2, Search, Eye, Phone, Calendar, MapPin, Filter, RefreshCw, User, UserX, Download, TrendingUp, Info, Monitor } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 interface SearchActivityLog {
   id: string;
@@ -298,6 +300,7 @@ export default function SearchActivitySection() {
             </div>
           ) : paginatedLogs.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
+              <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
               {hasActiveFilters ? 'Aucune activité correspondant aux filtres' : 'Aucune activité trouvée pour cette période'}
             </div>
           ) : (

@@ -15,6 +15,8 @@ import { UserPlus, Shield, KeyRound, UserX, Copy, Check, Filter, RefreshCw, Info
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "@/hooks/use-toast";
 import type { AdminRole } from "@/hooks/useAdminRole";
+import { Illustration } from "@/components/Illustration";
+import emptySearchIllustration from "@/assets/illustrations/vide-recherche.svg";
 
 /** Ligne de GET /admin/admins (rôle joint à l'utilisateur et au profil). */
 interface AdminRow {
@@ -381,6 +383,7 @@ export function AdminManagement() {
             </Table>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
+              <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
               {roleFilter !== 'all' ? 'Aucun administrateur avec ce rôle' : 'Aucun administrateur trouvé'}
             </div>
           )}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="120" cy="92" r="72" fill="#EEF7FC"/>
+  <circle cx="148" cy="70" r="30" fill="#E4F7EE"/>
+  <path d="M40 152h160" stroke="#D3E9F5" stroke-width="3"/>
+  <!-- Messagerie : deux bulles de conversation -->
+  <path d="M52 64h84a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10H82l-18 14v-14H52a10 10 0 0 1-10-10V74a10 10 0 0 1 10-10z" fill="#FFFFFF" stroke="#0172AB" stroke-width="3"/>
+  <path d="M60 84h60M60 100h40" stroke="#B9DDF0" stroke-width="5"/>
+  <path d="M120 98h70a10 10 0 0 1 10 10v28a10 10 0 0 1-10 10h-8v12l-16-12h-46a10 10 0 0 1-10-10v-28a10 10 0 0 1 10-10z" fill="#BDEFD8" stroke="#12724F" stroke-width="3"/>
+  <g fill="#12724F"><circle cx="140" cy="122" r="4"/><circle cx="155" cy="122" r="4"/><circle cx="170" cy="122" r="4"/></g>
+</svg>

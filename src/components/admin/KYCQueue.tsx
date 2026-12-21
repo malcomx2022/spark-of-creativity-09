@@ -21,6 +21,8 @@ import { toast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
 import { getSignedFileUrl } from "@/lib/file-upload";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Illustration } from "@/components/Illustration";
+import emptySearchIllustration from "@/assets/illustrations/vide-recherche.svg";
 
 /** Ligne de GET /admin/kyc/queue (colonnes de practitioners utilisées par la file et l'historique). */
 interface KycPractitioner {
@@ -814,6 +816,7 @@ export function KYCQueue() {
             </Table>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
+              <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
               Aucun praticien en attente de validation
             </div>
           )}
@@ -885,6 +888,7 @@ export function KYCQueue() {
             </Table>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
+              <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
               Aucun historique de validation disponible
             </div>
           )}

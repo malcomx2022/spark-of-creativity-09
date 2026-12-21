@@ -30,6 +30,12 @@ export default {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
         },
+        // Espace patient : alias du bleu primaire (même teinte que le bouton `variant="patient"`).
+        // Sans ce jeton, from-patient / text-patient / border-patient ne génèrent aucune règle.
+        patient: {
+          DEFAULT: "hsl(var(--primary))",
+          light: "hsl(var(--primary-light))",
+        },
         urgent: {
           DEFAULT: "hsl(var(--urgent))",
           foreground: "hsl(var(--urgent-foreground))",

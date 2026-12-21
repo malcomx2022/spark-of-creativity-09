@@ -18,6 +18,8 @@ import logoImage from "@/assets/logo-full.png";
 import QRCode from "qrcode";
 import { SUPPORT_EMAIL } from '@/lib/contact';
 import { EARNED_PAYMENT_STATUSES, withoutRefunds } from '@/lib/payment-earnings';
+import { Illustration } from "@/components/Illustration";
+import emptyPaymentsIllustration from "@/assets/illustrations/vide-paiements.svg";
 
 /** Taille maximale d'une page de `GET /group-sessions/coach` et nombre de pages lues (2 000 séances). */
 const SESSIONS_PAGE_SIZE = 100;
@@ -651,6 +653,7 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
             <CardContent>
               {groupSessionPayments.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptyPaymentsIllustration} className="mb-3 w-24 sm:w-28" />
                   Aucun paiement de séance de groupe
                 </div>
               ) : (
@@ -694,6 +697,7 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
             <CardContent>
               {appointmentPayments.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptyPaymentsIllustration} className="mb-3 w-24 sm:w-28" />
                   Aucun paiement de rendez-vous individuel
                 </div>
               ) : (
@@ -739,6 +743,7 @@ export default function CoachPayoutsSection({ coachId, coachName }: CoachPayouts
             <CardContent>
               {payouts.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptyPaymentsIllustration} className="mb-3 w-24 sm:w-28" />
                   Aucun reversement effectué
                 </div>
               ) : (

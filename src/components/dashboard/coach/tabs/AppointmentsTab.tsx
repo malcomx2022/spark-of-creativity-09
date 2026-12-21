@@ -4,7 +4,8 @@ import { CardDescription, Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AppointmentCard } from "@/components/AppointmentCard";
 import { PractitionerStatusControl } from "@/components/PractitionerStatusControl";
-import { Calendar } from "lucide-react";
+import { Illustration } from "@/components/Illustration";
+import emptyAppointmentsIllustration from "@/assets/illustrations/vide-rendez-vous.svg";
 
 interface AppointmentsTabProps {
   appointments: Appointment[];
@@ -52,7 +53,7 @@ export default function AppointmentsTab({
     return (
       <Card>
         <CardContent className="py-12 text-center">
-          <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <Illustration src={emptyAppointmentsIllustration} className="mb-4" />
           <p className="text-muted-foreground">
             Aucun rendez-vous pour le moment
           </p>

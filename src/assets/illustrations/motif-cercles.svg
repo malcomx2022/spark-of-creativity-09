@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <!-- Fond décoratif DomiCares : cercles décentrés repris du logo. Teintes très claires pour garder le contraste AA du texte posé dessus. -->
+  <rect width="1440" height="900" fill="#F6FAFD"/>
+  <g fill="none" stroke-linecap="round">
+    <circle cx="1310" cy="120" r="260" stroke="#E3F1FA" stroke-width="56"/>
+    <circle cx="1270" cy="170" r="150" stroke="#E4F7EE" stroke-width="40"/>
+    <circle cx="1250" cy="200" r="58" fill="#EEF8FD"/>
+    <circle cx="90" cy="820" r="210" stroke="#E4F7EE" stroke-width="44"/>
+    <circle cx="120" cy="780" r="110" stroke="#E3F1FA" stroke-width="30"/>
+  </g>
+  <g fill="#D3E9F5">
+    <circle cx="210" cy="140" r="4"/><circle cx="240" cy="140" r="4"/><circle cx="270" cy="140" r="4"/>
+    <circle cx="210" cy="170" r="4"/><circle cx="240" cy="170" r="4"/><circle cx="270" cy="170" r="4"/>
+    <circle cx="210" cy="200" r="4"/><circle cx="240" cy="200" r="4"/><circle cx="270" cy="200" r="4"/>
+  </g>
+  <g fill="#CFEFE0">
+    <circle cx="1180" cy="760" r="4"/><circle cx="1210" cy="760" r="4"/><circle cx="1240" cy="760" r="4"/>
+    <circle cx="1180" cy="790" r="4"/><circle cx="1210" cy="790" r="4"/><circle cx="1240" cy="790" r="4"/>
+  </g>
+</svg>

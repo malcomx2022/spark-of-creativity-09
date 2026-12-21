@@ -36,6 +36,8 @@ import { getKYCMessage, calculateMonthlyTotalMinutes } from '@/lib/practitionerH
 import Header from '@/components/Header';
 import { SUPPORT_EMAIL } from '@/lib/contact';
 import { useVisitIdleHold } from '@/hooks/useVisitIdleHold';
+import { Illustration } from '@/components/Illustration';
+import kycPendingIllustration from '@/assets/illustrations/verification-kyc.svg';
 
 // Lazy load dashboard tabs
 const ProfessionalProfileSection = lazy(() => import('@/components/dashboard/practitioner/ProfessionalProfileSection').then(m => ({ default: m.ProfessionalProfileSection })));
@@ -324,15 +326,19 @@ export default function PractitionerDashboard() {
                 </ul>
               </div>
               {practitioner.kyc_status === 'pending' && (
-                <div className="mt-4">
-                  <p className="text-sm text-muted-foreground">
-                    📋 Documents en cours de vérification :
-                  </p>
-                  <ul className="list-disc list-inside text-sm text-muted-foreground mt-2 space-y-1">
-                    <li>Pièce d'identité</li>
-                    <li>Licence d'exercice</li>
-                    <li>Diplômes et certifications</li>
-                  </ul>
+                <div className="mt-4 flex flex-col-reverse items-start gap-4 sm:flex-row sm:items-center">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-muted-foreground">
+                      📋 Documents en cours de vérification :
+                    </p>
+                    <ul className="list-disc list-inside text-sm text-muted-foreground mt-2 space-y-1">
+                      <li>Pièce d'identité</li>
+                      <li>Licence d'exercice</li>
+                      <li>Diplômes et certifications</li>
+                    </ul>
+                  </div>
+                  {/* Lot P1 (docs/design/01) : dossier en attente de vérification. */}
+                  <Illustration src={kycPendingIllustration} className="mx-0 w-24 sm:w-32 shrink-0" />
                 </div>
               )}
               {practitioner.kyc_status === 'incomplete' && (

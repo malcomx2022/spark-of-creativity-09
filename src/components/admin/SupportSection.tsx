@@ -15,6 +15,8 @@ import { MessageSquare, BookOpen, AlertCircle, RefreshCw, Filter, Plus, Pencil, 
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { toast } from '@/hooks/use-toast';
 import { useState, useMemo, useEffect } from 'react';
+import { Illustration } from '@/components/Illustration';
+import emptySearchIllustration from '@/assets/illustrations/vide-recherche.svg';
 
 /** Tickets de support par page (document 15 §96). */
 const TICKETS_PAGE_SIZE = 20;
@@ -402,6 +404,7 @@ export function SupportSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : filteredTickets.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   {statusFilter !== 'all' || priorityFilter !== 'all' || ticketSearchTerm
                     ? 'Aucun ticket correspondant aux filtres'
                     : 'Aucun ticket'}
@@ -597,6 +600,7 @@ export function SupportSection() {
                 <div className="text-center py-8">Chargement...</div>
               ) : faqs.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
+                  <Illustration src={emptySearchIllustration} className="mb-3 w-20 sm:w-24" />
                   Aucune FAQ
                 </div>
               ) : (
