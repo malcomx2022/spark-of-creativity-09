@@ -9,7 +9,7 @@ export default function Triage() {
       {/* Lot P3 (docs/design/01) : motif de fond seulement, aucun visuel dans le formulaire d'urgence. */}
       <BackgroundMotif src={circlesMotif} />
       <Header />
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+      <main className="container mx-auto px-4 pt-24 pb-8 max-w-3xl">
         <div className="mb-8 text-center">
           <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
             Triage Médical
