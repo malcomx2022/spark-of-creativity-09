@@ -244,6 +244,24 @@ et la déconnexion. Les écrans gardent les mêmes fonctions :
 |---|---|---|
 | ![Rendez-vous sur téléphone](captures/mobile/patient-01-rendez-vous.png) | ![Messages sur téléphone](captures/mobile/patient-08b-conversation.png) | ![Dossier médical sur téléphone](captures/mobile/patient-06-dossier-medical.png) |
 
+Les autres modules sur téléphone :
+
+| Tableau de bord | Demander un rendez-vous | Paiement sécurisé |
+|---|---|---|
+| ![Tableau de bord sur téléphone](captures/mobile/patient-00-accueil.png) | ![Demander un rendez-vous sur téléphone](captures/mobile/patient-01b-nouveau-rendez-vous.png) | ![Paiement sécurisé sur téléphone](captures/mobile/patient-01c-paiement.png) |
+
+| Séances de groupe | Évaluation santé | Rapports |
+|---|---|---|
+| ![Séances de groupe sur téléphone](captures/mobile/patient-02-seances.png) | ![Évaluation santé sur téléphone](captures/mobile/patient-03-triage.png) | ![Rapports sur téléphone](captures/mobile/patient-04-rapports.png) |
+
+| Mon profil | Paiements | Liste des conversations |
+|---|---|---|
+| ![Mon profil sur téléphone](captures/mobile/patient-05-profil.png) | ![Paiements sur téléphone](captures/mobile/patient-07-paiements.png) | ![Liste des conversations sur téléphone](captures/mobile/patient-08-messages.png) |
+
+| Notifications | Avis | Support |
+|---|---|---|
+| ![Notifications sur téléphone](captures/mobile/patient-09-notifications.png) | ![Avis sur téléphone](captures/mobile/patient-10-avis.png) | ![Support sur téléphone](captures/mobile/patient-11-support.png) |
+
 Pour installer DomiCares comme une application : sur iPhone ou iPad, **Partager → Sur l'écran
 d'accueil** (le bandeau du bas de l'écran le rappelle) ; sur Android, menu du navigateur →
 **Installer l'application**. Les données médicales et les paiements ne sont jamais conservés hors
