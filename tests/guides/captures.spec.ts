@@ -37,7 +37,9 @@ async function shotPanel(page: Page, info: TestInfo, name: string) {
   mkdirSync(dir, { recursive: true });
   const panel = page.getByRole('tabpanel').filter({ visible: true }).first();
   if (info.project.name === 'bureau') {
-    await panel.screenshot({ path: join(dir, `${name}.png`), animations: 'disabled', caret: 'hide' });
+    // Panneau plus haut que la fenêtre : Playwright fait défiler la page et l'en-tête fixe
+    // (header.app-header) s'incrusterait au milieu de l'image. Il est masqué le temps de la capture.
+    await panel.screenshot({ path: join(dir, `${name}.png`), animations: 'disabled', caret: 'hide', style: 'header.app-header { visibility: hidden !important; }' });
   } else {
     // Sous l'en-tête collant, sinon il masque le haut du module.
     await panel.evaluate((el) => {

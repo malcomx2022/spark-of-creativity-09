@@ -195,12 +195,13 @@ après le délai de garantie (2 jours par défaut) ; elle n'appelle aucune actio
 
 ## 12. Messages
 
-![Messagerie](captures/bureau/patient-08b-conversation.png)
+![Messagerie](captures/bureau/patient-08-messages.png)
 
-Une conversation par rendez-vous, à gauche ; les messages arrivent en temps réel, sans recharger
-la page. Écrivez dans le champ du bas (**Entrée** pour envoyer, **Maj+Entrée** pour une nouvelle
-ligne) ; le trombone joint une image ou un PDF (5 Mo au maximum). Le badge rouge compte les
-messages non lus ; la recherche filtre par nom de praticien.
+Les compteurs du haut indiquent le nombre de conversations, de messages non lus et de
+conversations qui en contiennent. Une conversation par rendez-vous, à gauche ; les messages
+arrivent en temps réel, sans recharger la page. Écrivez dans le champ du bas (**Entrée** pour
+envoyer, **Maj+Entrée** pour une nouvelle ligne) ; le trombone joint une image ou un PDF (5 Mo au
+maximum). Le badge rouge compte les messages non lus ; la recherche filtre par nom de praticien.
 
 ## 13. Notifications
 

@@ -167,6 +167,11 @@ détail et permet de la télécharger.
 
 ## 11. Messages
 
+![Module Messages](captures/bureau/praticien-07-messages.png)
+
+Les compteurs du haut indiquent le nombre de conversations, de messages non lus et de
+conversations qui en contiennent ; la recherche et le filtre (**Toutes**) trient la liste.
+
 ![Messagerie praticien](captures/bureau/praticien-07b-conversation.png)
 
 Une conversation par rendez-vous ; les messages arrivent en temps réel. **Entrée** envoie,
