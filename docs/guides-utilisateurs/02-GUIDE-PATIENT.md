@@ -202,6 +202,14 @@ la page. Écrivez dans le champ du bas (**Entrée** pour envoyer, **Maj+Entrée*
 ligne) ; le trombone joint une image ou un PDF (5 Mo au maximum). Le badge rouge compte les
 messages non lus ; la recherche filtre par nom de praticien.
 
+En haut du module, trois compteurs portent sur les conversations chargées dans la liste :
+
+| Compteur | Signification |
+|---|---|
+| Conversations | nombre de conversations |
+| Non lus | nombre total de messages non lus |
+| Avec non lus | nombre de conversations contenant au moins un message non lu |
+
 ## 13. Notifications
 
 ![Notifications](captures/bureau/patient-09-notifications.png)

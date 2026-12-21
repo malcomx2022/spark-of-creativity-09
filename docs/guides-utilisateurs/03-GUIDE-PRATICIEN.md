@@ -169,6 +169,17 @@ détail et permet de la télécharger.
 
 ![Liste des conversations](captures/bureau/praticien-07-messages.png)
 
+En haut du module, trois compteurs portent sur les conversations chargées dans la liste :
+
+| Compteur | Signification |
+|---|---|
+| Conversations | nombre de conversations |
+| Non lus | nombre total de messages non lus |
+| Avec non lus | nombre de conversations contenant au moins un message non lu |
+
+La recherche porte sur le nom du patient et sur le dernier message ; le filtre **Toutes / Non
+lues** limite la liste aux conversations qui contiennent des messages non lus.
+
 ![Messagerie praticien](captures/bureau/praticien-07b-conversation.png)
 
 Une conversation par rendez-vous ; les messages arrivent en temps réel. **Entrée** envoie,
