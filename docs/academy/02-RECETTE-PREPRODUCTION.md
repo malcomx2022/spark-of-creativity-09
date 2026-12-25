@@ -144,6 +144,7 @@ Akambi (§ 9, question 10) ; nouvelle URL de webhook `https://domicares.life/api
 son secret ; arbitrages du § 10 du plan tranchés ; indicateurs validés. Même procédure qu'au § 2
 avec `AKAMBI_BASE_URL=https://www.akambiconsulting.com` et les clés de production — jamais les clés
 de préproduction. `preflight.sh` avertit si l'URL de préproduction reste sur un domaine de production.
+Fiche pas à pas, avec les conditions préalables : `05-FICHE-ACTIVATION-PRODUCTION.md`.
 
 ## 8. Suivi de la recette
 

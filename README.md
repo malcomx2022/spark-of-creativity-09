@@ -59,7 +59,9 @@ CI : `.github/workflows/web-ci.yml` (front), `api-ci.yml` (API), `deploy-vps.yml
 - `docs/academy/01-FAISABILITE-INTEGRATION-AKAMBI.md` : faisabilité et plan d'intégration de
   DomiCares Academy avec l'API partenaires Akambi v1 (23 octobre 2026) et suivi des lots A1 à A8 ;
   `docs/academy/02-RECETTE-PREPRODUCTION.md` : activation en préproduction et recette commune ;
-  `docs/academy/03-LOT-A0-ECHANGES-ET-ARBITRAGES.md` : identifiants, message à Akambi, arbitrages.
+  `docs/academy/03-LOT-A0-ECHANGES-ET-ARBITRAGES.md` : identifiants, message à Akambi, arbitrages ;
+  `docs/academy/04-FICHE-ACTIVATION-RECETTE.md` et `docs/academy/05-FICHE-ACTIVATION-PRODUCTION.md` :
+  fiches d'activation sur la recette et en production.
 - `docs/guides-utilisateurs/` : guides d'utilisation par profil (patient, praticien, coach,
   administrateur) illustrés de captures, régénérées par `npm run guides:captures` sur une pile locale.
 - `api/README.md` : table des routes de l'API (et ce qu'elles remplacent), jobs, configuration.
